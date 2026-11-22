@@ -70,6 +70,14 @@ android {
         }
     }
 
+    // Store native libraries compressed: the APKs are distributed directly,
+    // so download size matters more than the extracted copy on the device.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     splits {
         abi {
             isEnable = true
