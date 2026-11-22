@@ -20,11 +20,23 @@ sha2 = "0.11.0"
 gif = { version = "0.14.2" }
 image = { version = "0.25.10", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
 fast_image_resize = { version = "6.1.0", features = ["image"] }
-zip = { version = "9.0.0-pre3" }
+# Ugoira archives use stored or deflated entries only.
+zip = { version = "9.0.0-pre3", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 thiserror = "2.0.21"
 
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "time"] }
+
+# The library ships inside every app package, so release builds favour size.
+# Panics must keep unwinding: flutter_rust_bridge turns them into Dart errors.
+[profile.release]
+lto = "fat"
+codegen-units = 1
+opt-level = "s"
+# Exported symbols stay in the dynamic symbol table; only the static symbol
+# table goes.
+strip = "symbols"
+
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
 
