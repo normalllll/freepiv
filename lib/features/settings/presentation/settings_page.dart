@@ -170,8 +170,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   }
 
   Future<void> _chooseDirectory() async {
-    final selected = await FilePicker.getDirectoryPath(dialogTitle: t.settings.downloads.dialogTitle);
-    if (!mounted || selected == null || selected.isEmpty) return;
+    // Only desktop offers a custom folder, where the picked directory is a file URI.
+    final picked = await FilePicker.pickDirectory(dialogTitle: t.settings.downloads.dialogTitle);
+    if (!mounted || picked == null) return;
+    final selected = picked.toFilePath();
+    if (selected.isEmpty) return;
     try {
       final path = await prepareDesktopCustomDownloadDirectory(selected);
       await MacosFolderAccess.remember(selected);

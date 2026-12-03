@@ -35,11 +35,11 @@ dependencies:
   slang_flutter: ^4.19.0
   app_links: ^7.2.2
   webview_flutter: ^4.14.1
-  hive_ce: ^2.23.3
-  hive_ce_flutter: ^2.5.0
+  hive_ce: ^2.24.0
+  hive_ce_flutter: ^2.6.0
   html: ^0.15.7
-  file_picker: ^13.3.3
-  pasteboard: ^0.6.0
+  file_picker: ^13.4.1
+  pasteboard: ^0.6.2
   path_provider: ^2.1.6
   path: ^1.9.1
   url_launcher: ^6.3.3
@@ -55,7 +55,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
-  material_ui: ^1.11.0
+  material_ui: ^1.11.1
   build_runner: ^2.17.1
 
   freezed: ^4.0.3
