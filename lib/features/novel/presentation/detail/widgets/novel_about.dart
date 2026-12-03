@@ -17,9 +17,14 @@ class NovelAbout extends StatelessWidget {
   final Novel novel;
   final String? caption;
 
+  /// Whether there is a caption or a tag to show.
+  static bool hasContent(Novel novel, String? caption) => novel.tags.isNotEmpty || plainTextFromHtml(_source(novel, caption)).trim().isNotEmpty;
+
+  static String _source(Novel novel, String? caption) => caption?.trim().isNotEmpty ?? false ? caption! : novel.caption;
+
   @override
   Widget build(BuildContext context) {
-    final source = caption?.trim().isNotEmpty ?? false ? caption! : novel.caption;
+    final source = _source(novel, caption);
     final text = plainTextFromHtml(source).trim();
     if (text.isEmpty && novel.tags.isEmpty) return const SizedBox.shrink();
     return Column(

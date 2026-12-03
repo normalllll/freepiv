@@ -170,9 +170,16 @@ class _NovelDetailContentState extends ConsumerState<NovelDetailContent> {
                   textFailed: textFailed,
                   onRetry: () => unawaited(ref.read(novelTextProvider(_novel.id).notifier).reload()),
                 ),
-                about: NovelAbout(novel: _novel, caption: webview?.caption),
+                about: NovelAbout.hasContent(_novel, webview?.caption) ? NovelAbout(novel: _novel, caption: webview?.caption) : null,
                 facts: NovelFacts(novel: _novel, structure: structure, loading: text.isLoading),
-                images: NovelIllustrations(novel: _novel, pictures: structure?.pictures ?? const []),
+                series: switch (_novel.series) {
+                  Series(:final id?, :final title?) => NovelSeriesBlock(novel: _novel, seriesId: id, title: title),
+                  _ => null,
+                },
+                images: switch (structure?.pictures) {
+                  final pictures? when pictures.isNotEmpty => NovelIllustrations(novel: _novel, pictures: pictures),
+                  _ => null,
+                },
                 showControlsOnPhone: textFailed,
               ),
             ),
@@ -242,6 +249,7 @@ class _DetailHead extends StatelessWidget {
     this.titleKey,
     this.about,
     this.facts,
+    this.series,
     this.images,
     this.showControlsOnPhone = false,
   });
@@ -255,8 +263,13 @@ class _DetailHead extends StatelessWidget {
 
   /// Names the title block, for what follows its scrolling.
   final GlobalKey? titleKey;
+
+  /// The blocks below the controls, each left out when it has nothing to
+  /// show: the columns space their children, and an empty child would still
+  /// take a gap on each side.
   final Widget? about;
   final Widget? facts;
+  final Widget? series;
   final Widget? images;
 
   /// Whether the controls are in the page on a phone, which otherwise leaves them to the bottom bar.
@@ -265,10 +278,6 @@ class _DetailHead extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final novel = this.novel;
-    final seriesBlock = switch (novel.series) {
-      Series(:final id?, :final title?) when about != null => NovelSeriesBlock(novel: novel, seriesId: id, title: title),
-      _ => null,
-    };
     return LayoutBuilder(
       builder: (context, constraints) {
         final layout = constraints.maxWidth >= _wideFrom ? _Layout.wide : _Layout.narrow;
@@ -298,7 +307,7 @@ class _DetailHead extends StatelessWidget {
                   children: [
                     NovelTitleBlock(key: titleKey, novel: novel, webview: webview, titleRole: FrostTextRole.title1),
                     ?about,
-                    ?seriesBlock,
+                    ?series,
                     ?images,
                   ],
                 ),
@@ -349,7 +358,7 @@ class _DetailHead extends StatelessWidget {
               if (constraints.maxWidth < _sideBySideFrom && (!phone || showControlsOnPhone)) controls,
               ?about,
               ?facts,
-              ?seriesBlock,
+              ?series,
               ?images,
             ],
           ),

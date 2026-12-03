@@ -173,6 +173,7 @@ FrostButton _read(WidgetTester tester) =>
 Novel _make({
   int id = 7,
   String title = 'A novel',
+  String caption = 'From the details',
   String authorName = 'Author name',
   int xRestrict = 0,
   int aiType = 0,
@@ -186,7 +187,7 @@ Novel _make({
 }) => Novel(
   id: id,
   title: title,
-  caption: 'From the details',
+  caption: caption,
   restrict: 0,
   xRestrict: xRestrict,
   isOriginal: isOriginal,
@@ -850,7 +851,7 @@ void main() {
           novelTextProvider: novelTextProvider.overrideWith2((_) => _Text([_text])),
         },
       );
-      expect(find.byType(NovelIllustrations), findsOneWidget);
+      expect(find.byType(NovelIllustrations), findsNothing, reason: 'left out of the head, which would space it like a shown block');
       expect(tiles(), findsNothing);
       expect(find.textContaining(t.novel.reader.illustrations), findsNothing);
     });
@@ -1059,13 +1060,36 @@ void main() {
         final sections = _sections(tester);
         final names = sections.keys.toList();
         expect(names, containsAll(['head', 'about', 'facts', 'series', 'illustrations', 'comments', 'author', 'relatedHeader']));
-        for (var i = 0; i + 1 < names.length; i++) {
-          // On a phone the controls are in the bottom bar, not between sections.
-          if (names[i] == 'controls' || names[i + 1] == 'controls') continue;
-          final gap = sections[names[i + 1]]!.top - sections[names[i]]!.bottom;
-          expect(gap, FrostGap.section, reason: '${names[i]} to ${names[i + 1]}');
-        }
+        _expectSingleGaps(sections);
+      });
+
+      testWidgets('are single with no caption, tags or pictures, at $width', (tester) async {
+        await _mount(
+          tester,
+          novel: _make(caption: ''),
+          size: Size(width, 7000),
+          overrides: {
+            ..._Sections().overrides(),
+            novelTextProvider: novelTextProvider.overrideWith2((_) => _Text([_text])),
+          },
+        );
+        await tester.pump(const Duration(seconds: 1));
+        final sections = _sections(tester);
+        expect(sections.keys, isNot(contains('about')));
+        expect(sections.keys, isNot(contains('illustrations')));
+        expect(sections.keys, containsAll(['head', 'facts', 'comments']));
+        _expectSingleGaps(sections);
       });
     }
   });
+}
+
+void _expectSingleGaps(Map<String, Rect> sections) {
+  final names = sections.keys.toList();
+  for (var i = 0; i + 1 < names.length; i++) {
+    // On a phone the controls are in the bottom bar, not between sections.
+    if (names[i] == 'controls' || names[i + 1] == 'controls') continue;
+    final gap = sections[names[i + 1]]!.top - sections[names[i]]!.bottom;
+    expect(gap, FrostGap.section, reason: '${names[i]} to ${names[i + 1]}');
+  }
 }
