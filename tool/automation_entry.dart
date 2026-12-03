@@ -11,6 +11,7 @@ import 'package:frost_ui/frost_ui.dart' show FrostThemeMode, FrostToast;
 
 import 'package:freepiv/app/router/app_router.dart';
 import 'package:freepiv/core/services/app_settings.dart';
+import 'package:freepiv/core/services/app_settings_providers.dart';
 import 'package:freepiv/core/services/pixiv_service.dart';
 import 'package:freepiv/features/account/account_actions.dart';
 import 'package:freepiv/features/me/logic/profile_image_logic.dart';
@@ -421,6 +422,11 @@ void main() {
         case 'theme':
           // Light or dark, as the appearance setting would set it.
           ProviderScope.containerOf(_appContext()).read(appearanceProvider.notifier).setMode(request['value'] == 'dark' ? FrostThemeMode.dark : FrostThemeMode.light);
+          await _frame();
+          return jsonEncode(_state());
+        case 'backgroundMaterial':
+          // The window background (ambient, mica or off), as the background setting would set it.
+          ProviderScope.containerOf(_appContext()).read(backgroundSettingsProvider.notifier).setMaterial(BackgroundMaterial.values.byName(request['value']! as String));
           await _frame();
           return jsonEncode(_state());
         case 'rankingDate':
