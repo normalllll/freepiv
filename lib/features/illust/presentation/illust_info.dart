@@ -271,10 +271,11 @@ class _IllustAboutState extends State<IllustAbout> {
                   onPressed: () => unawaited(GoRouter.of(context).push(AppLocations.tagSearch(tag.name))),
                   contextMenu: workTagMenu(context, tag.name),
                 ),
+              // A tag-sized chip rather than a button: in the runs it keeps the
+              // tags' height and its fill stays inside its own pill.
               if (hidden > 0)
-                FrostButton.quiet(
+                FrostTag(
                   label: _allTags ? t.illust.tags.showLess : t.illust.tags.showMore(count: hidden),
-                  edgeAlignment: FrostButtonEdgeAlignment.start,
                   onPressed: () => setState(() => _allTags = !_allTags),
                 ),
             ],
