@@ -136,6 +136,7 @@ FrostLabels freepivFrostLabels(BuildContext context) {
     play: labels.play,
     pause: labels.pause,
     loop: labels.loop,
+    live: labels.live,
     mute: labels.mute,
     unmute: labels.unmute,
     fullscreen: labels.fullscreen,

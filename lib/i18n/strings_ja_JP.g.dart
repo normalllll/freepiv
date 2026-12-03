@@ -215,6 +215,7 @@ class _Translations$frost$ja_JP extends Translations$frost$en_US {
 	@override String get play => '再生';
 	@override String get pause => '一時停止';
 	@override String get loop => 'ループ再生';
+	@override String get live => 'ライブ';
 	@override String get mute => 'ミュート';
 	@override String get unmute => 'ミュートを解除';
 	@override String get fullscreen => '全画面表示';
@@ -2081,6 +2082,7 @@ extension on TranslationsJaJp {
 			'frost.play' => '再生',
 			'frost.pause' => '一時停止',
 			'frost.loop' => 'ループ再生',
+			'frost.live' => 'ライブ',
 			'frost.mute' => 'ミュート',
 			'frost.unmute' => 'ミュートを解除',
 			'frost.fullscreen' => '全画面表示',
@@ -2518,9 +2520,9 @@ extension on TranslationsJaJp {
 			'user.error.missingUser' => 'ユーザー ID またはユーザー詳細がありません。',
 			'newest.audience.following' => 'フォロー中',
 			'newest.audience.mypixiv' => 'マイピク',
-			'newest.audience.everyone' => 'みんな',
 			_ => null,
 		} ?? switch (path) {
+			'newest.audience.everyone' => 'みんな',
 			'newest.workType.illustManga' => 'イラスト・マンガ',
 			'newest.workType.illust' => 'イラスト',
 			'newest.workType.manga' => 'マンガ',

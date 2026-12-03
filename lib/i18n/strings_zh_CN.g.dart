@@ -215,6 +215,7 @@ class Translations$frost$zh_CN extends Translations$frost$en_US {
 	@override String get play => '播放';
 	@override String get pause => '暂停';
 	@override String get loop => '循环';
+	@override String get live => '直播';
 	@override String get mute => '静音';
 	@override String get unmute => '取消静音';
 	@override String get fullscreen => '全屏';
@@ -2081,6 +2082,7 @@ extension on TranslationsZhCn {
 			'frost.play' => '播放',
 			'frost.pause' => '暂停',
 			'frost.loop' => '循环',
+			'frost.live' => '直播',
 			'frost.mute' => '静音',
 			'frost.unmute' => '取消静音',
 			'frost.fullscreen' => '全屏',
@@ -2518,9 +2520,9 @@ extension on TranslationsZhCn {
 			'user.error.missingUser' => '缺少用户 ID 或用户详情。',
 			'newest.audience.following' => '关注',
 			'newest.audience.mypixiv' => '好P友',
-			'newest.audience.everyone' => '所有人',
 			_ => null,
 		} ?? switch (path) {
+			'newest.audience.everyone' => '所有人',
 			'newest.workType.illustManga' => '插画&漫画',
 			'newest.workType.illust' => '插画',
 			'newest.workType.manga' => '漫画',

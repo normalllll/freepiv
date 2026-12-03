@@ -84,6 +84,7 @@
     "play": "Play",
     "pause": "Pause",
     "loop": "Loop",
+    "live": "Live",
     "mute": "Mute",
     "unmute": "Unmute",
     "fullscreen": "Full screen",

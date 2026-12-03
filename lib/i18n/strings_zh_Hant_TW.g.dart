@@ -215,6 +215,7 @@ class Translations$frost$zh_Hant_TW extends Translations$frost$en_US {
 	@override String get play => '播放';
 	@override String get pause => '暫停';
 	@override String get loop => '重複播放';
+	@override String get live => '直播';
 	@override String get mute => '靜音';
 	@override String get unmute => '取消靜音';
 	@override String get fullscreen => '全螢幕';
@@ -2081,6 +2082,7 @@ extension on TranslationsZhHantTw {
 			'frost.play' => '播放',
 			'frost.pause' => '暫停',
 			'frost.loop' => '重複播放',
+			'frost.live' => '直播',
 			'frost.mute' => '靜音',
 			'frost.unmute' => '取消靜音',
 			'frost.fullscreen' => '全螢幕',
@@ -2518,9 +2520,9 @@ extension on TranslationsZhHantTw {
 			'user.error.missingUser' => '缺少使用者 ID 或使用者詳細資訊。',
 			'newest.audience.following' => '關注',
 			'newest.audience.mypixiv' => '好P友',
-			'newest.audience.everyone' => '所有人',
 			_ => null,
 		} ?? switch (path) {
+			'newest.audience.everyone' => '所有人',
 			'newest.workType.illustManga' => '插畫&漫畫',
 			'newest.workType.illust' => '插畫',
 			'newest.workType.manga' => '漫畫',

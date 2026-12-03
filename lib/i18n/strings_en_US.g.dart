@@ -217,6 +217,7 @@ class Translations$frost$en_US {
 	String get play => 'Play';
 	String get pause => 'Pause';
 	String get loop => 'Loop';
+	String get live => 'Live';
 	String get mute => 'Mute';
 	String get unmute => 'Unmute';
 	String get fullscreen => 'Full screen';
@@ -2083,6 +2084,7 @@ extension on Translations {
 			'frost.play' => 'Play',
 			'frost.pause' => 'Pause',
 			'frost.loop' => 'Loop',
+			'frost.live' => 'Live',
 			'frost.mute' => 'Mute',
 			'frost.unmute' => 'Unmute',
 			'frost.fullscreen' => 'Full screen',
@@ -2520,9 +2522,9 @@ extension on Translations {
 			'user.error.missingUser' => 'User id or user detail is missing.',
 			'newest.audience.following' => 'Following',
 			'newest.audience.mypixiv' => 'MyPixiv',
-			'newest.audience.everyone' => 'Everyone',
 			_ => null,
 		} ?? switch (path) {
+			'newest.audience.everyone' => 'Everyone',
 			'newest.workType.illustManga' => 'Illust & Manga',
 			'newest.workType.illust' => 'Illust',
 			'newest.workType.manga' => 'Manga',

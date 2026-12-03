@@ -385,6 +385,51 @@ void main() {
     expect(flies(), isTrue);
   });
 
+  testWidgets('the opening card\'s preview stays decoded while the page is open, so the flight back has it at once', (tester) async {
+    addTearDown(
+      () => imageCache
+        ..clear()
+        ..clearLiveImages(),
+    );
+    // A seed no other picture of the page uses, so only the hero tag holds it.
+    const preview = SampleImage(seed: 9301, width: 10, height: 14);
+    final tag = FrostMediaHeroTag(image: preview, aspectRatio: 10 / 14);
+    await mountPilotPage(tester, IllustDetailPage(illust: _work(), heroTag: tag));
+    await tester.runAsync(() async {
+      final decoded = Completer<void>();
+      final stream = preview.resolve(ImageConfiguration.empty);
+      final listener = ImageStreamListener((image, _) {
+        image.dispose();
+        if (!decoded.isCompleted) decoded.complete();
+      });
+      stream.addListener(listener);
+      await decoded.future;
+      stream.removeListener(listener);
+    });
+
+    // Resolving gives the picture within the call, as an Image built for a
+    // flight needs it, or not at all on that frame.
+    bool atOnce() {
+      var synchronous = false;
+      final stream = preview.resolve(ImageConfiguration.empty);
+      final listener = ImageStreamListener((image, sync) {
+        synchronous = sync;
+        image.dispose();
+      });
+      stream.addListener(listener);
+      stream.removeListener(listener);
+      return synchronous;
+    }
+
+    // What a cache filled by the pictures opened from here does to an entry nobody listens to.
+    imageCache.clear();
+    expect(atOnce(), isTrue);
+
+    await tester.pumpWidget(const SizedBox());
+    imageCache.clear();
+    expect(atOnce(), isFalse, reason: 'the page lets go of the preview when it closes');
+  });
+
   for (final size in [desktopSize, phoneSize]) {
     testWidgets('loading related works shows as many columns as the loaded grid, at its edges (${size.width.toInt()} wide)', (tester) async {
       final gate = Completer<IllustPageResult>();

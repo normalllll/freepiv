@@ -84,6 +84,7 @@
     "play": "播放",
     "pause": "暫停",
     "loop": "重複播放",
+    "live": "直播",
     "mute": "靜音",
     "unmute": "取消靜音",
     "fullscreen": "全螢幕",
