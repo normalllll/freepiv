@@ -445,6 +445,11 @@ void main() {
           _setWindowPos(_window(), 0, 0, 0, (_num(request['width']) * ratio).round(), (_num(request['height']) * ratio).round(), _noMoveNoZOrderNoActivate);
           await _frame();
           return jsonEncode(_state());
+        case 'clearImageCache':
+          // Drops every decoded picture no one is listening to, as eviction
+          // under a full cache budget would after opening many works.
+          PaintingBinding.instance.imageCache.clear();
+          return jsonEncode(_state());
         case 'profileImageReadDelay':
           // How long reading the picked profile image takes, in milliseconds,
           // as a large file on a slow disk would, so the wait can be seen.
