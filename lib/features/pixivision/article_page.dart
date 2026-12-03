@@ -437,17 +437,26 @@ class PixivisionBlock extends StatelessWidget {
     final base = this.base ?? Uri.parse('https://www.pixivision.net/');
     final text = block.text.trim();
     final rows = _tableRows(block.html);
+    // Absent rather than empty, so the column does not space an empty child.
+    final Widget? lead = switch (block.kind) {
+      BlockKind.divider => const FrostDivider(),
+      BlockKind.heading when text.isNotEmpty => FrostText(
+        text,
+        content: true,
+        role: (block.headingLevel ?? 2) <= 2 ? FrostTextRole.title2 : FrostTextRole.headline,
+      ),
+      BlockKind.code when text.isNotEmpty => FrostCodeBlock(text: block.text),
+      BlockKind.question when text.isNotEmpty => FrostText(text, content: true, role: FrostTextRole.headline),
+      _ when rows.isNotEmpty => _ArticleTable(rows: rows),
+      BlockKind.pixivWork when block.works.isNotEmpty => null,
+      _ when text.isNotEmpty => FrostRichText(
+        text: pixivisionRichText(block.html, base: base, fallback: block.text),
+        onLink: (uri) => onLink('$uri'),
+      ),
+      _ => null,
+    };
     final children = <Widget>[
-      switch (block.kind) {
-        BlockKind.divider => const FrostDivider(),
-        BlockKind.heading when text.isNotEmpty => FrostText(text, content: true, role: (block.headingLevel ?? 2) <= 2 ? FrostTextRole.title2 : FrostTextRole.headline),
-        BlockKind.code when text.isNotEmpty => FrostCodeBlock(text: block.text),
-        BlockKind.question when text.isNotEmpty => FrostText(text, content: true, role: FrostTextRole.headline),
-        _ when rows.isNotEmpty => _ArticleTable(rows: rows),
-        BlockKind.pixivWork when block.works.isNotEmpty => const SizedBox.shrink(),
-        _ when text.isNotEmpty => FrostRichText(text: pixivisionRichText(block.html, base: base, fallback: block.text), onLink: (uri) => onLink('$uri')),
-        _ => const SizedBox.shrink(),
-      },
+      ?lead,
       if (block.kind != BlockKind.pixivWork)
         for (final image in pixivisionBodyImages(block, headBanner)) _ArticleImage(url: image.url, title: image.alt, ratio: imageRatios[image.url]),
       for (final work in block.works) _FeaturedWork(work: work, block: block, imageRatios: imageRatios, headBanner: headBanner, onLink: onLink),
