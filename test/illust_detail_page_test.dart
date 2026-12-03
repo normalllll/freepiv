@@ -1,15 +1,20 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:freepiv/app/frost_config.dart';
 import 'package:freepiv/app/router/app_route.dart';
+import 'package:freepiv/core/media/image_size_store.dart';
+import 'package:freepiv/core/services/app_settings.dart';
 import 'package:freepiv/dev/sample_data.dart';
 import 'package:freepiv/dev/sample_images.dart';
 import 'package:freepiv/features/illust/logic/illust_detail_logic.dart';
+import 'package:freepiv/features/illust/presentation/artwork_actions.dart';
 import 'package:freepiv/features/illust/presentation/illust_detail_page.dart';
 import 'package:freepiv/features/illust/presentation/illust_info.dart';
+import 'package:freepiv/features/illust/presentation/illust_stage.dart';
 import 'package:freepiv/i18n/strings.g.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/error.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/models.dart';
@@ -52,6 +57,7 @@ Illust _work({
   String author = 'Sample artist',
   List<Tag> tags = const [Tag(name: 'landscape')],
   int pages = 1,
+  List<MetaPage> metaPages = const [],
   int? comments = 6,
   bool bookmarked = false,
 }) {
@@ -78,7 +84,7 @@ Illust _work({
     sanityLevel: 2,
     xRestrict: 1,
     metaSinglePage: const MetaSinglePage(),
-    metaPages: const [],
+    metaPages: metaPages,
     totalView: 1000,
     totalBookmarks: 20,
     isBookmarked: bookmarked,
@@ -407,6 +413,58 @@ void main() {
     await tester.drag(_scroller('illust-narrow'), Offset(0, phoneSize.height * 2));
     await settlePilot(tester);
     expect(flies(), isTrue);
+  });
+
+  testWidgets('each page is framed at its own shape: a wide second page after a tall first is not shrunk into the first one\'s frame', (tester) async {
+    ImageUrls urls(String name) => ImageUrls(
+      squareMedium: 'https://i.pximg.net/$name-square.jpg',
+      medium: 'https://i.pximg.net/$name-medium.jpg',
+      large: 'https://i.pximg.net/$name-large.jpg',
+      original: 'https://i.pximg.net/$name.png',
+    );
+    final work = _work(
+      pages: 2,
+      metaPages: [
+        MetaPage(imageUrls: urls('tall')),
+        MetaPage(imageUrls: urls('wide')),
+      ],
+    );
+    // The size the second page's picture declared on an earlier visit.
+    final sizes = MemoryImageSizeStore();
+    await sizes.record(artworkPages(work, ViewerImageQuality.large, PreviewImageQuality.medium)[1].originalUrl, const Size(1600, 900));
+    await _mount(tester, illust: work, overrides: {imageSizeStoreProvider: imageSizeStoreProvider.overrideWithValue(sizes)});
+    double shown() => tester.widget<FrostMediaStage>(find.byType(FrostMediaStage).hitTestable()).aspectRatio;
+    expect(shown(), closeTo(1000 / 1400, 1e-9), reason: 'the first page takes the size the work states');
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await settlePilot(tester);
+    expect(shown(), closeTo(1600 / 900, 1e-9));
+  });
+
+  testWidgets('on a phone the picture area is as tall as the tallest page, so no page is shrunk into a shorter one\'s height', (tester) async {
+    ImageUrls urls(String name) => ImageUrls(
+      squareMedium: 'https://i.pximg.net/$name-square.jpg',
+      medium: 'https://i.pximg.net/$name-medium.jpg',
+      large: 'https://i.pximg.net/$name-large.jpg',
+      original: 'https://i.pximg.net/$name.png',
+    );
+    final work = _work(
+      pages: 2,
+      metaPages: [
+        MetaPage(imageUrls: urls('first')),
+        MetaPage(imageUrls: urls('taller')),
+      ],
+    );
+    final sizes = MemoryImageSizeStore();
+    Future<double> area() async {
+      await _mount(tester, illust: work, size: phoneSize, overrides: {imageSizeStoreProvider: imageSizeStoreProvider.overrideWithValue(sizes)});
+      return tester.getSize(find.byType(IllustStage)).height;
+    }
+
+    expect(await area(), closeTo(phoneSize.width * 1400 / 1000, .5), reason: 'the first page\'s shape until another is known');
+    // The second page's picture declared a taller shape on an earlier visit.
+    await sizes.record(artworkPages(work, ViewerImageQuality.large, PreviewImageQuality.medium)[1].sizeKey, const Size(900, 1600));
+    expect(await area(), closeTo(phoneSize.width * 1600 / 900, .5));
   });
 
   testWidgets('the opening card\'s preview stays decoded while the page is open, so the flight back has it at once', (tester) async {

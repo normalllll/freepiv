@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/widgets.dart';
 import 'package:freepiv/app/frost_config.dart';
 import 'package:freepiv/core/core.dart';
+import 'package:freepiv/core/media/image_size_store.dart';
 import 'package:freepiv/features/downloads/presentation/download_flight.dart';
 import 'package:freepiv/features/illust/logic/ugoira_playback.dart';
 import 'package:freepiv/i18n/strings.g.dart';
@@ -32,6 +33,19 @@ class ArtworkPageImage {
   /// The small image shown while [viewUrl] loads; for the first page, the
   /// very preview the cards show, already cached when opened from a list.
   final String previewUrl;
+
+  /// What the page's size is remembered under, the same at every quality.
+  String get sizeKey => originalUrl.isNotEmpty ? originalUrl : viewUrl;
+}
+
+/// The width to the height of page [index] of [illust]. Pixiv states the size
+/// of the first page only; a later page has the work's shape until its picture
+/// has told its own ([measured], or [sizes] from an earlier visit).
+double artworkPageRatio(Illust illust, List<ArtworkPageImage> pages, int index, {Size? measured, ImageSizeStore? sizes}) {
+  final stated = illust.width > 0 && illust.height > 0 ? illust.width / illust.height : 1.0;
+  if (index == 0) return stated;
+  final size = measured ?? sizes?.sizeOf(pages[index].sizeKey);
+  return size == null || size.width <= 0 || size.height <= 0 ? stated : size.width / size.height;
 }
 
 /// The work's pages at the viewing [quality].

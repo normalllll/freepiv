@@ -1,12 +1,14 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freepiv/app/frost_config.dart';
 import 'package:freepiv/app/router/app_route.dart';
 import 'package:freepiv/core/core.dart';
+import 'package:freepiv/core/media/image_size_store.dart';
 import 'package:freepiv/features/illust/logic/illust_detail_logic.dart';
 import 'package:freepiv/features/illust/logic/ugoira_playback.dart';
 import 'package:freepiv/features/illust/presentation/artwork_actions.dart';
@@ -119,6 +121,18 @@ class _IllustDetailContentState extends ConsumerState<IllustDetailContent> {
     );
   }
 
+  /// The sizes later pages' pictures told during this visit.
+  final _pageSizes = <int, Size>{};
+
+  void _pageSized(List<ArtworkPageImage> pages, int index, Size size) {
+    unawaited(ref.read(imageSizeStoreProvider).record(pages[index].sizeKey, size));
+    if (_pageSizes[index] == size) return;
+    // The size may arrive while a page is building.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _pageSizes[index] = size);
+    });
+  }
+
   void _turn(int by, int count) {
     final next = (_page + by).clamp(0, count - 1);
     if (next != _page) unawaited(_pager.animateTo(next));
@@ -129,11 +143,15 @@ class _IllustDetailContentState extends ConsumerState<IllustDetailContent> {
     final illust = widget.illust;
     final pages = artworkPages(illust, ref.watch(viewerImageQualityProvider), ref.watch(previewImageQualityProvider));
     final info = IllustInfoContext(illust: illust, pages: pages, page: _page, playback: _playback);
+    final sizes = ref.watch(imageSizeStoreProvider);
+    final ratios = [for (var index = 0; index < pages.length; index++) artworkPageRatio(illust, pages, index, measured: _pageSizes[index], sizes: sizes)];
     Widget stage({bool strip = true, Widget? overlay}) => KeyedSubtree(
       key: _stageKey,
       child: IllustStage(
         illust: illust,
         pages: pages,
+        pageRatios: ratios,
+        onPageSized: (index, size) => _pageSized(pages, index, size),
         pager: _pager,
         page: _page,
         playback: _playback,
@@ -147,7 +165,9 @@ class _IllustDetailContentState extends ConsumerState<IllustDetailContent> {
     final Widget page = LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= IllustDetailContent.sideBySideFrom && constraints.maxWidth > constraints.maxHeight;
-        return wide ? _wide(context, info, stage()) : _NarrowIllustDetail(info: info, stage: stage, viewportHeight: constraints.maxHeight);
+        return wide
+            ? _wide(context, info, stage())
+            : _NarrowIllustDetail(info: info, stage: stage, tallestRatio: ratios.reduce(math.min), viewportHeight: constraints.maxHeight);
       },
     );
     return CallbackShortcuts(
@@ -244,10 +264,13 @@ Widget _wideLayout(BuildContext context, {required Widget stage, required List<W
 /// info; once it has scrolled away the header shows the title, and the way
 /// back no longer flies in from far above the screen.
 class _NarrowIllustDetail extends StatefulWidget {
-  const _NarrowIllustDetail({required this.info, required this.stage, required this.viewportHeight});
+  const _NarrowIllustDetail({required this.info, required this.stage, required this.tallestRatio, required this.viewportHeight});
 
   final IllustInfoContext info;
   final Widget Function({bool strip, Widget? overlay}) stage;
+
+  /// The width to the height of the tallest page known.
+  final double tallestRatio;
   final double viewportHeight;
 
   @override
@@ -289,7 +312,6 @@ class _NarrowIllustDetailState extends State<_NarrowIllustDetail> {
   Widget build(BuildContext context) {
     final info = widget.info;
     final illust = info.illust;
-    final ratio = illust.width > 0 && illust.height > 0 ? illust.width / illust.height : 1.0;
     final header = FrostPageHeader(
       title: _imageGone ? FrostText(illust.title) : null,
       actions: [
@@ -308,8 +330,9 @@ class _NarrowIllustDetailState extends State<_NarrowIllustDetail> {
         onNotification: _scrolled,
         child: LayoutBuilder(
           builder: (context, constraints) {
-            // A very long picture stops at one screen.
-            final height = math.min(constraints.maxWidth / ratio, widget.viewportHeight);
+            // As tall as the tallest page, so no page is shrunk into a shorter
+            // one's height; a very long picture stops at one screen.
+            final height = math.min(constraints.maxWidth / widget.tallestRatio, widget.viewportHeight);
             return FrostLoadingScrollView(
               key: const ValueKey('illust-narrow'),
               slivers: [

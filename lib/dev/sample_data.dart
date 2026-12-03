@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:freepiv/core/history/history_database.dart';
 import 'package:freepiv/core/history/history_models.dart';
 import 'package:freepiv/core/history/history_repository.dart';
+import 'package:freepiv/core/media/image_size_store.dart';
 import 'package:freepiv/dev/sample_images.dart';
 import 'package:freepiv/dev/sample_novel_text.dart';
 import 'package:freepiv/core/downloads/download_models.dart';
@@ -382,6 +383,8 @@ final sampleOverrideMap = <Object, Override>{
   aiShowSettingProvider: aiShowSettingProvider.overrideWith2((_) => _SampleAiShow()),
   editableUserDetailProvider: editableUserDetailProvider.overrideWith((ref, userId) async => sampleUserDetail),
   profilePresetsProvider: profilePresetsProvider.overrideWith((ref) async => sampleProfilePresets),
+  // Picture sizes in memory, one store per container, as nothing is kept between sample runs.
+  imageSizeStoreProvider: imageSizeStoreProvider.overrideWith((ref) => MemoryImageSizeStore()),
 };
 
 final sampleOverrides = [...sampleOverrideMap.values];

@@ -22,6 +22,8 @@ class IllustStage extends ConsumerWidget {
   const IllustStage({
     required this.illust,
     required this.pages,
+    required this.pageRatios,
+    required this.onPageSized,
     required this.pager,
     required this.page,
     required this.onPageChanged,
@@ -35,6 +37,13 @@ class IllustStage extends ConsumerWidget {
 
   final Illust illust;
   final List<ArtworkPageImage> pages;
+
+  /// Each page's width to its height, as far as known; see [artworkPageRatio].
+  final List<double> pageRatios;
+
+  /// A later page's picture told its size.
+  final void Function(int index, Size size) onPageSized;
+
   final FrostPagerController pager;
   final int page;
   final ValueChanged<int> onPageChanged;
@@ -69,8 +78,15 @@ class IllustStage extends ConsumerWidget {
             onPageChanged: onPageChanged,
             showsIndicator: pages.length > 1 && !jumps,
             indicatorPlacement: FrostPageIndicatorPlacement.overlay,
-            itemBuilder: (context, index) =>
-                _StagePage(illust: illust, index: index, pages: pages, heroTag: index == 0 ? heroTag : null, onTap: () => onOpenViewer(index)),
+            itemBuilder: (context, index) => _StagePage(
+              illust: illust,
+              index: index,
+              pages: pages,
+              ratio: pageRatios[index],
+              heroTag: index == 0 ? heroTag : null,
+              onTap: () => onOpenViewer(index),
+              onImageSize: index == 0 ? null : (size) => onPageSized(index, size),
+            ),
           );
     return Column(
       children: [
@@ -195,20 +211,39 @@ List<FrostMenuEntry> artworkPageMenu(BuildContext context, Illust illust, List<A
   ];
 }
 
+/// One page of the stage, framed at [ratio], its own shape as far as known.
+/// The first page's is the size the work states; a later page reports the size
+/// its picture tells through [onImageSize].
 class _StagePage extends StatelessWidget {
-  const _StagePage({required this.illust, required this.index, required this.pages, required this.heroTag, required this.onTap});
+  const _StagePage({
+    required this.illust,
+    required this.index,
+    required this.pages,
+    required this.ratio,
+    required this.heroTag,
+    required this.onTap,
+    this.onImageSize,
+  });
 
   final Illust illust;
   final int index;
   final List<ArtworkPageImage> pages;
+  final double ratio;
   final FrostMediaHeroTag? heroTag;
   final VoidCallback onTap;
+  final ValueChanged<Size>? onImageSize;
 
   @override
   Widget build(BuildContext context) {
     final page = pages[index];
-    final ratio = illust.width > 0 && illust.height > 0 ? illust.width / illust.height : 1.0;
-    final image = AppPixivImage(url: page.viewUrl, placeholderUrl: page.previewUrl, aspectRatio: ratio, radius: 0, fit: BoxFit.contain);
+    final image = AppPixivImage(
+      url: page.viewUrl,
+      placeholderUrl: page.previewUrl,
+      aspectRatio: ratio,
+      radius: 0,
+      fit: BoxFit.contain,
+      onImageSize: onImageSize,
+    );
     final tag = heroTag;
     return FrostContextMenuRegion(
       entries: artworkPageMenu(context, illust, pages, index),

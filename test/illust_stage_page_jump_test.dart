@@ -21,6 +21,8 @@ Future<FrostPagerController> _mount(WidgetTester tester, int count) async {
       builder: (context, setState) => IllustStage(
         illust: illust,
         pages: List.filled(count, page),
+        pageRatios: List.filled(count, 1),
+        onPageSized: (_, _) {},
         pager: pager,
         page: current,
         onPageChanged: (value) => setState(() => current = value),
