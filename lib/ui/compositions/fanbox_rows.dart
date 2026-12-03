@@ -46,7 +46,7 @@ class AppFanboxPostCard extends StatelessWidget {
     final radius = BorderRadius.circular(FrostRadius.lg);
     return FrostClickSurface(
       shape: FrostClickShape.rounded(radius),
-      onTap: onOpen,
+      onPressed: onOpen,
       child: FrostSurface(
         role: FrostSurfaceRole.module,
         borderRadius: radius,
@@ -61,7 +61,7 @@ class AppFanboxPostCard extends StatelessWidget {
                 children: [
                   FrostClickSurface(
                     shape: const FrostClickShape.circle(),
-                    onTap: onCreator,
+                    onPressed: onCreator,
                     child: AppFanboxAvatar(user: post.user, size: FrostAvatarSize.small),
                   ),
                   Expanded(

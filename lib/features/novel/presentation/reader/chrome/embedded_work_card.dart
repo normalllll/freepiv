@@ -86,7 +86,7 @@ class EmbeddedWorkCard extends StatelessWidget {
       child: visible
           ? FrostClickSurface(
               shape: FrostClickShape.rounded(BorderRadius.circular(FrostRadius.lg)),
-              onTap: () => onOpen(block.illustId),
+              onPressed: () => onOpen(block.illustId),
               child: Semantics(label: title, button: true, excludeSemantics: true, child: body),
             )
           : Opacity(

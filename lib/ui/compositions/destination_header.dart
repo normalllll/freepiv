@@ -32,7 +32,7 @@ class AppDestinationHeader extends ConsumerWidget {
             excludeSemantics: true,
             child: FrostClickSurface(
               shape: const FrostClickShape.circle(),
-              onTap: () => GoRouter.of(context).go(AppRoute.me.path),
+              onPressed: () => GoRouter.of(context).go(AppRoute.me.path),
               child: FrostAvatar.person(
                 name: account.name,
                 colorKey: account.id,

@@ -642,7 +642,7 @@ class _ArticleImageState extends ConsumerState<_ArticleImage> {
         label: widget.title,
         child: FrostClickSurface(
           shape: FrostClickShape.rounded(BorderRadius.circular(FrostRadius.lg)),
-          onTap: widget.onPressed ?? _view,
+          onPressed: widget.onPressed ?? _view,
           child: AppPixivImage(
             url: widget.url,
             aspectRatio: ratio,

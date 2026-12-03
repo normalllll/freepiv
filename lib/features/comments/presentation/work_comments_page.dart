@@ -332,7 +332,7 @@ class _AssetGrid extends StatelessWidget {
           label: asset.name,
           excludeSemantics: true,
           child: FrostClickSurface(
-            onTap: () => onSelected(asset),
+            onPressed: () => onSelected(asset),
             child: Padding(
               padding: const EdgeInsets.all(FrostGap.inline),
               child: Image.asset(asset.path, width: extent, height: extent, filterQuality: FilterQuality.medium),

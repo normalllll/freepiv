@@ -200,7 +200,7 @@ class _Head extends ConsumerWidget {
             children: [
               FrostClickSurface(
                 shape: const FrostClickShape.circle(),
-                onTap: () => openFanboxCreator(context, shown.creatorId),
+                onPressed: () => openFanboxCreator(context, shown.creatorId),
                 child: AppFanboxAvatar(user: shown.user),
               ),
               Expanded(
@@ -434,7 +434,7 @@ class FanboxBlockView extends ConsumerWidget {
         entries: fanboxImageMenu(context, ref, url: image.originalUrl, filename: '${image.id}.${image.extension_}'),
         child: FrostClickSurface(
           shape: FrostClickShape.rounded(BorderRadius.circular(FrostRadius.lg)),
-          onTap: () {
+          onPressed: () {
             final urls = gallery.contains(image.originalUrl) ? gallery : [image.originalUrl];
             openFanboxImages(context, ref, urls: urls, index: urls.indexOf(image.originalUrl), title: title);
           },

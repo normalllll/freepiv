@@ -151,7 +151,7 @@ class _NextNovel extends StatelessWidget {
     return FrostClickSurface(
       key: const ValueKey('reader-end-next'),
       shape: FrostClickShape.rounded(BorderRadius.circular(FrostRadius.lg)),
-      onTap: () => onOpen(id),
+      onPressed: () => onOpen(id),
       child: body,
     );
   }

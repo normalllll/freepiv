@@ -86,7 +86,7 @@ class AppHistoryNovelRow extends StatelessWidget {
     return FrostContextMenuRegion(
       entries: historyEntryMenu(context, entry, onRemove),
       child: FrostClickSurface(
-        onTap: () => openHistoryEntry(context, entry),
+        onPressed: () => openHistoryEntry(context, entry),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: FrostGap.related),
           child: Row(

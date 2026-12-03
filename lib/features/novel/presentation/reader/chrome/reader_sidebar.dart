@@ -131,7 +131,7 @@ class _ReaderSidebarState extends State<ReaderSidebar> with SingleTickerProvider
                               FrostTab(label: t.contents),
                               FrostTab(label: t.illustrations),
                             ],
-                            onTap: (index) => widget.onTabChanged(ReaderSidebarTab.values[index]),
+                            onSelected: (index) => widget.onTabChanged(ReaderSidebarTab.values[index]),
                           )
                         : FrostText(t.contents, role: FrostTextRole.headline),
                   ),
@@ -297,7 +297,7 @@ class _Illustrations extends StatelessWidget {
               FrostClickSurface(
                 key: ValueKey('reader-illustration-${item.block}'),
                 shape: FrostClickShape.rounded(BorderRadius.circular(FrostRadius.md)),
-                onTap: () => onGo(item),
+                onPressed: () => onGo(item),
                 // A double tap opens the picture; the tap above waits for it.
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,

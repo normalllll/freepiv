@@ -8,7 +8,6 @@ import 'package:freepiv/app/router/app_router.dart';
 import 'package:freepiv/app/theme/appearance_logic.dart';
 import 'package:freepiv/app/theme/system_transparency.dart';
 import 'package:freepiv/core/media/logic.dart';
-import 'package:freepiv/core/platform/platform_info.dart';
 import 'package:freepiv/core/services/app_settings.dart';
 import 'package:freepiv/core/services/app_settings_providers.dart';
 import 'package:freepiv/i18n/strings.g.dart';
@@ -27,7 +26,6 @@ class FreepivApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    FrostToast.systemConfirmsClipboardCopies = systemConfirmsClipboardCopies;
     return AccountScope(
       overrides: overrides,
       builder: (context, accountId) => TranslationProvider(

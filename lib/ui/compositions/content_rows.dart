@@ -58,7 +58,7 @@ class AppNovelRow extends StatelessWidget {
   Widget build(BuildContext context) => FrostContextMenuRegion(
     entries: novelMenu(context, novel),
     child: FrostClickSurface(
-      onTap: () => unawaited(GoRouter.of(context).push(AppLocations.novel(novel.id), extra: novel)),
+      onPressed: () => unawaited(GoRouter.of(context).push(AppLocations.novel(novel.id), extra: novel)),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: FrostGap.related),
         child: _content(context),
@@ -153,7 +153,7 @@ class AppNovelCard extends StatelessWidget {
         entries: novelMenu(context, novel),
         child: FrostClickSurface(
           shape: FrostClickShape.rounded(radius),
-          onTap: () => unawaited(GoRouter.of(context).push(AppLocations.novel(novel.id), extra: novel)),
+          onPressed: () => unawaited(GoRouter.of(context).push(AppLocations.novel(novel.id), extra: novel)),
           child: Padding(
             padding: const EdgeInsets.all(_novelCardPadding),
             child: AppNovelRow(novel: novel)._content(context),

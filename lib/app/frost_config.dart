@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:freepiv/app/icons.g.dart';
+import 'package:freepiv/core/platform/platform_info.dart';
 import 'package:freepiv/core/utils/text_format.dart';
 import 'package:freepiv/i18n/strings.g.dart';
 import 'package:frost_ui/frost_ui.dart';
@@ -78,6 +79,7 @@ final freepivFrostConfig = FrostConfig(
   icons: freepivFrostIcons,
   labels: freepivFrostLabels,
   errors: FrostErrorPresenter(message: (context, error) => formatPixivError(error), details: pixivErrorDetails),
+  systemConfirmsClipboardCopies: systemConfirmsClipboardCopies,
 );
 
 FrostLabels freepivFrostLabels(BuildContext context) {

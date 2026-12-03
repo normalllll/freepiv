@@ -157,6 +157,6 @@ class _WatchlistRow extends StatelessWidget {
       },
     );
     if (hidden) return row;
-    return FrostClickSurface(onTap: () => unawaited(GoRouter.of(context).push(AppLocations.series(kind, series.id))), child: row);
+    return FrostClickSurface(onPressed: () => unawaited(GoRouter.of(context).push(AppLocations.series(kind, series.id))), child: row);
   }
 }

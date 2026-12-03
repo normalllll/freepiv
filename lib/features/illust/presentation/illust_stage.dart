@@ -140,7 +140,7 @@ class _PageJumpBadge extends StatelessWidget {
     maxWidth: _panelWidth,
     builder: (context, focusNode, toggle) => FrostClickSurface(
       focusNode: focusNode,
-      onTap: toggle,
+      onPressed: toggle,
       // A finger-sized target around a small badge.
       child: Padding(
         padding: const EdgeInsets.all(FrostGap.related),

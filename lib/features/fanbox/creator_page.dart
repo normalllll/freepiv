@@ -303,7 +303,7 @@ class _Profile extends ConsumerWidget {
                   entries: fanboxImageMenu(context, ref, url: url),
                   child: FrostClickSurface(
                     shape: FrostClickShape.rounded(BorderRadius.circular(FrostRadius.lg)),
-                    onTap: () => openFanboxImages(context, ref, urls: creator.profileImages, index: index, title: creator.user.name),
+                    onPressed: () => openFanboxImages(context, ref, urls: creator.profileImages, index: index, title: creator.user.name),
                     child: AppFanboxImage(url: url, aspectRatio: 1, decodeAtLayoutSize: true),
                   ),
                 ),

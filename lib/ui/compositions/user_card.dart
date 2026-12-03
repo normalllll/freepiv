@@ -73,7 +73,7 @@ class AppUserCard extends StatelessWidget {
       borderRadius: radius,
       child: FrostClickSurface(
         shape: FrostClickShape.rounded(radius),
-        onTap: () => unawaited(GoRouter.of(context).push(AppLocations.user(user.id))),
+        onPressed: () => unawaited(GoRouter.of(context).push(AppLocations.user(user.id))),
         child: Padding(
           padding: const EdgeInsets.all(_padding),
           child: Column(

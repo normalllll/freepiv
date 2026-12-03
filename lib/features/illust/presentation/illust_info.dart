@@ -81,13 +81,13 @@ class IllustAuthorLine extends StatelessWidget {
             excludeSemantics: true,
             child: FrostClickSurface(
               shape: const FrostClickShape.circle(),
-              onTap: open,
+              onPressed: open,
               child: AppUserAvatar(user: user),
             ),
           ),
           Expanded(
             child: FrostClickSurface(
-              onTap: open,
+              onPressed: open,
               child: FrostText(user.name, content: true, role: FrostTextRole.headline, maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
           ),

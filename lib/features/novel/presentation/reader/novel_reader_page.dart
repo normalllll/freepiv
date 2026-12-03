@@ -766,7 +766,7 @@ class NovelReaderContentState extends ConsumerState<NovelReaderContent> with Wid
               label: t.novel.detail.images,
               child: FrostClickSurface(
                 shape: FrostClickShape.rounded(BorderRadius.circular(FrostRadius.lg)),
-                onTap: () {
+                onPressed: () {
                   final shown = viewerUrl ?? url;
                   unawaited(
                     GoRouter.of(context).push(
