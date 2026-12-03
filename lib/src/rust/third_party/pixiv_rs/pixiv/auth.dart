@@ -19,11 +19,9 @@ abstract class PixivAuth implements RustOpaqueInterface {
   Future<String> codeVerifier();
 
   static Future<PixivAuth> fromParts({
-    required String targetIp,
     required String language,
     required String deviceName,
   }) => RustLib.instance.api.pixivRsPixivAuthPixivAuthFromParts(
-    targetIp: targetIp,
     language: language,
     deviceName: deviceName,
   );
@@ -42,14 +40,12 @@ abstract class PixivAuth implements RustOpaqueInterface {
 }
 
 class PixivAuthConfig {
-  final String targetIp;
   final String language;
   final String deviceName;
   final bool acceptInvalidCerts;
   final String? proxy;
 
   const PixivAuthConfig({
-    required this.targetIp,
     required this.language,
     required this.deviceName,
     required this.acceptInvalidCerts,
@@ -58,18 +54,15 @@ class PixivAuthConfig {
 
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
   static Future<PixivAuthConfig> newInstance({
-    required String targetIp,
     required String language,
     required String deviceName,
   }) => RustLib.instance.api.pixivRsPixivAuthPixivAuthConfigNew(
-    targetIp: targetIp,
     language: language,
     deviceName: deviceName,
   );
 
   @override
   int get hashCode =>
-      targetIp.hashCode ^
       language.hashCode ^
       deviceName.hashCode ^
       acceptInvalidCerts.hashCode ^
@@ -80,7 +73,6 @@ class PixivAuthConfig {
       identical(this, other) ||
       other is PixivAuthConfig &&
           runtimeType == other.runtimeType &&
-          targetIp == other.targetIp &&
           language == other.language &&
           deviceName == other.deviceName &&
           acceptInvalidCerts == other.acceptInvalidCerts &&

@@ -685,7 +685,6 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<PixivAuth> pixivRsPixivAuthPixivAuthFromParts({
-    required String targetIp,
     required String language,
     required String deviceName,
   });
@@ -872,7 +871,6 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<PixivAuthConfig> pixivRsPixivAuthPixivAuthConfigNew({
-    required String targetIp,
     required String language,
     required String deviceName,
   });
@@ -5399,7 +5397,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<PixivAuth> pixivRsPixivAuthPixivAuthFromParts({
-    required String targetIp,
     required String language,
     required String deviceName,
   }) {
@@ -5407,7 +5404,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(targetIp, serializer);
           sse_encode_String(language, serializer);
           sse_encode_String(deviceName, serializer);
           pdeCallFfi(
@@ -5423,7 +5419,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: null,
         ),
         constMeta: kPixivRsPixivAuthPixivAuthFromPartsConstMeta,
-        argValues: [targetIp, language, deviceName],
+        argValues: [language, deviceName],
         apiImpl: this,
       ),
     );
@@ -5432,7 +5428,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kPixivRsPixivAuthPixivAuthFromPartsConstMeta =>
       const TaskConstMeta(
         debugName: "PixivAuth_from_parts",
-        argNames: ["targetIp", "language", "deviceName"],
+        argNames: ["language", "deviceName"],
       );
 
   @override
@@ -7111,7 +7107,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<PixivAuthConfig> pixivRsPixivAuthPixivAuthConfigNew({
-    required String targetIp,
     required String language,
     required String deviceName,
   }) {
@@ -7119,7 +7114,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(targetIp, serializer);
           sse_encode_String(language, serializer);
           sse_encode_String(deviceName, serializer);
           pdeCallFfi(
@@ -7134,7 +7128,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: null,
         ),
         constMeta: kPixivRsPixivAuthPixivAuthConfigNewConstMeta,
-        argValues: [targetIp, language, deviceName],
+        argValues: [language, deviceName],
         apiImpl: this,
       ),
     );
@@ -7143,7 +7137,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kPixivRsPixivAuthPixivAuthConfigNewConstMeta =>
       const TaskConstMeta(
         debugName: "pixiv_auth_config_new",
-        argNames: ["targetIp", "language", "deviceName"],
+        argNames: ["language", "deviceName"],
       );
 
   @override
@@ -9683,14 +9677,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PixivAuthConfig dco_decode_pixiv_auth_config(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = dcoDecodeList(raw);
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return PixivAuthConfig(
-      targetIp: dco_decode_String(arr[0]),
-      language: dco_decode_String(arr[1]),
-      deviceName: dco_decode_String(arr[2]),
-      acceptInvalidCerts: dco_decode_bool(arr[3]),
-      proxy: dco_decode_opt_String(arr[4]),
+      language: dco_decode_String(arr[0]),
+      deviceName: dco_decode_String(arr[1]),
+      acceptInvalidCerts: dco_decode_bool(arr[2]),
+      proxy: dco_decode_opt_String(arr[3]),
     );
   }
 
@@ -13123,13 +13116,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   PixivAuthConfig sse_decode_pixiv_auth_config(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_targetIp = sse_decode_String(deserializer);
     var var_language = sse_decode_String(deserializer);
     var var_deviceName = sse_decode_String(deserializer);
     var var_acceptInvalidCerts = sse_decode_bool(deserializer);
     var var_proxy = sse_decode_opt_String(deserializer);
     return PixivAuthConfig(
-      targetIp: var_targetIp,
       language: var_language,
       deviceName: var_deviceName,
       acceptInvalidCerts: var_acceptInvalidCerts,
@@ -16367,7 +16358,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.targetIp, serializer);
     sse_encode_String(self.language, serializer);
     sse_encode_String(self.deviceName, serializer);
     sse_encode_bool(self.acceptInvalidCerts, serializer);

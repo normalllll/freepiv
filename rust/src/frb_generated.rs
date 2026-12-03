@@ -6767,14 +6767,12 @@ fn wire__pixiv_rs__pixiv__auth__PixivAuth_from_parts_impl(
             };
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_target_ip = <String>::sse_decode(&mut deserializer);
             let api_language = <String>::sse_decode(&mut deserializer);
             let api_device_name = <String>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
                     let output_ok = Ok::<_, ()>(pixiv_rs::pixiv::auth::PixivAuth::from_parts(
-                        api_target_ip,
                         api_language,
                         api_device_name,
                     ))?;
@@ -8765,14 +8763,12 @@ fn wire__pixiv_rs__pixiv__auth__pixiv_auth_config_new_impl(
             };
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_target_ip = <String>::sse_decode(&mut deserializer);
             let api_language = <String>::sse_decode(&mut deserializer);
             let api_device_name = <String>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
                     let output_ok = Ok::<_, ()>(pixiv_rs::pixiv::auth::PixivAuthConfig::new(
-                        api_target_ip,
                         api_language,
                         api_device_name,
                     ))?;
@@ -9896,7 +9892,6 @@ const _: fn() = || {
     }
     {
         let PixivAuthConfig = None::<pixiv_rs::pixiv::auth::PixivAuthConfig>.unwrap();
-        let _: String = PixivAuthConfig.target_ip;
         let _: String = PixivAuthConfig.language;
         let _: String = PixivAuthConfig.device_name;
         let _: bool = PixivAuthConfig.accept_invalid_certs;
@@ -12743,13 +12738,11 @@ impl SseDecode for pixiv_rs::pixiv::api::PixivApiConfig {
 impl SseDecode for pixiv_rs::pixiv::auth::PixivAuthConfig {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_targetIp = <String>::sse_decode(deserializer);
         let mut var_language = <String>::sse_decode(deserializer);
         let mut var_deviceName = <String>::sse_decode(deserializer);
         let mut var_acceptInvalidCerts = <bool>::sse_decode(deserializer);
         let mut var_proxy = <Option<String>>::sse_decode(deserializer);
         return pixiv_rs::pixiv::auth::PixivAuthConfig {
-            target_ip: var_targetIp,
             language: var_language,
             device_name: var_deviceName,
             accept_invalid_certs: var_acceptInvalidCerts,
@@ -16675,7 +16668,6 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<pixiv_rs::pixiv::api::PixivApi
 impl flutter_rust_bridge::IntoDart for FrbWrapper<pixiv_rs::pixiv::auth::PixivAuthConfig> {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
-            self.0.target_ip.into_into_dart().into_dart(),
             self.0.language.into_into_dart().into_dart(),
             self.0.device_name.into_into_dart().into_dart(),
             self.0.accept_invalid_certs.into_into_dart().into_dart(),
@@ -20001,7 +19993,6 @@ impl SseEncode for pixiv_rs::pixiv::api::PixivApiConfig {
 impl SseEncode for pixiv_rs::pixiv::auth::PixivAuthConfig {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <String>::sse_encode(self.target_ip, serializer);
         <String>::sse_encode(self.language, serializer);
         <String>::sse_encode(self.device_name, serializer);
         <bool>::sse_encode(self.accept_invalid_certs, serializer);
