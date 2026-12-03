@@ -137,6 +137,15 @@ void main() {
     expectIconOnlyMore(tester);
   });
 
+  for (final size in [desktopSize, phoneSize]) {
+    testWidgets('the tags follow the heading at the gap between its own rows (${size.width.toInt()} wide)', (tester) async {
+      await _mount(tester, illust: _work(), size: size);
+      final heading = tester.getRect(find.byKey(IllustInfoBlocks.heading));
+      final about = tester.getRect(find.byKey(IllustInfoBlocks.about));
+      expect(about.top - heading.bottom, FrostGap.group);
+    });
+  }
+
   for (final (size, textScale) in [(desktopSize, 1.0), (desktopSize, 2.0), (phoneSize, 1.0), (phoneSize, 2.0)]) {
     testWidgets('loading: the skeleton has the loaded info column\'s blocks in order, where they will be (${size.width.toInt()} wide, text ×$textScale)', (
       tester,

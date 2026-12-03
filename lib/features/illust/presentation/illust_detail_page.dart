@@ -166,7 +166,6 @@ class _IllustDetailContentState extends ConsumerState<IllustDetailContent> {
     context,
     stage: stage,
     info: _infoBlocks(
-      afterHeading: FrostGap.section,
       heading: IllustInfoHeading(info: info),
       about: IllustAbout(illust: info.illust),
       comments: IllustCommentsPanel(illust: info.illust),
@@ -188,16 +187,9 @@ abstract final class IllustInfoBlocks {
 
 /// The info blocks in order, with the gaps between them. The comments stay
 /// one row until they are opened, so nothing below moves when they load.
-List<Widget> _infoBlocks({
-  required double afterHeading,
-  required Widget heading,
-  required Widget about,
-  required Widget comments,
-  required Widget works,
-  required Widget related,
-}) => [
+List<Widget> _infoBlocks({required Widget heading, required Widget about, required Widget comments, required Widget works, required Widget related}) => [
   KeyedSubtree(key: IllustInfoBlocks.heading, child: heading),
-  SizedBox(height: afterHeading),
+  const SizedBox(height: FrostGap.group),
   KeyedSubtree(key: IllustInfoBlocks.about, child: about),
   const SizedBox(height: FrostGap.group),
   KeyedSubtree(key: IllustInfoBlocks.comments, child: comments),
@@ -336,7 +328,6 @@ class _NarrowIllustDetailState extends State<_NarrowIllustDetail> {
                     children: [
                       const SizedBox(height: FrostGap.group),
                       ..._infoBlocks(
-                        afterHeading: FrostGap.group,
                         heading: IllustInfoHeading(info: info),
                         about: IllustAbout(illust: illust),
                         comments: IllustCommentsPanel(illust: illust),
@@ -371,7 +362,6 @@ class _IllustDetailSkeleton extends StatelessWidget {
             context,
             stage: Center(child: FrostMediaFrame.skeleton(aspectRatio: 3 / 4, radius: 0)),
             info: _infoBlocks(
-              afterHeading: FrostGap.section,
               heading: const IllustInfoHeadingSkeleton(),
               about: const IllustAboutSkeleton(),
               comments: const IllustCommentsPanelSkeleton(),
@@ -396,7 +386,6 @@ class _IllustDetailSkeleton extends StatelessWidget {
                     children: [
                       const SizedBox(height: FrostGap.group),
                       ..._infoBlocks(
-                        afterHeading: FrostGap.group,
                         heading: const IllustInfoHeadingSkeleton(),
                         about: const IllustAboutSkeleton(),
                         comments: const IllustCommentsPanelSkeleton(),
