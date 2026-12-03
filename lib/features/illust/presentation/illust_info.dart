@@ -204,7 +204,8 @@ List<FrostMenuEntry> illustMoreMenu(BuildContext context, IllustInfoContext info
   ];
 }
 
-/// Views · date · size · pages, and the AI / R-18 marks.
+/// Views · date · size · pages, and the AI mark. R-18 and R-18G have no
+/// mark here: Pixiv puts them on the work as tags, shown just below.
 class IllustMetaLine extends StatelessWidget {
   const IllustMetaLine({required this.illust, super.key});
 
@@ -213,11 +214,6 @@ class IllustMetaLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.t;
-    final badges = [
-      if (illust.illustAiType == 2) FrostBadge(label: t.illust.badge.aiArtwork, tone: FrostBadgeTone.info),
-      if (illust.xRestrict == 1) const FrostBadge(label: 'R-18', tone: FrostBadgeTone.negative),
-      if (illust.xRestrict >= 2) const FrostBadge(label: 'R-18G', tone: FrostBadgeTone.negative),
-    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: FrostGap.related,
@@ -230,7 +226,7 @@ class IllustMetaLine extends StatelessWidget {
             if (illust.pageCount > 1) t.illustDetail.pages(count: illust.pageCount),
           ],
         ),
-        if (badges.isNotEmpty) Wrap(spacing: FrostGap.inline, children: badges),
+        if (illust.illustAiType == 2) FrostBadge(label: t.illust.badge.aiArtwork, tone: FrostBadgeTone.info),
       ],
     );
   }

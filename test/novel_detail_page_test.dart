@@ -182,6 +182,7 @@ Novel _make({
   String createDate = '',
   Series series = const Series(),
   ImageUrls? imageUrls,
+  List<Tag> tags = const [],
 }) => Novel(
   id: id,
   title: title,
@@ -191,7 +192,7 @@ Novel _make({
   isOriginal: isOriginal,
   imageUrls: imageUrls ?? _novel.imageUrls,
   createDate: createDate,
-  tags: const [],
+  tags: tags,
   pageCount: pageCount,
   textLength: textLength,
   user: User(
@@ -624,8 +625,8 @@ void main() {
     expectNoLayoutErrors(tester);
   });
 
-  testWidgets('badges mark R-18, R-18G, AI and original works, and a plain one carries none', (tester) async {
-    final labels = ['R-18', 'R-18G', t.artworkCard.ai, t.novelDetail.original];
+  testWidgets('badges mark AI and original works, and a plain one carries none', (tester) async {
+    final labels = [t.artworkCard.ai, t.novelDetail.original];
     Future<List<String>> shown(Novel novel) async {
       await _mount(
         tester,
@@ -636,17 +637,33 @@ void main() {
       );
       return [
         for (final label in labels)
-          if (find.text(label).evaluate().isNotEmpty) label,
+          if (find.widgetWithText(FrostBadge, label).evaluate().isNotEmpty) label,
       ];
     }
 
     expect(await shown(_make()), isEmpty);
-    expect(await shown(_make(xRestrict: 1)), ['R-18']);
-    expect(await shown(_make(xRestrict: 2)), ['R-18G']);
     expect(await shown(_make(aiType: 2)), [t.artworkCard.ai]);
-    expect(await shown(_make(xRestrict: 1, aiType: 2, isOriginal: true)), ['R-18', t.artworkCard.ai, t.novelDetail.original]);
+    expect(await shown(_make(isOriginal: true)), [t.novelDetail.original]);
+    expect(await shown(_make(xRestrict: 1, aiType: 2, isOriginal: true)), [t.artworkCard.ai, t.novelDetail.original]);
     expect(find.text('A novel'), findsWidgets, reason: 'nothing is hidden behind a mark');
   });
+
+  for (final (xRestrict, label) in [(1, 'R-18'), (2, 'R-18G')]) {
+    testWidgets('$label shows once, as the work\'s tag', (tester) async {
+      await _mount(
+        tester,
+        novel: _make(
+          xRestrict: xRestrict,
+          tags: [Tag(name: label)],
+        ),
+        overrides: {
+          novelTextProvider: novelTextProvider.overrideWith2((_) => _Text([_text])),
+        },
+      );
+      expect(find.widgetWithText(FrostBadge, label), findsNothing);
+      expect(find.text('#$label'), findsOneWidget);
+    });
+  }
 
   testWidgets('facts: length with reading time, structure, illustrations, date and reception', (tester) async {
     final novel = _make(textLength: 12000, pageCount: 3, createDate: '2026-11-01T12:00:00+09:00');

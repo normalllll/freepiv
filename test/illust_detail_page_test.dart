@@ -137,6 +137,21 @@ void main() {
     expectIconOnlyMore(tester);
   });
 
+  testWidgets('R-18 shows once, as the work\'s tag; the AI mark stays in the meta line', (tester) async {
+    await _mount(
+      tester,
+      illust: _work(
+        tags: const [
+          Tag(name: 'R-18'),
+          Tag(name: 'landscape'),
+        ],
+      ),
+    );
+    expect(find.widgetWithText(FrostBadge, 'R-18'), findsNothing);
+    expect(find.text('#R-18'), findsOneWidget);
+    expect(find.descendant(of: find.byType(IllustMetaLine), matching: find.widgetWithText(FrostBadge, t.illust.badge.aiArtwork)), findsOneWidget);
+  });
+
   for (final size in [desktopSize, phoneSize]) {
     testWidgets('the tags follow the heading at the gap between its own rows (${size.width.toInt()} wide)', (tester) async {
       await _mount(tester, illust: _work(), size: size);

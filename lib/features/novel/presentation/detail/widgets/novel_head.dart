@@ -13,7 +13,6 @@ import 'package:freepiv/i18n/strings.g.dart';
 import 'package:freepiv/shared/widgets/original_image_viewer_page.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/models.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/responses.dart';
-import 'package:freepiv/ui/compositions/artwork_card.dart' show workRestrictionBadges;
 import 'package:freepiv/ui/compositions/content_rows.dart' show AppUserAvatar;
 import 'package:freepiv/ui/compositions/pixiv_image.dart';
 import 'package:freepiv/ui/compositions/work_actions.dart' show AppFollowButton;
@@ -66,7 +65,8 @@ class NovelCover extends ConsumerWidget {
   }
 }
 
-/// R-18, R-18G, AI and original as marks; they inform and hide nothing.
+/// AI and original as marks. R-18 and R-18G have none: the work's tags
+/// already carry them.
 class NovelBadges extends StatelessWidget {
   const NovelBadges({required this.novel, required this.webview, super.key});
 
@@ -74,7 +74,7 @@ class NovelBadges extends StatelessWidget {
   final WebviewNovel? webview;
 
   /// The marks a novel carries; empty for one with none.
-  static bool hasAny(Novel novel, WebviewNovel? webview) => novel.xRestrict > 0 || _ai(novel, webview) || _original(novel, webview);
+  static bool hasAny(Novel novel, WebviewNovel? webview) => _ai(novel, webview) || _original(novel, webview);
 
   static bool _ai(Novel novel, WebviewNovel? webview) => novel.novelAiType == 2 || webview?.aiType == 2;
 
@@ -83,7 +83,7 @@ class NovelBadges extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final badges = [
-      ...workRestrictionBadges(context, xRestrict: novel.xRestrict, aiGenerated: _ai(novel, webview)),
+      if (_ai(novel, webview)) FrostBadge(label: context.t.artworkCard.ai, tone: FrostBadgeTone.onMedia),
       if (_original(novel, webview)) FrostBadge(label: context.t.novelDetail.original),
     ];
     if (badges.isEmpty) return const SizedBox.shrink();
