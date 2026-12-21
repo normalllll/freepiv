@@ -1069,6 +1069,10 @@
     "groupFeed": "動態",
     "groupDiscover": "發現",
     "groupMine": "我的",
+    "shortTitles": {
+      "home": "動態",
+      "supporting": "贊助"
+    },
     "searchPlaceholder": "搜尋 FANBOX",
     "openCreator": "開啟創作者 @$id",
     "searchCreators": "搜尋創作者「$query」",

@@ -1069,6 +1069,10 @@
     "groupFeed": "动态",
     "groupDiscover": "发现",
     "groupMine": "我的",
+    "shortTitles": {
+      "home": "动态",
+      "supporting": "赞助"
+    },
     "searchPlaceholder": "搜索 FANBOX",
     "openCreator": "打开创作者 @$id",
     "searchCreators": "搜索创作者“$query”",

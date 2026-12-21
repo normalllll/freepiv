@@ -1069,6 +1069,10 @@
     "groupFeed": "Feed",
     "groupDiscover": "Discover",
     "groupMine": "Mine",
+    "shortTitles": {
+      "home": "Feed",
+      "supporting": "Supporting"
+    },
     "searchPlaceholder": "Search FANBOX",
     "openCreator": "Open creator @$id",
     "searchCreators": "Search creators for “$query”",

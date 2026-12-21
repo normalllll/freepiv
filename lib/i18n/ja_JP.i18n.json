@@ -1069,6 +1069,10 @@
     "groupFeed": "フィード",
     "groupDiscover": "見つける",
     "groupMine": "マイページ",
+    "shortTitles": {
+      "home": "フィード",
+      "supporting": "支援中"
+    },
     "searchPlaceholder": "FANBOX を検索",
     "openCreator": "クリエイター @$id を開く",
     "searchCreators": "クリエイターを「$query」で検索",

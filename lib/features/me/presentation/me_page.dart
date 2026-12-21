@@ -166,6 +166,13 @@ class _AccountCard extends ConsumerWidget {
 
   static const _inlineProfileMaxTextScale = 1.5;
 
+  /// The narrowest card that keeps My profile and Switch account beside the
+  /// identity lines, at normal text size.
+  static const _inlineActionsMinWidth = 460.0;
+
+  /// The width a count and its caption need, at normal text size.
+  static const _statMinWidth = 88.0;
+
   final UserAccountResult account;
   final UserDetailProvider details;
 
@@ -185,7 +192,6 @@ class _AccountCard extends ConsumerWidget {
         (counts == null ? '000' : formatCount(counts.totalNovels), t.user.stats.novels),
       ],
     ];
-    // Beside the name, unless large text needs that line for the name.
     final largeText = MediaQuery.textScalerOf(context).scale(1) >= _inlineProfileMaxTextScale;
     final profileLink = FrostButton.quiet(label: t.me.profile, onPressed: () => unawaited(GoRouter.of(context).push(AppLocations.user(user.id))));
     final switchAccount = AccountSwitchPopover(
@@ -204,47 +210,81 @@ class _AccountCard extends ConsumerWidget {
       borderRadius: FrostRadius.borderRadius(FrostRadius.xl),
       child: Padding(
         padding: const EdgeInsets.all(FrostGap.panelInset),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: FrostGap.group,
-          children: [
-            Row(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // Beside the name while the name, account and e-mail keep a
+            // readable width; under them on a narrow card or with large text.
+            final inline = !largeText && constraints.maxWidth >= _inlineActionsMinWidth * MediaQuery.textScalerOf(context).scale(1);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: FrostGap.group,
               children: [
-                FrostAvatar.person(
-                  name: user.name,
-                  colorKey: user.id,
-                  size: FrostAvatarSize.large,
-                  image: avatarUrl.isEmpty ? null : pixivImageProvider(ref, avatarUrl),
+                Row(
+                  spacing: FrostGap.group,
+                  children: [
+                    FrostAvatar.person(
+                      name: user.name,
+                      colorKey: user.id,
+                      size: FrostAvatarSize.large,
+                      image: avatarUrl.isEmpty ? null : pixivImageProvider(ref, avatarUrl),
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: FrostGap.inline,
+                        children: [
+                          FrostText(user.name, role: FrostTextRole.headline, content: true, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          FrostText('@${user.account}', tone: FrostTextTone.secondary, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          if (user.mailAddress.isNotEmpty)
+                            FrostText(
+                              user.mailAddress,
+                              role: FrostTextRole.footnote,
+                              tone: FrostTextTone.tertiary,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (inline) actions,
+                  ],
                 ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: FrostGap.inline,
-                    children: [
-                      FrostText(user.name, role: FrostTextRole.headline, content: true, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      FrostText('@${user.account}', tone: FrostTextTone.secondary, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      if (user.mailAddress.isNotEmpty)
-                        FrostText(user.mailAddress, role: FrostTextRole.footnote, tone: FrostTextTone.tertiary, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    ],
-                  ),
-                ),
-                if (!largeText) actions,
+                // One row where all four keep their captions whole, otherwise
+                // two by two, never three and a stray one.
+                if (stats.isNotEmpty)
+                  _statGrid(context, constraints.maxWidth, [
+                    for (final (value, caption) in stats)
+                      loading ? FrostStat.skeleton(value: value, unit: null, caption: caption) : FrostStat(value: value, caption: caption),
+                  ]),
+                if (!inline) Align(alignment: AlignmentDirectional.centerEnd, child: actions),
               ],
-            ),
-            if (stats.isNotEmpty)
-              Wrap(
-                spacing: FrostGap.section,
-                runSpacing: FrostGap.related,
-                children: [
-                  for (final (value, caption) in stats)
-                    loading ? FrostStat.skeleton(value: value, unit: null, caption: caption) : FrostStat(value: value, caption: caption),
-                ],
-              ),
-            if (largeText) Align(alignment: AlignmentDirectional.centerEnd, child: actions),
-          ],
+            );
+          },
         ),
       ),
+    );
+  }
+
+  Widget _statGrid(BuildContext context, double width, List<Widget> stats) {
+    final columns = (width - FrostGap.section * (stats.length - 1)) / stats.length >= _statMinWidth * MediaQuery.textScalerOf(context).scale(1)
+        ? stats.length
+        : 2;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: FrostGap.related,
+      children: [
+        for (var start = 0; start < stats.length; start += columns)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: FrostGap.section,
+            children: [
+              for (var index = start; index < start + columns; index++)
+                Expanded(
+                  child: index < stats.length ? Align(alignment: AlignmentDirectional.centerStart, child: stats[index]) : const SizedBox.shrink(),
+                ),
+            ],
+          ),
+      ],
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderContainer;
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -83,7 +84,10 @@ void main() {
     expect(tester.widget<AppFanboxPostCard>(find.byType(AppFanboxPostCard).first).post.id, first.id);
     expect(find.text(first.title), findsOneWidget);
     expect(find.text(first.user.name), findsWidgets);
-    expect(find.byWidgetPredicate((widget) => widget is FrostTitleMenu && widget.title == '${t.fanbox.title} · ${t.fanbox.home}'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate((widget) => widget is FrostTitleMenu && widget.title == '${t.fanbox.title} · ${t.fanboxPage.shortTitles.home}'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the title menu offers only what opens without words, supported plans under Mine', (tester) async {
@@ -218,6 +222,40 @@ void main() {
     expectNoLayoutErrors(tester);
     expect(find.byType(FrostTitleMenu), findsOneWidget);
   });
+
+  testWidgets('305 wide: the title keeps FANBOX and the section whole, the menu names it in full, Search and the website wait under More', (tester) async {
+    await _mount(tester, size: const Size(305, 700));
+    expectNoLayoutErrors(tester);
+    final menu = tester.widget<FrostTitleMenu>(find.byType(FrostTitleMenu));
+    expect(menu.title, '${t.fanbox.title} · ${t.fanboxPage.shortTitles.home}');
+    final title = tester.renderObject<RenderParagraph>(
+      find.descendant(
+        of: find.byType(FrostTitleMenu),
+        matching: find.byWidgetPredicate((widget) => widget is RichText && widget.text.toPlainText() == menu.title),
+      ),
+    );
+    expect(title.didExceedMaxLines, isFalse, reason: 'the title is not cut');
+    final labels = [
+      for (final section in menu.entries.whereType<FrostMenuSection>())
+        for (final action in section.entries.whereType<FrostMenuAction>()) action.label,
+    ];
+    expect(labels, containsAll([t.fanbox.home, t.fanbox.supporting]), reason: 'the menu keeps the full names');
+    expect(find.byType(FrostSearchInput), findsNothing, reason: 'search waits until asked for');
+    final more = find.bySemanticsLabel(FrostScope.labelsOf(tester.element(find.byType(FrostTitleMenu))).more);
+    expect(more, findsWidgets);
+    await tester.tap(more.last);
+    await settlePilot(tester);
+    expect(find.text(t.fanboxPage.searchPlaceholder), findsOneWidget, reason: 'Search sits under More');
+    expect(find.text(t.fanbox.openWebsite), findsOneWidget, reason: 'and the website keeps its full name there');
+  });
+
+  for (final locale in AppLocale.values) {
+    test('the section titles are shorter than the names in the menu (${locale.languageTag})', () async {
+      final t = await locale.build();
+      expect(t.fanboxPage.shortTitles.home.length, lessThan(t.fanbox.home.length));
+      expect(t.fanboxPage.shortTitles.supporting.length, lessThan(t.fanbox.supporting.length));
+    });
+  }
 
   test('the FANBOX strings exist in all four languages', () => expectLocalesComplete(['fanboxPage', 'fanbox']));
 }

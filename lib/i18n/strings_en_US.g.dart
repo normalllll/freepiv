@@ -922,6 +922,7 @@ class Translations$fanboxPage$en_US {
 	String get groupFeed => 'Feed';
 	String get groupDiscover => 'Discover';
 	String get groupMine => 'Mine';
+	late final Translations$fanboxPage$shortTitles$en_US shortTitles = Translations$fanboxPage$shortTitles$en_US.internal(_root);
 	String get searchPlaceholder => 'Search FANBOX';
 	String openCreator({required Object id}) => 'Open creator @${id}';
 	String searchCreators({required Object query}) => 'Search creators for “${query}”';
@@ -2015,6 +2016,17 @@ class Translations$illustDetail$ugoira$en_US {
 	String get saving => 'Saving the GIF';
 }
 
+// Path: fanboxPage.shortTitles
+class Translations$fanboxPage$shortTitles$en_US {
+	Translations$fanboxPage$shortTitles$en_US.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get home => 'Feed';
+	String get supporting => 'Supporting';
+}
+
 // Path: illust.metadata.kinds
 class Translations$illust$metadata$kinds$en_US {
 	Translations$illust$metadata$kinds$en_US.internal(this._root);
@@ -2934,6 +2946,8 @@ extension on Translations {
 			'fanboxPage.groupFeed' => 'Feed',
 			'fanboxPage.groupDiscover' => 'Discover',
 			'fanboxPage.groupMine' => 'Mine',
+			'fanboxPage.shortTitles.home' => 'Feed',
+			'fanboxPage.shortTitles.supporting' => 'Supporting',
 			'fanboxPage.searchPlaceholder' => 'Search FANBOX',
 			'fanboxPage.openCreator' => ({required Object id}) => 'Open creator @${id}',
 			'fanboxPage.searchCreators' => ({required Object query}) => 'Search creators for “${query}”',
@@ -3059,6 +3073,8 @@ extension on Translations {
 			'workspaceEdit.desktop' => 'On the desk',
 			'workspaceEdit.music' => 'Music',
 			'workspaceEdit.desk' => 'Desk',
+			_ => null,
+		} ?? switch (path) {
 			'workspaceEdit.chair' => 'Chair',
 			'workspaceEdit.comment' => 'Other',
 			_ => null,

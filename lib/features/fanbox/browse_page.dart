@@ -8,7 +8,7 @@ import 'package:freepiv/app/router/app_route.dart';
 import 'package:freepiv/core/utils/text_format.dart';
 import 'package:freepiv/features/fanbox/logic.dart';
 import 'package:freepiv/features/fanbox/login_panel.dart';
-import 'package:freepiv/features/fanbox/navigation.dart' show FanboxGroup, fanboxSectionLabel;
+import 'package:freepiv/features/fanbox/navigation.dart' show FanboxGroup, fanboxSectionLabel, fanboxSectionTitle;
 import 'package:freepiv/features/fanbox/fanbox_actions.dart' show openFanboxCreator, openFanboxPost, openFanboxTag;
 import 'package:freepiv/features/fanbox/fanbox_plans.dart';
 import 'package:freepiv/i18n/strings.g.dart';
@@ -106,8 +106,8 @@ class _FanboxBrowsePageState extends ConsumerState<FanboxBrowsePage> {
   String _title(BuildContext context) {
     final label = switch (_location) {
       (section: FanboxSection.tag, :final query, creatorId: _) => '#$query',
-      (:final section, :final query, creatorId: _) when query.isNotEmpty => '${fanboxSectionLabel(context, section)} · $query',
-      (:final section, query: _, creatorId: _) => fanboxSectionLabel(context, section),
+      (:final section, :final query, creatorId: _) when query.isNotEmpty => '${fanboxSectionTitle(context, section)} · $query',
+      (:final section, query: _, creatorId: _) => fanboxSectionTitle(context, section),
     };
     return '${context.t.fanbox.title} · $label';
   }

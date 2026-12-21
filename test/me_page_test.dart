@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:freepiv/app/router/app_route.dart';
@@ -129,6 +130,42 @@ void main() {
     await _mount(tester, signedIn: false);
     expect(find.text(t.login.signInToPixiv), findsOneWidget);
     expect(_rows(tester), [t.fanbox.title, t.navigation.downloads, t.me.about, t.me.settings]);
+  });
+
+  testWidgets('305 wide: the name and account read whole, My profile and Switch account move under them, and the counts sit two by two', (tester) async {
+    await _mount(tester, size: const Size(305, 700), settings: accountSettings());
+    expectNoLayoutErrors(tester);
+    final account = sampleAccount.user;
+    for (final line in [account.name, '@${account.account}']) {
+      expect(tester.renderObject<RenderParagraph>(find.text(line)).didExceedMaxLines, isFalse, reason: '$line is not cut');
+    }
+    final card = tester.getRect(find.byType(FrostSurface).first);
+    expect(
+      tester.getRect(find.text(account.mailAddress)).right,
+      moreOrLessEquals(card.right - FrostGap.panelInset, epsilon: 1),
+      reason: 'the e-mail has the rest of the card\'s width',
+    );
+    final identity = tester.getRect(find.text(account.mailAddress));
+    final profile = tester.getRect(find.text(t.me.profile));
+    expect(profile.top, greaterThan(identity.bottom), reason: 'the actions are under the identity');
+    expect(
+      tester.getRect(find.bySemanticsLabel(t.accounts.switchAccount).first).left,
+      greaterThan(profile.right),
+      reason: 'Switch account stays beside My profile',
+    );
+    final rows = <double, int>{};
+    for (final stat in find.byType(FrostStat).evaluate()) {
+      final top = tester.getTopLeft(find.byElementPredicate((element) => element == stat)).dy;
+      rows[top] = (rows[top] ?? 0) + 1;
+    }
+    expect(rows.values, everyElement(rows.length == 1 ? 4 : 2), reason: 'one row of four or two rows of two, never three and one');
+
+    await _mount(tester, settings: accountSettings());
+    expect(
+      tester.getRect(find.text(t.me.profile)).top,
+      lessThan(tester.getRect(find.text(account.mailAddress)).bottom),
+      reason: 'a wide card keeps the actions beside the identity',
+    );
   });
 
   testWidgets('a phone at double text size fits the card and the rows in a width-limited column', (tester) async {

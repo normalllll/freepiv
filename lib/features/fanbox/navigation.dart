@@ -21,6 +21,18 @@ String fanboxSectionLabel(BuildContext context, FanboxSection section) {
   };
 }
 
+/// [section] as the page title names it: as [fanboxSectionLabel], shortened
+/// where that label repeats what the title menu's group already says, so
+/// the title keeps the FANBOX name and the section on a narrow header.
+String fanboxSectionTitle(BuildContext context, FanboxSection section) {
+  final short = context.t.fanboxPage.shortTitles;
+  return switch (section) {
+    FanboxSection.home => short.home,
+    FanboxSection.supporting => short.supporting,
+    _ => fanboxSectionLabel(context, section),
+  };
+}
+
 enum FanboxGroup {
   feed([FanboxSection.home, FanboxSection.supporting]),
   discover([FanboxSection.recommended, FanboxSection.pixiv]),

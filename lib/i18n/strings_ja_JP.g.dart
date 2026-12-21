@@ -920,6 +920,7 @@ class _Translations$fanboxPage$ja_JP extends Translations$fanboxPage$en_US {
 	@override String get groupFeed => 'フィード';
 	@override String get groupDiscover => '見つける';
 	@override String get groupMine => 'マイページ';
+	@override late final _Translations$fanboxPage$shortTitles$ja_JP shortTitles = _Translations$fanboxPage$shortTitles$ja_JP._(_root);
 	@override String get searchPlaceholder => 'FANBOX を検索';
 	@override String openCreator({required Object id}) => 'クリエイター @${id} を開く';
 	@override String searchCreators({required Object query}) => 'クリエイターを「${query}」で検索';
@@ -2013,6 +2014,17 @@ class _Translations$illustDetail$ugoira$ja_JP extends Translations$illustDetail$
 	@override String get saving => 'GIF を保存中';
 }
 
+// Path: fanboxPage.shortTitles
+class _Translations$fanboxPage$shortTitles$ja_JP extends Translations$fanboxPage$shortTitles$en_US {
+	_Translations$fanboxPage$shortTitles$ja_JP._(TranslationsJaJp root) : this._root = root, super.internal(root);
+
+	final TranslationsJaJp _root; // ignore: unused_field
+
+	// Translations
+	@override String get home => 'フィード';
+	@override String get supporting => '支援中';
+}
+
 // Path: illust.metadata.kinds
 class _Translations$illust$metadata$kinds$ja_JP extends Translations$illust$metadata$kinds$en_US {
 	_Translations$illust$metadata$kinds$ja_JP._(TranslationsJaJp root) : this._root = root, super.internal(root);
@@ -2932,6 +2944,8 @@ extension on TranslationsJaJp {
 			'fanboxPage.groupFeed' => 'フィード',
 			'fanboxPage.groupDiscover' => '見つける',
 			'fanboxPage.groupMine' => 'マイページ',
+			'fanboxPage.shortTitles.home' => 'フィード',
+			'fanboxPage.shortTitles.supporting' => '支援中',
 			'fanboxPage.searchPlaceholder' => 'FANBOX を検索',
 			'fanboxPage.openCreator' => ({required Object id}) => 'クリエイター @${id} を開く',
 			'fanboxPage.searchCreators' => ({required Object query}) => 'クリエイターを「${query}」で検索',
@@ -3057,6 +3071,8 @@ extension on TranslationsJaJp {
 			'workspaceEdit.desktop' => '机の上にあるもの',
 			'workspaceEdit.music' => '作業中の音楽',
 			'workspaceEdit.desk' => '机',
+			_ => null,
+		} ?? switch (path) {
 			'workspaceEdit.chair' => '椅子',
 			'workspaceEdit.comment' => 'その他',
 			_ => null,
