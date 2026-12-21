@@ -10,6 +10,7 @@ import 'package:freepiv/dev/sample_data.dart';
 import 'package:freepiv/features/ranking/logic/ranking_logic.dart';
 import 'package:freepiv/features/ranking/presentation/ranking_page.dart';
 import 'package:freepiv/i18n/strings.g.dart';
+import 'package:freepiv/src/rust/third_party/pixiv_rs/error.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/api.dart' show PixivApi;
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/enums.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/responses.dart';
@@ -370,15 +371,56 @@ void main() {
         return mountPilotPage(tester, const RankingPage(kind: AppRankingKind.illust), overrides: {rankingProvider: rankingProvider.overrideWith(Ranking.new)});
       }
 
-      testWidgets('that fails says so as an empty state, with no retry', (tester) async {
-        await mountReal(tester, _Api(onDate: (_) async => throw StateError('no such ranking')));
-        expect(find.byType(AppArtworkCard), findsWidgets, reason: 'the latest ranking lists');
-        await pickDate(tester, day);
-        expect(find.text(t.ranking.date.empty), findsOneWidget);
-        expect(find.text(t.common.retry), findsNothing);
-        expect(find.byType(FrostErrorContent), findsNothing);
-        expect(find.text(t.ranking.emptyTitle), findsNothing);
-      });
+      for (final (label, failure) in [
+        ('no connection', const PixivError(kind: PixivErrorKind.httpClient, message: 'offline')),
+        ('a signed-out account', const PixivError(kind: PixivErrorKind.httpStatus, message: 'auth', status: 401)),
+        (
+          'a refused sign-in on the ranking request',
+          const PixivError(
+            kind: PixivErrorKind.httpStatus,
+            message: 'http status 400',
+            status: 400,
+            body: '{"error":{"message":"Error occurred at the OAuth process."}}',
+            url: 'https://app-api.pixiv.net/v1/illust/ranking?mode=day&date=2024-03-05',
+          ),
+        ),
+        (
+          'a token that could not be renewed',
+          const PixivError(kind: PixivErrorKind.httpStatus, message: 'http status 400', status: 400, body: '{"error":"invalid_grant"}'),
+        ),
+        (
+          'a request Pixiv refuses',
+          const PixivError(kind: PixivErrorKind.httpStatus, message: 'bad request', status: 400, url: 'https://app-api.pixiv.net/v1/illust/ranking'),
+        ),
+        (
+          'an address Pixiv does not know',
+          const PixivError(kind: PixivErrorKind.httpStatus, message: 'not found', status: 404, url: 'https://app-api.pixiv.net/v1/illust/ranking'),
+        ),
+        ('a server error', const PixivError(kind: PixivErrorKind.httpStatus, message: 'server', status: 503)),
+        ('an unreadable answer', const PixivError(kind: PixivErrorKind.json, message: 'json')),
+        ('another failure', StateError('broken')),
+      ]) {
+        testWidgets('$label is an error with a retry, not a day without a ranking', (tester) async {
+          var fail = true;
+          await mountReal(
+            tester,
+            _Api(
+              onDate: (mode) async {
+                if (fail) throw failure;
+                return _sample(mode);
+              },
+            ),
+          );
+          await pickDate(tester, day);
+          expect(find.text(t.ranking.date.empty), findsNothing);
+          expect(find.byType(FrostErrorContent), findsOneWidget);
+          fail = false;
+          await tester.tap(find.text(t.common.retry));
+          await settlePilot(tester);
+          expect(find.byType(FrostErrorContent), findsNothing);
+          expect(find.byType(AppArtworkCard), findsWidgets);
+        });
+      }
 
       testWidgets('that comes back empty says the same, and the latest ranking keeps its own empty state', (tester) async {
         await mountReal(

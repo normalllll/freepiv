@@ -70,16 +70,10 @@ class RankingState {
 String rankingApiDate(DateTime date) =>
     '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 
-/// The first page of a ranking of a past day. Pixiv has no ranking of some
-/// modes for some days and answers with nothing or an error: either way there
-/// is nothing to list for that day, so a failure reads as an empty page.
-Future<T> _pastRanking<T>(Future<T> Function() load, T empty) async {
-  try {
-    return await load();
-  } catch (_) {
-    return empty;
-  }
-}
+// A past day without a ranking of a mode answers with no works, which the
+// page shows as such. A failed request stays an error the page can retry:
+// its status alone cannot tell an unknown day from a refused sign-in or a
+// token that could not be renewed.
 
 class RankingIllustListSource extends FrostCursorListSource<Illust, IllustPageResult> with BlockFilteredCursorList<Illust, IllustPageResult> {
   RankingIllustListSource({required this.mode, this.date});
@@ -96,10 +90,7 @@ class RankingIllustListSource extends FrostCursorListSource<Illust, IllustPageRe
   Future<IllustPageResult> loadFirstPage() {
     final date = this.date;
     if (date == null) return pixivApi.getIllustRankingPage(mode: mode);
-    return _pastRanking(
-      () => pixivApi.getIllustRankingPageOnDate(mode: mode, date: rankingApiDate(date)),
-      const IllustPageResult(illusts: [], rankingIllusts: []),
-    );
+    return pixivApi.getIllustRankingPageOnDate(mode: mode, date: rankingApiDate(date));
   }
 
   @override
@@ -133,10 +124,7 @@ class RankingMangaListSource extends FrostCursorListSource<Illust, IllustPageRes
   Future<IllustPageResult> loadFirstPage() {
     final date = this.date;
     if (date == null) return pixivApi.getMangaRankingPage(mode: mode);
-    return _pastRanking(
-      () => pixivApi.getMangaRankingPageOnDate(mode: mode, date: rankingApiDate(date)),
-      const IllustPageResult(illusts: [], rankingIllusts: []),
-    );
+    return pixivApi.getMangaRankingPageOnDate(mode: mode, date: rankingApiDate(date));
   }
 
   @override
@@ -170,7 +158,7 @@ class RankingNovelListSource extends FrostCursorListSource<Novel, NovelPageResul
   Future<NovelPageResult> loadFirstPage() {
     final date = this.date;
     if (date == null) return pixivApi.getNovelRankingPage(mode: mode);
-    return _pastRanking(() => pixivApi.getNovelRankingPageOnDate(mode: mode, date: rankingApiDate(date)), const NovelPageResult(novels: [], rankingNovels: []));
+    return pixivApi.getNovelRankingPageOnDate(mode: mode, date: rankingApiDate(date));
   }
 
   @override
