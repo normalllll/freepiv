@@ -10,6 +10,7 @@ import 'package:freepiv/features/home/logic/home_logic.dart';
 import 'package:freepiv/features/pixivision/article_card.dart';
 import 'package:freepiv/features/pixivision/navigation.dart';
 import 'package:freepiv/i18n/strings.g.dart';
+import 'package:freepiv/shared/logic/ranked_list.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/models.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixivision.dart' show ArticleSummary;
 import 'package:freepiv/ui/compositions/artwork_card.dart';
@@ -144,7 +145,7 @@ Widget _emptyFeed(BuildContext context) =>
 /// The ranking shelf of [kind], the Pixivision shelf with illustrations, and
 /// the Recommended title above an artwork feed, with bones for tiles while
 /// [ranking] is null.
-Widget _artworkHead(BuildContext context, AppRankingKind kind, {List<Illust>? ranking}) {
+Widget _artworkHead(BuildContext context, AppRankingKind kind, {List<Ranked<Illust>>? ranking}) {
   final t = context.t;
   return SliverMainAxisGroup(
     slivers: [
@@ -161,8 +162,9 @@ Widget _artworkHead(BuildContext context, AppRankingKind kind, {List<Illust>? ra
               itemCount: ranking?.length ?? (constraints.maxWidth / extent).ceil(),
               itemExtent: extent,
               height: extent + AppArtworkCardFooter.extentOf(context),
-              itemBuilder: (context, index) =>
-                  ranking == null ? const AppArtworkCardSkeleton(aspectRatio: 1) : AppArtworkCard(illust: ranking[index], rank: index + 1, square: true),
+              itemBuilder: (context, index) => ranking == null
+                  ? const AppArtworkCardSkeleton(aspectRatio: 1)
+                  : AppArtworkCard(illust: ranking[index].work, rank: ranking[index].rank, square: true),
             );
           },
         ),
@@ -175,7 +177,7 @@ Widget _artworkHead(BuildContext context, AppRankingKind kind, {List<Illust>? ra
 
 /// The novels' ranking shelf and the Recommended title above their list, with
 /// bones for covers while [ranking] is null.
-Widget _novelHead(BuildContext context, {List<Novel>? ranking}) {
+Widget _novelHead(BuildContext context, {List<Ranked<Novel>>? ranking}) {
   final t = context.t;
   const extent = AppNovelRow.coverWidth * _novelTileScale;
   return SliverMainAxisGroup(
@@ -191,8 +193,9 @@ Widget _novelHead(BuildContext context, {List<Novel>? ranking}) {
             itemCount: ranking?.length ?? (constraints.maxWidth / extent).ceil(),
             itemExtent: extent,
             height: extent / AppNovelRow.coverRatio + AppArtworkCardFooter.extentOf(context),
-            itemBuilder: (context, index) =>
-                ranking == null ? const AppArtworkCardSkeleton(aspectRatio: AppNovelRow.coverRatio) : _NovelCover(novel: ranking[index], rank: index + 1),
+            itemBuilder: (context, index) => ranking == null
+                ? const AppArtworkCardSkeleton(aspectRatio: AppNovelRow.coverRatio)
+                : _NovelCover(novel: ranking[index].work, rank: ranking[index].rank),
           ),
         ),
       ),

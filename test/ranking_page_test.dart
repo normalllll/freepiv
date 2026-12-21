@@ -5,6 +5,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:freepiv/app/router/app_route.dart';
+import 'package:freepiv/core/block/block_list.dart';
+import 'package:freepiv/core/services/app_settings.dart';
 import 'package:freepiv/core/services/pixiv_service.dart';
 import 'package:freepiv/dev/sample_data.dart';
 import 'package:freepiv/features/ranking/logic/ranking_logic.dart';
@@ -19,6 +21,7 @@ import 'package:freepiv/ui/compositions/content_rows.dart';
 import 'package:frost_ui/frost_ui.dart';
 
 import 'support/pilot_harness.dart';
+import 'support/work_fakes.dart';
 
 /// Every first page asked for, by mode.
 final _requested = <Enum>[];
@@ -202,6 +205,19 @@ void main() {
     expect(_requested.last, NovelRankingMode.week);
     final novelRanks = tester.widgetList<AppNovelRow>(find.byType(AppNovelRow)).map((row) => row.rank).toList();
     expect(novelRanks.first, 1);
+  });
+
+  testWidgets('works of a blocked author leave their places empty: the others keep the ranks Pixiv gave', (tester) async {
+    await _mount(
+      tester,
+      answer: (_) async => IllustPageResult(
+        illusts: [for (var id = 1; id <= 6; id++) fakeIllust(id, by: id == 3 || id == 6 ? 8 : 7)],
+        rankingIllusts: const [],
+      ),
+    );
+    AppSettings.blockList = const BlockList().withUser(const BlockedUser(id: 7, name: 'Seven'));
+    await settlePilot(tester);
+    expect(tester.widgetList<AppArtworkCard>(find.byType(AppArtworkCard)).map((card) => (card.illust.id, card.rank)), [(3, 3), (6, 6)]);
   });
 
   testWidgets('each kind keeps its mode for the session; a mode the route names wins', (tester) async {

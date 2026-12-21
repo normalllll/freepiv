@@ -11,6 +11,7 @@ import 'package:freepiv/features/newest/logic/newest_logic.dart';
 import 'package:freepiv/features/novel/logic/novel_detail_logic.dart';
 import 'package:freepiv/features/ranking/logic/ranking_logic.dart';
 import 'package:freepiv/features/search/logic/search_logic.dart';
+import 'package:freepiv/shared/logic/ranked_list.dart';
 import 'package:freepiv/features/user_detail/logic/user_detail_logic.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/enums.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/models.dart';
@@ -35,6 +36,42 @@ class _Pages extends FrostCursorListSource<Illust, IllustPageResult> with BlockF
     requests++;
     await onRequest?.call(index);
     return IllustPageResult(illusts: pages[index], rankingIllusts: const [], nextUrl: index + 1 < pages.length ? '${index + 1}' : null);
+  }
+
+  @override
+  Future<IllustPageResult> loadFirstPage() => _page(0);
+
+  @override
+  Future<IllustPageResult> loadNextPage(String nextUrl) => _page(int.parse(nextUrl));
+
+  @override
+  String? nextUrlFromPage(IllustPageResult page) => page.nextUrl;
+
+  @override
+  List<Illust> itemsFromPage(IllustPageResult page) => page.illusts;
+}
+
+/// [_Pages] as a ranking, which numbers its works.
+class _RankedPages extends _Pages with RankedCursorList<Illust, IllustPageResult> {
+  _RankedPages(super.pages);
+}
+
+/// A ranking whose every request builds its works anew, as Pixiv's answers
+/// do, and fails at the page [failAt] names.
+class _FreshRankedPages extends FrostCursorListSource<Illust, IllustPageResult>
+    with BlockFilteredCursorList<Illust, IllustPageResult>, RankedCursorList<Illust, IllustPageResult> {
+  _FreshRankedPages(this.pages, {required this.failAt});
+
+  final List<List<Illust>> Function() pages;
+  final int? Function() failAt;
+
+  @override
+  bool isBlocked(BlockList blocks, Illust item) => blocks.hidesIllust(item);
+
+  Future<IllustPageResult> _page(int index) async {
+    if (failAt() == index) throw StateError('offline');
+    final all = pages();
+    return IllustPageResult(illusts: all[index], rankingIllusts: const [], nextUrl: index + 1 < all.length ? '${index + 1}' : null);
   }
 
   @override
@@ -196,17 +233,73 @@ void main() {
     expect(_ids(source), [1, 3, 6], reason: 'the next page is filtered by the new list');
   });
 
-  test('unblocking leaves the loaded list as it is', () async {
-    AppSettings.blockList = const BlockList().withUser(const BlockedUser(id: 7, name: 'Seven'));
+  test('undoing a block reads the list again and brings its works back, keeping the list shown meanwhile', () async {
     final source = _Pages([
-      [fakeIllust(1), fakeIllust(2, by: 7)],
+      [fakeIllust(1), fakeIllust(2, by: 7), fakeIllust(3)],
     ]);
     addTearDown(source.dispose);
     await source.refresh(true);
+    AppSettings.blockList = const BlockList().withUser(const BlockedUser(id: 7, name: 'Seven'));
+    expect(_ids(source), [1, 3]);
+    expect(source.requests, 1, reason: 'blocking takes works out in place');
 
     AppSettings.blockList = const BlockList();
+    expect(_ids(source), [1, 3], reason: 'no empty list while it reads again');
+    expect(source.requests, 2);
+    await pumpEventQueue();
+    expect(_ids(source), [1, 2, 3]);
+  });
 
-    expect(_ids(source), [1]);
+  test('a ranking keeps the places Pixiv gave across blocked works, pages and refreshes', () async {
+    AppSettings.blockList = const BlockList().withUser(const BlockedUser(id: 7, name: 'Seven'));
+    final source = _RankedPages([
+      [fakeIllust(1, by: 7), fakeIllust(2, by: 7), fakeIllust(3)],
+      [fakeIllust(4), fakeIllust(5, by: 7), fakeIllust(6)],
+    ]);
+    addTearDown(source.dispose);
+    List<(int, int?)> ranks() => [for (final illust in source.items) (illust.id, source.rankOf(illust))];
+
+    await source.refresh(true);
+    await source.loadMore();
+    expect(ranks(), [(3, 3), (4, 4), (6, 6)]);
+
+    AppSettings.blockList = AppSettings.blockList.withTag('late');
+    source.pages[1][0] = fakeIllust(4, tags: ['late']);
+    await source.refresh(true);
+    await source.loadMore();
+    expect(ranks(), [(3, 3), (6, 6)], reason: 'a refresh counts again from the first page');
+  });
+
+  test('undoing a block that hid nothing loaded reads nothing again', () async {
+    final source = _Pages([
+      [fakeIllust(1)],
+    ]);
+    addTearDown(source.dispose);
+    AppSettings.blockList = const BlockList().withUser(const BlockedUser(id: 7, name: 'Seven'));
+    await source.refresh(true);
+    AppSettings.blockList = const BlockList();
+    await pumpEventQueue();
+    expect(source.requests, 1);
+  });
+
+  test('works left out while a page was read come back when their block is undone', () async {
+    AppSettings.blockList = const BlockList().withTag('hidden');
+    final source = _Pages([
+      [fakeIllust(1)],
+      [
+        fakeIllust(2, tags: ['hidden']),
+        fakeIllust(3),
+      ],
+    ]);
+    addTearDown(source.dispose);
+    await source.refresh(true);
+    await source.loadMore();
+    expect(_ids(source), [1, 3]);
+    AppSettings.blockList = const BlockList();
+    await pumpEventQueue();
+    expect(_ids(source), [1], reason: 'the list is read again from its first page');
+    await source.loadMore();
+    expect(_ids(source), [1, 2, 3]);
   });
 
   test('a disposed source no longer listens to the block list', () async {
@@ -265,7 +358,7 @@ void main() {
     await source.refresh(true);
 
     expect(_ids(source), [2], reason: 'the first page was blocked whole, so the second one was read in the same load');
-    expect([for (final illust in source.rankingIllusts) illust.id], [10], reason: 'the shelf of the first page, filtered, not replaced by the empty one');
+    expect([for (final illust in source.rankingIllusts) illust.work.id], [10], reason: 'the shelf of the first page, filtered, not replaced by the empty one');
   });
 
   test('the home ranking shelf of novels stays as well, and a refresh sets it again', () async {
@@ -278,11 +371,11 @@ void main() {
     addTearDown(source.dispose);
 
     await source.refresh(true);
-    expect([for (final novel in source.rankingNovels) novel.id], [10]);
+    expect([for (final novel in source.rankingNovels) novel.work.id], [10]);
 
     shelf = [fakeNovel(20)];
     await source.refresh(true);
-    expect([for (final novel in source.rankingNovels) novel.id], [20]);
+    expect([for (final novel in source.rankingNovels) novel.work.id], [20]);
   });
 
   _wiringTests();
@@ -303,7 +396,8 @@ void main() {
 
     await source.refresh(true);
 
-    expect([for (final illust in source.rankingIllusts) illust.id], [11, 12]);
+    expect([for (final illust in source.rankingIllusts) illust.work.id], [11, 12]);
+    expect([for (final illust in source.rankingIllusts) illust.rank], [2, 3], reason: 'each keeps its place in the ranking');
     expect(_ids(source), [1]);
 
     var notified = 0;
@@ -311,10 +405,11 @@ void main() {
     AppSettings.blockList = AppSettings.blockList.withTag('tagged');
 
     expect(notified, greaterThan(0), reason: 'the shelf is told');
-    expect([for (final illust in source.rankingIllusts) illust.id], [11]);
+    expect([for (final illust in source.rankingIllusts) illust.work.id], [11]);
 
     AppSettings.blockList = const BlockList();
-    expect([for (final illust in source.rankingIllusts) illust.id], [11], reason: 'unblocking does not bring entries back');
+    expect([for (final illust in source.rankingIllusts) illust.work.id], [10, 11, 12], reason: 'unblocking brings the shelf back from what Pixiv gave');
+    expect([for (final illust in source.rankingIllusts) illust.rank], [1, 2, 3]);
   });
 
   test('the home users and the novels are filtered as well', () async {
@@ -341,7 +436,141 @@ void main() {
 
     expect([for (final preview in users.items) preview.user.id], [1, 2]);
     expect([for (final novel in novels.items) novel.id], [1]);
-    expect([for (final novel in novels.rankingNovels) novel.id], [5]);
+    expect([for (final novel in novels.rankingNovels) novel.work.id], [5]);
+  });
+
+  group('a load applied only when it ends', () {
+    const sevenBlocked = BlockList(users: [BlockedUser(id: 7, name: 'Seven')]);
+
+    test('undoing a block while a blocked first page waits for the next shows both pages', () async {
+      AppSettings.blockList = sevenBlocked;
+      final second = Completer<void>();
+      final source = _Pages([
+        [fakeIllust(1, by: 7), fakeIllust(2, by: 7)],
+        [fakeIllust(3)],
+      ], onRequest: (index) => index == 1 ? second.future : Future.value());
+      addTearDown(source.dispose);
+      final loading = source.refresh(true);
+      await pumpEventQueue();
+      AppSettings.blockList = const BlockList();
+      second.complete();
+      await loading;
+      expect(_ids(source), [1, 2, 3]);
+    });
+
+    test('a next load that fails after a blocked page reads that page again, and undoing the block brings it back', () async {
+      AppSettings.blockList = sevenBlocked;
+      var failThird = true;
+      final source = _Pages(
+        [
+          [fakeIllust(1)],
+          [fakeIllust(2, by: 7)],
+          [fakeIllust(3)],
+        ],
+        onRequest: (index) async {
+          if (index == 2 && failThird) throw StateError('offline');
+        },
+      );
+      addTearDown(source.dispose);
+      await source.refresh(true);
+      await source.loadMore();
+      expect(source.lastError, isNotNull);
+      expect(source.nextUrl, '1', reason: 'the failed load leaves the paging where the list is');
+      failThird = false;
+      await source.errorRefresh();
+      expect(_ids(source), [1, 3]);
+      expect(source.requests, 5, reason: 'the retry read the blocked page again');
+      AppSettings.blockList = const BlockList();
+      await pumpEventQueue();
+      expect(_ids(source), [1], reason: 'read again from the first page');
+      await source.loadMore();
+      await source.loadMore();
+      expect(_ids(source), [1, 2, 3]);
+    });
+
+    test('a refresh that fails after a blocked first page keeps the list, its ranks and its paging', () async {
+      AppSettings.blockList = sevenBlocked;
+      var fresh = false;
+      final source = _FreshRankedPages(
+        () => [
+          if (fresh) [fakeIllust(10, by: 7)] else [fakeIllust(1), fakeIllust(2, by: 7), fakeIllust(3)],
+          [fakeIllust(4)],
+        ],
+        failAt: () => fresh ? 1 : null,
+      );
+      addTearDown(source.dispose);
+      await source.refresh(true);
+      List<(int, int?)> ranks() => [for (final illust in source.items) (illust.id, source.rankOf(illust))];
+      expect(ranks(), [(1, 1), (3, 3)]);
+      fresh = true;
+      await source.refresh(false);
+      expect(source.lastError, isNotNull);
+      expect(ranks(), [(1, 1), (3, 3)], reason: 'the list kept on screen keeps its numbers');
+      expect(source.nextUrl, '1');
+    });
+
+    test('a load superseded by a refresh applies nothing of its own', () async {
+      final held = Completer<void>();
+      var holding = true;
+      final source = _Pages(
+        [
+          [fakeIllust(1)],
+          [fakeIllust(2)],
+          [fakeIllust(3)],
+        ],
+        onRequest: (index) async {
+          if (index == 1 && holding) await held.future;
+        },
+      );
+      addTearDown(source.dispose);
+      await source.refresh(true);
+      final more = source.loadMore();
+      await pumpEventQueue();
+      holding = false;
+      final refreshed = source.refresh(false);
+      held.complete();
+      await Future.wait([more, refreshed]);
+      expect(_ids(source), [1]);
+      expect(source.nextUrl, '1');
+    });
+
+    test('related users left out come back when their block is undone', () async {
+      AppSettings.blockList = sevenBlocked;
+      final source = _RelatedUsers([
+        [fakePreview(7), fakePreview(1)],
+        [],
+      ]);
+      addTearDown(source.dispose);
+      await source.refresh(true);
+      expect([for (final preview in source.items) preview.user.id], [1]);
+      AppSettings.blockList = const BlockList();
+      expect([for (final preview in source.items) preview.user.id], [1], reason: 'kept while read again');
+      await pumpEventQueue();
+      expect([for (final preview in source.items) preview.user.id], [7, 1]);
+    });
+
+    test('related users: a next load that fails leaves the offset and the listed authors with the list', () async {
+      AppSettings.blockList = sevenBlocked;
+      final source = _RelatedUsers([
+        [fakePreview(1)],
+        [fakePreview(7)],
+        [fakePreview(2)],
+        [],
+      ])..failOffsets.add(2);
+      addTearDown(source.dispose);
+      await source.refresh(true);
+      await source.loadMore();
+      expect(source.lastError, isNotNull);
+      source.failOffsets.clear();
+      await source.errorRefresh();
+      expect([for (final preview in source.items) preview.user.id], [1, 2]);
+      expect(source.offsets, [0, 1, 2, 1, 2], reason: 'the retry starts again at the blocked page');
+      AppSettings.blockList = const BlockList();
+      await pumpEventQueue();
+      await source.loadMore();
+      await source.loadMore();
+      expect([for (final preview in source.items) preview.user.id], [1, 7, 2]);
+    });
   });
 
   test('related users are filtered, and a blocked page is followed by the next', () async {
@@ -605,9 +834,13 @@ class _RelatedUsers extends UserRelatedListSource {
   final List<List<UserPreview>> pages;
   final offsets = <int>[];
 
+  /// Offsets whose page fails.
+  final failOffsets = <int>{};
+
   @override
   Future<UserPageResult> loadOffsetPage(int offset) async {
     offsets.add(offset);
+    if (failOffsets.contains(offset)) throw StateError('offline');
     var read = 0;
     for (final page in pages) {
       if (read == offset) return UserPageResult(userPreviews: page);

@@ -2,6 +2,7 @@ import 'package:freepiv/core/block/block_filter.dart';
 import 'package:freepiv/core/block/block_list.dart';
 import 'package:flutter/foundation.dart' show protected;
 import 'package:freepiv/core/services/pixiv_service.dart';
+import 'package:freepiv/shared/logic/ranked_list.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/enums.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/models.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/responses.dart';
@@ -75,7 +76,8 @@ String rankingApiDate(DateTime date) =>
 // its status alone cannot tell an unknown day from a refused sign-in or a
 // token that could not be renewed.
 
-class RankingIllustListSource extends FrostCursorListSource<Illust, IllustPageResult> with BlockFilteredCursorList<Illust, IllustPageResult> {
+class RankingIllustListSource extends FrostCursorListSource<Illust, IllustPageResult>
+    with BlockFilteredCursorList<Illust, IllustPageResult>, RankedCursorList<Illust, IllustPageResult> {
   RankingIllustListSource({required this.mode, this.date});
 
   final IllustRankingMode mode;
@@ -109,7 +111,8 @@ class RankingIllustListSource extends FrostCursorListSource<Illust, IllustPageRe
   }
 }
 
-class RankingMangaListSource extends FrostCursorListSource<Illust, IllustPageResult> with BlockFilteredCursorList<Illust, IllustPageResult> {
+class RankingMangaListSource extends FrostCursorListSource<Illust, IllustPageResult>
+    with BlockFilteredCursorList<Illust, IllustPageResult>, RankedCursorList<Illust, IllustPageResult> {
   RankingMangaListSource({required this.mode, this.date});
 
   final MangaRankingMode mode;
@@ -143,7 +146,8 @@ class RankingMangaListSource extends FrostCursorListSource<Illust, IllustPageRes
   }
 }
 
-class RankingNovelListSource extends FrostCursorListSource<Novel, NovelPageResult> with BlockFilteredCursorList<Novel, NovelPageResult> {
+class RankingNovelListSource extends FrostCursorListSource<Novel, NovelPageResult>
+    with BlockFilteredCursorList<Novel, NovelPageResult>, RankedCursorList<Novel, NovelPageResult> {
   RankingNovelListSource({required this.mode, this.date});
 
   final NovelRankingMode mode;

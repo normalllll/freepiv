@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 import 'package:freepiv/app/router/app_route.dart';
+import 'package:freepiv/core/services/app_settings.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/models.dart';
 import 'package:freepiv/ui/compositions/artwork_card.dart';
 import 'package:freepiv/ui/compositions/content_rows.dart';
@@ -55,17 +56,28 @@ int _columns(BuildContext context, double crossAxisExtent) =>
 /// show: up to three square works across the top, faint empty tiles where
 /// there are fewer and no strip at all without works, then avatar, name and
 /// @account with Follow at the end, under them when the card is narrow. The
-/// card opens the user, a work opens that work.
+/// card opens the user, a work opens that work. Works the block list hides
+/// (by tag or author) are left out of the strip as the list changes.
 class AppUserCard extends StatelessWidget {
   const AppUserCard({required this.preview, super.key});
 
   final UserPreview preview;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: AppSettings.blockListListenable,
+    builder: (context, blocks, _) => _card(
+      context,
+      [
+        for (final work in preview.illusts)
+          if (!blocks.hidesIllust(work)) work,
+      ].take(_slots).toList(growable: false),
+    ),
+  );
+
+  Widget _card(BuildContext context, List<Illust> works) {
     final user = preview.user;
     final radius = BorderRadius.circular(FrostRadius.lg);
-    final works = preview.illusts.take(_slots).toList(growable: false);
     return FrostSurface(
       role: FrostSurfaceRole.module,
       edge: FrostSurfaceEdge.none,

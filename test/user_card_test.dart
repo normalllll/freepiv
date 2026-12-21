@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:freepiv/app/router/app_route.dart';
+import 'package:freepiv/core/block/block_list.dart';
+import 'package:freepiv/core/services/app_settings.dart';
 import 'package:freepiv/dev/sample_data.dart';
 import 'package:freepiv/features/home/logic/home_logic.dart';
 import 'package:freepiv/i18n/strings.g.dart';
@@ -14,6 +16,7 @@ import 'package:freepiv/ui/compositions/work_actions.dart';
 import 'package:frost_ui/frost_ui.dart';
 
 import 'support/pilot_harness.dart';
+import 'support/work_fakes.dart';
 
 class _Users extends HomeUserListSource {
   _Users(this.first);
@@ -140,6 +143,41 @@ void main() {
     expect(find.text(t.user.noPublicWorks), findsNothing);
     expect(tester.getSize(find.byType(AppUserCard).at(1)).height, lessThan(tester.getSize(find.byType(AppUserCard).at(0)).height / 2));
     expectNoLayoutErrors(tester);
+  });
+
+  testWidgets('works with a blocked tag or by a blocked author leave the strip, and come back when unblocked', (tester) async {
+    final works = sampleIllusts(count: 4);
+    await _mountGrid(
+      tester,
+      () async => UserPageResult(
+        userPreviews: [
+          UserPreview(
+            user: const User(
+              id: 7,
+              name: 'seven',
+              account: 'seven',
+              profileImageUrls: ProfileImageUrls(medium: ''),
+            ),
+            illusts: [
+              fakeIllust(100, tags: ['hidden']),
+              fakeIllust(101, by: 9),
+              ...works,
+            ],
+            isMuted: false,
+          ),
+        ],
+      ),
+    );
+    List<int> shown() => [for (final card in tester.widgetList<AppArtworkCard>(_inCard(0, AppArtworkCard))) card.illust.id];
+    expect(shown(), [100, 101, works[0].id]);
+
+    AppSettings.blockList = const BlockList().withTag('hidden').withUser(const BlockedUser(id: 9, name: 'nine'));
+    await settlePilot(tester);
+    expect(shown(), [works[0].id, works[1].id, works[2].id], reason: 'the next works fill the strip');
+
+    AppSettings.blockList = const BlockList();
+    await settlePilot(tester);
+    expect(shown(), [100, 101, works[0].id]);
   });
 
   for (final locale in AppLocale.values) {

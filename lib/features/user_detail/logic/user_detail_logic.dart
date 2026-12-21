@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart' show Provider, FutureProvider;
 import 'package:freepiv/core/block/block_filter.dart';
-import 'package:freepiv/core/services/app_settings.dart';
 import 'package:freepiv/core/services/pixiv_service.dart';
 import 'package:freepiv/shared/logic/bookmark_tags.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/api.dart' show BookmarkPageOptions;
@@ -273,55 +272,75 @@ class UserFollowingListSource extends FrostCursorListSource<UserPreview, UserPag
   }
 }
 
+/// Where the next page of related authors is read from: the next URL a page
+/// named, else the offset of what has been read, with the authors listed so
+/// far.
+typedef _RelatedCursor = ({bool first, String? url, int read, Set<int> listed});
+
 /// The authors Pixiv relates to [userId], a page at a time.
 ///
 /// A page that names a next URL is followed by it; one that does not is
 /// followed by the offset of what has been read so far. Pixiv relates a fixed
 /// set of authors and answers a later page with the same ones again, so a
-/// page that brings no author not yet listed ends the list.
+/// page that brings no author not yet listed ends the list. A load is applied
+/// only once it has read all its pages, so one that fails or is superseded
+/// leaves the paging with the list shown; authors the block list leaves out
+/// come back, by reading the list again, when it stops hiding them.
 class UserRelatedListSource extends FrostListSource<UserPreview> {
   UserRelatedListSource({required this.userId});
 
   final int userId;
-  String? _nextUrl;
-  var _read = 0;
 
-  /// The authors listed so far, by ID.
-  final _listed = <int>{};
+  static const _start = (first: true, url: null, read: 0, listed: <int>{});
+
+  _RelatedCursor _cursor = _start;
 
   /// Whether the last page read brought new authors, which is when there is
   /// another to read.
   var _more = true;
-  late final BlockFilterState _blocks = BlockFilterState((blocks) => removeWhere(blocks.hidesPreview));
+
+  late final BlockFilterState<UserPreview> _blocks = BlockFilterState(
+    isBlocked: (blocks, preview) => blocks.hidesPreview(preview),
+    removeLoaded: removeWhere,
+    reload: () {
+      if (initialized && !isDisposed) unawaited(refresh(false));
+    },
+  );
 
   @override
-  Future<List<UserPreview>> initList() => _readUnblocked(() async {
-    _nextUrl = null;
-    _read = 0;
-    _listed.clear();
-    return _apply(await loadFirstPage());
-  });
+  Future<List<UserPreview>> initList() => _load(first: true);
 
   @override
-  Future<List<UserPreview>> nextList() => _readUnblocked(_readNext);
+  Future<List<UserPreview>> nextList() async => _more ? _load(first: false) : <UserPreview>[];
 
-  Future<List<UserPreview>> _readNext() async {
-    final nextUrl = _nextUrl;
-    return _apply(nextUrl == null || nextUrl.isEmpty ? await loadOffsetPage(_read) : await loadNextPage(nextUrl));
-  }
-
-  /// The users of a page the block list leaves, reading on where it hides
-  /// the whole of one.
-  Future<List<UserPreview>> _readUnblocked(Future<List<UserPreview>> Function() readFirst) {
+  Future<List<UserPreview>> _load({required bool first}) async {
     _blocks.watch();
     final load = _blocks.beginLoad();
-    return readUnblocked(
-      readFirst: readFirst,
-      readNext: _readNext,
-      isBlocked: (preview) => AppSettings.blockList.hidesPreview(preview),
-      hasNext: () => _more,
+    final read = await readUnblockedPages<UserPreview, _RelatedCursor>(
+      from: first ? _start : _cursor,
+      readPage: _readPage,
+      isBlocked: _blocks.hides,
       mayAsk: () => !isDisposed && _blocks.isCurrent(load),
     );
+    if (read == null) return <UserPreview>[];
+    _cursor = read.next;
+    _more = read.hasNext;
+    return _blocks.settle(read.items, first: first);
+  }
+
+  Future<BlockReadPage<UserPreview, _RelatedCursor>> _readPage(_RelatedCursor at) async {
+    final url = at.url;
+    final page = at.first
+        ? await loadFirstPage()
+        : url == null || url.isEmpty
+        ? await loadOffsetPage(at.read)
+        : await loadNextPage(url);
+    final listed = {...at.listed};
+    final fresh = [
+      for (final preview in page.userPreviews)
+        if (listed.add(preview.user.id)) preview,
+    ];
+    return (items: fresh, next: (first: false, url: page.nextUrl, read: at.read + page.userPreviews.length, listed: listed), hasNext: fresh.isNotEmpty);
   }
 
   @override
@@ -335,10 +354,8 @@ class UserRelatedListSource extends FrostListSource<UserPreview> {
 
   @override
   void clearData() {
-    _blocks.beginLoad();
-    _nextUrl = null;
-    _read = 0;
-    _listed.clear();
+    _blocks.clear();
+    _cursor = _start;
     _more = true;
     super.clearData();
   }
@@ -347,17 +364,6 @@ class UserRelatedListSource extends FrostListSource<UserPreview> {
   void dispose() {
     _blocks.dispose();
     super.dispose();
-  }
-
-  List<UserPreview> _apply(UserPageResult page) {
-    _nextUrl = page.nextUrl;
-    _read += page.userPreviews.length;
-    final fresh = [
-      for (final preview in page.userPreviews)
-        if (_listed.add(preview.user.id)) preview,
-    ];
-    _more = fresh.isNotEmpty;
-    return fresh;
   }
 }
 

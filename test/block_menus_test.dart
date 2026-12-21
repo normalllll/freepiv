@@ -67,7 +67,8 @@ void main() {
 
     await _tapText(tester, t.block.undo);
     expect(AppSettings.blockList.isEmpty, isTrue);
-    expect(_shownAuthors(tester), isNot(contains(2001)), reason: 'unblocking does not bring loaded cards back');
+    await settlePilot(tester);
+    expect(_shownAuthors(tester), contains(2001), reason: 'undoing brings their cards back without a manual reload');
     expectNoLayoutErrors(tester);
   });
 
@@ -75,12 +76,12 @@ void main() {
     await mountPilotPage(tester, const HomePage());
     final container = ProviderScope.containerOf(tester.element(find.byType(HomePage)));
     final source = container.read(homeIllustSourceProvider);
-    expect(source.rankingIllusts.any((illust) => illust.user.id == 2001), isTrue);
+    expect(source.rankingIllusts.any((entry) => entry.work.user.id == 2001), isTrue);
 
     AppSettings.blockList = AppSettings.blockList.withUser(const BlockedUser(id: 2001, name: _second));
     await settlePilot(tester, frames: 4);
 
-    expect(source.rankingIllusts.any((illust) => illust.user.id == 2001), isFalse);
+    expect(source.rankingIllusts.any((entry) => entry.work.user.id == 2001), isFalse);
     expect(source.rankingIllusts, isNotEmpty);
     expectNoLayoutErrors(tester);
   });

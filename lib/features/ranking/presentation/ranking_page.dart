@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freepiv/app/router/app_route.dart';
 import 'package:freepiv/features/ranking/logic/ranking_logic.dart';
 import 'package:freepiv/i18n/strings.g.dart';
+import 'package:freepiv/shared/logic/ranked_list.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/enums.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/models.dart';
+import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/responses.dart';
 import 'package:freepiv/ui/compositions/artwork_card.dart';
 import 'package:freepiv/ui/compositions/content_rows.dart';
 import 'package:freepiv/ui/compositions/sectioned_page.dart';
@@ -221,24 +223,27 @@ class _RankingPageState extends ConsumerState<RankingPage> with SingleTickerProv
             ? FrostEmptyState(icon: FrostIconSet.of(context).empty, title: t.ranking.emptyTitle, message: t.ranking.emptyMessage)
             : FrostEmptyState(icon: FrostIconSet.of(context).empty, title: t.ranking.date.empty);
         if (kind == AppRankingKind.novel) {
+          final novels = source as RankingNovelListSource;
           return [
             FrostSliverContentColumn(
               maxWidth: FrostMetrics.readingMaxWidth,
               sliver: FrostSliverDataList<Novel>(
-                source: source as FrostListSource<Novel>,
+                source: novels,
                 firstLoadSkeleton: const AppNovelRowsSkeleton(),
                 empty: empty,
-                itemBuilder: (context, novel, index) => AppNovelRow(novel: novel, rank: index + 1),
+                itemBuilder: (context, novel, index) => AppNovelRow(novel: novel, rank: novels.rankOf(novel)),
               ),
             ),
           ];
         }
+        // Illustration and manga rankings read the same pages.
+        final illusts = source as RankedCursorList<Illust, IllustPageResult>;
         return [
           FrostSliverDataWaterfallGrid<Illust>(
-            source: source as FrostListSource<Illust>,
+            source: illusts,
             firstLoadSkeleton: const AppArtworkWaterfallSkeleton(),
             empty: empty,
-            itemBuilder: (context, illust, index) => AppArtworkCard(illust: illust, rank: index + 1),
+            itemBuilder: (context, illust, index) => AppArtworkCard(illust: illust, rank: illusts.rankOf(illust)),
           ),
         ];
       },

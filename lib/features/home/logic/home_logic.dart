@@ -2,6 +2,7 @@ import 'package:freepiv/core/block/block_filter.dart';
 import 'package:freepiv/core/block/block_list.dart';
 import 'package:freepiv/core/services/app_settings.dart';
 import 'package:freepiv/core/services/pixiv_service.dart';
+import 'package:freepiv/shared/logic/ranked_list.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/enums.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/models.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/responses.dart';
@@ -17,25 +18,18 @@ class HomeIllustListSource extends FrostCursorListSource<Illust, IllustPageResul
 
   final IllustType illustType;
 
+  /// The ranking shelf as Pixiv gave it with the first page.
   List<Illust> _rankingIllusts = const [];
 
-  /// The ranking shelf, without what the block list hid when it was read or
-  /// changed.
-  List<Illust> get rankingIllusts => _rankingIllusts;
+  /// The ranking shelf, with each work's place in the ranking, without what
+  /// the block list hides now.
+  List<Ranked<Illust>> get rankingIllusts => rankedWorks(_rankingIllusts, keep: (work) => !AppSettings.blockList.hidesIllust(work));
 
   @override
   bool isBlocked(BlockList blocks, Illust item) => blocks.hidesIllust(item);
 
   @override
-  void didChangeBlockList(BlockList blocks) {
-    _rankingIllusts = _unblocked(_rankingIllusts, blocks);
-    notifyDataChanged();
-  }
-
-  static List<Illust> _unblocked(List<Illust> illusts, BlockList blocks) => [
-    for (final illust in illusts)
-      if (!blocks.hidesIllust(illust)) illust,
-  ];
+  void didChangeBlockList(BlockList blocks) => notifyDataChanged();
 
   @override
   Future<IllustPageResult> loadFirstPage() {
@@ -57,21 +51,12 @@ class HomeIllustListSource extends FrostCursorListSource<Illust, IllustPageResul
     return page.illusts;
   }
 
-  /// Whether the next page applied is the first of a load: Pixiv gives the
-  /// ranking shelf with the first page only, so only that page sets it.
-  var _firstPage = false;
-
-  @override
-  Future<List<Illust>> initList() {
-    _firstPage = true;
-    return super.initList();
-  }
-
+  // Pixiv gives the ranking shelf with the first page only, so only that page
+  // sets it.
   @override
   void didApplyPage(IllustPageResult page) {
-    if (!_firstPage) return;
-    _firstPage = false;
-    _rankingIllusts = _unblocked(page.rankingIllusts, AppSettings.blockList);
+    if (!applyingFirstPage) return;
+    _rankingIllusts = page.rankingIllusts;
   }
 
   @override
@@ -82,25 +67,18 @@ class HomeIllustListSource extends FrostCursorListSource<Illust, IllustPageResul
 }
 
 class HomeNovelListSource extends FrostCursorListSource<Novel, NovelPageResult> with BlockFilteredCursorList<Novel, NovelPageResult> {
+  /// The ranking shelf as Pixiv gave it with the first page.
   List<Novel> _rankingNovels = const [];
 
-  /// The ranking shelf, without what the block list hid when it was read or
-  /// changed.
-  List<Novel> get rankingNovels => _rankingNovels;
+  /// The ranking shelf, with each work's place in the ranking, without what
+  /// the block list hides now.
+  List<Ranked<Novel>> get rankingNovels => rankedWorks(_rankingNovels, keep: (work) => !AppSettings.blockList.hidesNovel(work));
 
   @override
   bool isBlocked(BlockList blocks, Novel item) => blocks.hidesNovel(item);
 
   @override
-  void didChangeBlockList(BlockList blocks) {
-    _rankingNovels = _unblocked(_rankingNovels, blocks);
-    notifyDataChanged();
-  }
-
-  static List<Novel> _unblocked(List<Novel> novels, BlockList blocks) => [
-    for (final novel in novels)
-      if (!blocks.hidesNovel(novel)) novel,
-  ];
+  void didChangeBlockList(BlockList blocks) => notifyDataChanged();
 
   @override
   Future<NovelPageResult> loadFirstPage() {
@@ -122,21 +100,12 @@ class HomeNovelListSource extends FrostCursorListSource<Novel, NovelPageResult> 
     return page.novels;
   }
 
-  /// Whether the next page applied is the first of a load: Pixiv gives the
-  /// ranking shelf with the first page only, so only that page sets it.
-  var _firstPage = false;
-
-  @override
-  Future<List<Novel>> initList() {
-    _firstPage = true;
-    return super.initList();
-  }
-
+  // Pixiv gives the ranking shelf with the first page only, so only that page
+  // sets it.
   @override
   void didApplyPage(NovelPageResult page) {
-    if (!_firstPage) return;
-    _firstPage = false;
-    _rankingNovels = _unblocked(page.rankingNovels, AppSettings.blockList);
+    if (!applyingFirstPage) return;
+    _rankingNovels = page.rankingNovels;
   }
 
   @override
