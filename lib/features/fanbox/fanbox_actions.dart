@@ -7,6 +7,7 @@ import 'package:freepiv/app/router/app_route.dart';
 import 'package:freepiv/core/core.dart';
 import 'package:freepiv/core/media/logic.dart';
 import 'package:freepiv/features/downloads/presentation/content_image_entries.dart';
+import 'package:freepiv/features/downloads/presentation/download_entry.dart';
 import 'package:freepiv/features/downloads/presentation/download_flight.dart';
 import 'package:freepiv/features/downloads/presentation/download_source_scope.dart';
 import 'package:freepiv/i18n/strings.g.dart';
@@ -16,7 +17,6 @@ import 'package:freepiv/src/rust/third_party/pixiv_rs/fanbox.dart';
 import 'package:freepiv/ui/compositions/fanbox_image.dart';
 import 'package:frost_ui/frost_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:path/path.dart' as p;
 import 'package:url_launcher/url_launcher.dart';
 
 import 'logic.dart';
@@ -120,7 +120,7 @@ Future<void> downloadFanboxFile(WidgetRef ref, {required String url, required St
     await downloadManager.ensureReadyForDownloads();
     DownloadFlight.launch(origin: origin, artwork: image ? AppFanboxImage(url: url, radius: 0) : null);
     final file = await downloads.downloadFile(url: url, filename: filename, source: source, image: image);
-    FrostToast.success(t.illust.toast.downloadComplete(name: p.basename(file.path)));
+    toastDownloadSaved(file.path);
   } on DownloadAlreadyQueued {
     FrostToast.info(t.illust.toast.alreadyDownloading);
   } catch (error) {

@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freepiv/app/frost_config.dart';
 import 'package:freepiv/app/router/app_route.dart';
+import 'package:freepiv/app/router/app_router.dart';
 import 'package:freepiv/core/core.dart';
 import 'package:freepiv/features/downloads/logic.dart';
 import 'package:freepiv/features/downloads/presentation/download_flight.dart';
@@ -13,15 +14,24 @@ import 'package:freepiv/features/fanbox/logic.dart';
 import 'package:freepiv/i18n/strings.g.dart';
 import 'package:frost_ui/frost_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:path/path.dart' as p;
 
 /// Every download record, kept current by the download manager.
 final downloadTasksProvider = StreamProvider<List<DownloadTaskSnapshot>>((ref) => downloadManager.watchTasks());
 
-/// What the download entry shows: whether it is there at all, its count and
-/// progress, and the items its panel lists.
+/// What the download entry shows: its count and progress, and the items its
+/// panel lists. The counts are of files.
 @immutable
 class DownloadActivity {
-  const DownloadActivity({required this.items, required this.total, required this.active, required this.saved, required this.failed, required this.progress});
+  const DownloadActivity({
+    required this.items,
+    required this.total,
+    required this.active,
+    required this.saved,
+    required this.failed,
+    this.cancelled = 0,
+    required this.progress,
+  });
 
   static const empty = DownloadActivity(items: [], total: 0, active: 0, saved: 0, failed: 0, progress: null);
 
@@ -30,7 +40,7 @@ class DownloadActivity {
   /// Every file on record.
   final int total;
 
-  /// Files queued, downloading or waiting to be saved.
+  /// Files queued, paused, downloading or waiting to be saved.
   final int active;
 
   /// Files finished and saved.
@@ -39,28 +49,36 @@ class DownloadActivity {
   /// Files that failed to download or save.
   final int failed;
 
+  /// Files cancelled before they finished.
+  final int cancelled;
+
   /// The overall progress while anything is active.
   final double? progress;
-
-  /// Shown while there is any record, finished history included, or a creator
-  /// is being collected; hidden only without any.
-  bool get visible => items.isNotEmpty;
 
   /// Failures come first; otherwise what is still going.
   int get badge => failed > 0 ? failed : active;
 
   FrostCountBadgeTone get badgeTone => failed > 0 ? FrostCountBadgeTone.negative : FrostCountBadgeTone.accent;
+
+  /// What [badge] stands for, for assistive technology where the badge sits
+  /// on something other than the download entry; null without a badge.
+  String? statusLabel(Translations t) {
+    if (badge <= 0) return null;
+    final labels = t.settings.downloads;
+    return failed > 0 ? labels.badgeFailures(count: failed) : labels.badgeActive(count: active);
+  }
 }
 
-DownloadActivity downloadActivityOf(List<DownloadTaskSnapshot> tasks, {Iterable<({DownloadSource source, int posts})> collecting = const []}) {
+DownloadActivity downloadActivityOf(List<DownloadTaskSnapshot> tasks, {Iterable<DownloadCollecting> collecting = const []}) {
   final summary = DownloadSummary.fromTasks(tasks);
-  final active = summary.queued + summary.running + summary.savePending;
+  final active = tasks.where(isActiveDownloadTask).length;
   return DownloadActivity(
     items: downloadItemsOf(tasks, collecting: collecting),
     total: summary.total,
     active: active,
     saved: summary.saved,
     failed: summary.failed + summary.saveFailed,
+    cancelled: summary.cancelled,
     progress: active > 0 ? summary.overallProgress : null,
   );
 }
@@ -72,21 +90,60 @@ final downloadActivityProvider = Provider<DownloadActivity>((ref) {
 });
 
 /// The shell's download entry ([FrostShell.taskEntry]): the sidebar's last
-/// row or the phone layout's floating button, where downloads land. Both
-/// layouts open [DownloadEntryPanel] through the entry's panel: anchored to
-/// the sidebar row, or growing from the floating button. The sidebar always
-/// has it; the floating button comes with activity or a flight on its way.
-/// [hidden] takes it away for a page that needs the whole screen.
-FrostShellTaskEntry appDownloadTaskEntry(DownloadActivity activity, {required bool revealed, bool hidden = false}) => FrostShellTaskEntry(
-  visible: !hidden,
-  builder: (context, placement) => placement == FrostShellTaskEntryPlacement.floating && !(activity.visible || revealed)
-      ? const SizedBox.shrink()
-      : DownloadEntryButton(placement: placement),
+/// row, which opens [DownloadEntryPanel] anchored to it. Bottom-bar layouts
+/// ([sidebar] false) have no entry over the content, where it would cover
+/// the page; there the Me destination carries the status
+/// ([DownloadStatusDestination]) and Me lists Downloads. The floating
+/// position stays saved for the shell, though nothing floats. [hidden] takes
+/// the entry away for a page that needs the whole screen.
+FrostShellTaskEntry appDownloadTaskEntry({required bool sidebar, bool hidden = false}) => FrostShellTaskEntry(
+  visible: sidebar && !hidden,
+  // Nothing is built for the floating placement, so no hidden button is
+  // left to take a flight.
+  builder: (context, placement) => placement == FrostShellTaskEntryPlacement.sidebar ? DownloadEntryButton(placement: placement) : const SizedBox.shrink(),
   // The shell rebuilds this entry when the language changes.
   panel: FrostShellTaskPanel(title: t.navigation.downloads, builder: (context) => const DownloadEntryPanel()),
   initialFloatingPosition: AppSettings.downloadEntryPosition,
   onFloatingPositionChanged: (position) => AppSettings.downloadEntryPosition = position,
 );
+
+/// The bounce a flight target gives as a download lands on it.
+mixin _LandingBounce<T extends StatefulWidget> on State<T>, SingleTickerProviderStateMixin<T> {
+  late final _landing = AnimationController(vsync: this, duration: FrostMotion.duration(context, FrostMotion.feedback));
+
+  void bounce() {
+    if (!mounted) return;
+    if (MediaQuery.disableAnimationsOf(context)) return;
+    unawaited(_landing.forward(from: 0));
+  }
+
+  /// Built once: a curve applied as a tween adds no listener of its own to
+  /// the controller, which every rebuild would otherwise leave behind.
+  /// The curve eases the controller's 0–1 first; the sequence then maps it
+  /// to the scale ([Animatable.chain] applies its argument first).
+  late final _scale = _landing.drive(
+    TweenSequence<double>([
+      TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.12), weight: 1),
+      TweenSequenceItem(tween: Tween(begin: 1.12, end: 1.0), weight: 1),
+    ]).chain(CurveTween(curve: Curves.easeOut)),
+  );
+
+  Widget bouncing(Widget child) => ScaleTransition(scale: _scale, child: child);
+
+  @override
+  void dispose() {
+    _landing.dispose();
+    super.dispose();
+  }
+}
+
+/// The global rect of a count badge laid out under [key]; [center] places it
+/// within the laid-out rect.
+Rect? _badgeRectOf(GlobalKey key, Offset Function(Rect rect) center) {
+  final box = key.currentContext?.findRenderObject();
+  if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+  return Rect.fromCenter(center: center(box.localToGlobal(Offset.zero) & box.size), width: 18, height: 18);
+}
 
 class DownloadEntryButton extends ConsumerStatefulWidget {
   const DownloadEntryButton({required this.placement, super.key});
@@ -97,9 +154,8 @@ class DownloadEntryButton extends ConsumerStatefulWidget {
   ConsumerState<DownloadEntryButton> createState() => _DownloadEntryButtonState();
 }
 
-class _DownloadEntryButtonState extends ConsumerState<DownloadEntryButton> with SingleTickerProviderStateMixin implements DownloadFlightTarget {
+class _DownloadEntryButtonState extends ConsumerState<DownloadEntryButton> with SingleTickerProviderStateMixin, _LandingBounce implements DownloadFlightTarget {
   final _buttonKey = GlobalKey();
-  late final _landing = AnimationController(vsync: this, duration: FrostMotion.duration(context, FrostMotion.feedback));
 
   @override
   void initState() {
@@ -110,35 +166,21 @@ class _DownloadEntryButtonState extends ConsumerState<DownloadEntryButton> with 
   @override
   void dispose() {
     DownloadFlight.detach(this);
-    _landing.dispose();
     super.dispose();
   }
 
+  // The count sits at the top end of the row's leading icon.
   @override
-  Rect? get badgeRect {
-    final box = _buttonKey.currentContext?.findRenderObject();
-    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
-    final rect = box.localToGlobal(Offset.zero) & box.size;
-    // The count sits at the icon's top end.
-    return Rect.fromCenter(center: Offset(rect.left + 30, rect.top + rect.height / 2 - 8), width: 18, height: 18);
-  }
+  Rect? get badgeRect => _badgeRectOf(_buttonKey, (rect) => Offset(rect.left + 30, rect.center.dy - 8));
 
   @override
-  void land() {
-    if (!mounted) return;
-    if (MediaQuery.disableAnimationsOf(context)) return;
-    unawaited(_landing.forward(from: 0));
-  }
+  void land() => bounce();
 
   @override
   Widget build(BuildContext context) {
     final activity = ref.watch(downloadActivityProvider);
-    return ScaleTransition(
-      scale: TweenSequence([
-        TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.12), weight: 1),
-        TweenSequenceItem(tween: Tween(begin: 1.12, end: 1.0), weight: 1),
-      ]).animate(CurvedAnimation(parent: _landing, curve: Curves.easeOut)),
-      child: KeyedSubtree(
+    return bouncing(
+      KeyedSubtree(
         key: _buttonKey,
         // No action of its own: the shell opens the entry's panel.
         child: FrostShellTaskButton(
@@ -154,6 +196,68 @@ class _DownloadEntryButtonState extends ConsumerState<DownloadEntryButton> with 
   }
 }
 
+/// The Me destination of the bottom bar while it carries the download status
+/// ([FrostNavDestination.builder]): it says what its count means to
+/// assistive technology, and takes flights while the bar is on screen.
+class DownloadStatusDestination extends ConsumerStatefulWidget {
+  const DownloadStatusDestination({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  ConsumerState<DownloadStatusDestination> createState() => _DownloadStatusDestinationState();
+}
+
+class _DownloadStatusDestinationState extends ConsumerState<DownloadStatusDestination>
+    with SingleTickerProviderStateMixin, _LandingBounce
+    implements DownloadFlightTarget {
+  final _key = GlobalKey();
+  ModalRoute<Object?>? _route;
+
+  @override
+  void initState() {
+    super.initState();
+    DownloadFlight.attach(this);
+  }
+
+  @override
+  void dispose() {
+    DownloadFlight.detach(this);
+    super.dispose();
+  }
+
+  // The bar belongs to the destination's root page: a page pushed over it
+  // hides it, and nothing flies there. The count sits at the top end of the
+  // centred icon.
+  @override
+  Rect? get badgeRect => (_route?.isCurrent ?? true) ? _badgeRectOf(_key, (rect) => Offset(rect.center.dx + 10, rect.top + 12)) : null;
+
+  @override
+  void land() => bounce();
+
+  @override
+  Widget build(BuildContext context) {
+    _route = ModalRoute.of(context);
+    final status = ref.watch(downloadActivityProvider).statusLabel(context.t);
+    return bouncing(
+      KeyedSubtree(
+        key: _key,
+        child: MergeSemantics(
+          child: Semantics(hint: status, child: widget.child),
+        ),
+      ),
+    );
+  }
+}
+
+/// Confirms a saved download in a toast whose action opens the downloads
+/// page, for when the download entry is out of sight.
+void toastDownloadSaved(String path) => FrostToast.success(
+  t.illust.toast.downloadComplete(name: p.basename(path)),
+  actionLabel: t.downloadEntry.viewDownloads,
+  onAction: () => unawaited(AppRouter.router.push(AppRoute.downloads.path)),
+);
+
 /// Closes the entry's panel, in whichever form it takes, then opens
 /// [location] from the entry.
 void _openFromPanel(BuildContext context, String location) {
@@ -164,7 +268,8 @@ void _openFromPanel(BuildContext context, String location) {
 final downloadManagerProvider = Provider<DownloadManager>((ref) => downloadManager);
 
 /// The entry's panel: the overall progress and counts, bulk actions, every
-/// item with those needing attention first, and the way to the downloads page.
+/// item in the downloads page's order (what is unfinished, failures first,
+/// then what is done), and the way to the downloads page.
 /// It keeps one size whatever it holds. Closing it never cancels.
 class DownloadEntryPanel extends ConsumerStatefulWidget {
   const DownloadEntryPanel({super.key});
@@ -176,20 +281,6 @@ class DownloadEntryPanel extends ConsumerStatefulWidget {
 
   /// The most of the window's height the panel takes at large text.
   static const maxWindowShare = .7;
-
-  /// Collecting, active and failed items first, then the rest, newest first.
-  static List<DownloadItem> ordered(List<DownloadItem> items) {
-    int rank(DownloadItem item) => switch (item.state) {
-      DownloadItemState.collecting => 0,
-      DownloadItemState.active => 1,
-      DownloadItemState.failed => 2,
-      _ => 3,
-    };
-    return [...items]..sort((a, b) {
-      final byRank = rank(a).compareTo(rank(b));
-      return byRank != 0 ? byRank : b.askedAt.compareTo(a.askedAt);
-    });
-  }
 
   @override
   ConsumerState<DownloadEntryPanel> createState() => _DownloadEntryPanelState();
@@ -217,7 +308,7 @@ class _DownloadEntryPanelState extends ConsumerState<DownloadEntryPanel> {
     final t = context.t;
     final labels = t.settings.downloads;
     final activity = ref.watch(downloadActivityProvider);
-    final items = DownloadEntryPanel.ordered(activity.items);
+    final items = downloadListOrder(activity.items);
     final media = MediaQuery.of(context);
     void open(String location) => _openFromPanel(context, location);
 
@@ -226,7 +317,7 @@ class _DownloadEntryPanelState extends ConsumerState<DownloadEntryPanel> {
       children: [
         FrostText(
           [
-            '${labels.total} ${activity.total}',
+            '${labels.files} ${activity.total}',
             '${labels.active} ${activity.active}',
             '${labels.saved} ${activity.saved}',
           ].join(' · '),
@@ -234,6 +325,7 @@ class _DownloadEntryPanelState extends ConsumerState<DownloadEntryPanel> {
           tone: FrostTextTone.secondary,
         ),
         if (activity.failed > 0) FrostText(' · ${labels.failed} ${activity.failed}', role: FrostTextRole.footnote, tone: FrostTextTone.negative),
+        if (activity.cancelled > 0) FrostText(' · ${labels.cancelled} ${activity.cancelled}', role: FrostTextRole.footnote, tone: FrostTextTone.secondary),
       ],
     );
     final bulk = [
@@ -268,8 +360,8 @@ class _DownloadEntryPanelState extends ConsumerState<DownloadEntryPanel> {
                 FrostText('${(progress * 100).round()}%', role: FrostTextRole.footnote, tone: FrostTextTone.secondary),
               ],
             ),
-          // On one line when the panel has room; the floating panel is
-          // narrower, so there the bulk actions go under the counts.
+          // On one line when the panel has room; otherwise the bulk actions
+          // go under the counts.
           FrostFit(
             candidates: [
               (context) => Row(mainAxisSize: MainAxisSize.min, spacing: FrostGap.related, children: [summary, ...bulk]),
@@ -310,7 +402,9 @@ class _DownloadEntryPanelState extends ConsumerState<DownloadEntryPanel> {
                             detail: detail.isEmpty ? null : detail,
                             thumbnail: DownloadThumbnail(source: item.source, url: item.source.thumbnailUrl ?? item.onlyTask?.thumbnailUrl),
                             actions: [
-                              if (item.state == DownloadItemState.failed && item.tasks.any((task) => task.needsRetry && !isGeneratedDownload(task.origin)))
+                              // Failed files can be retried while the rest of
+                              // their item still downloads.
+                              if (item.tasks.any((task) => task.needsRetry && !isGeneratedDownload(task.origin)))
                                 FrostTaskAction(
                                   label: t.common.retry,
                                   icon: PivIcons.refreshCw,
@@ -351,6 +445,7 @@ class _DownloadEntryPanelState extends ConsumerState<DownloadEntryPanel> {
       // One file's progress is its bar; its size says how far along it is.
       DownloadItemState.active => [
         if (item.total > 1) labels.filesProgress(done: item.completed, total: item.total),
+        if (item.failed > 0) labels.filesFailed(count: item.failed),
         if (item.onlyTask case final task?) downloadBytesLabel(task) else if (size > 0) formatByteSize(size),
       ].join(' · '),
       DownloadItemState.completed => [

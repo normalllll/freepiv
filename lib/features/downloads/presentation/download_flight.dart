@@ -6,11 +6,10 @@ import 'package:freepiv/app/router/app_router.dart';
 import 'package:freepiv/ui/custom/download_flight_token.dart';
 import 'package:frost_ui/frost_ui.dart';
 
-/// A download entry (the sidebar dock or the phone's floating button) that
-/// can receive a flight: where its count badge is on screen, even before the
-/// button has appeared for the first task, and a bounce for the landing.
+/// A place that shows download status and can receive a flight: the
+/// sidebar's download entry, or the Me destination of the bottom bar.
 abstract interface class DownloadFlightTarget {
-  /// The badge's global rect, or null while this entry is not shown.
+  /// The badge's global rect, or null while this place is not on screen.
   Rect? get badgeRect;
 
   void land();
@@ -18,17 +17,14 @@ abstract interface class DownloadFlightTarget {
 
 /// “Added to downloads”: a small copy of the work jumps from where the user
 /// tapped to the download badge, which bounces as it lands.
-/// Purely visual; the download runs regardless.
+/// Purely visual; the download runs regardless, and without a badge on
+/// screen nothing flies.
 abstract final class DownloadFlight {
   static final List<DownloadFlightTarget> _targets = [];
 
   static void attach(DownloadFlightTarget target) => _targets.add(target);
 
   static void detach(DownloadFlightTarget target) => _targets.remove(target);
-
-  /// Set while a flight waits for a hidden entry to appear: the first
-  /// download shows the entry before its record exists.
-  static final revealRequested = ValueNotifier<bool>(false);
 
   static DownloadFlightTarget? get _target => _targets.reversed.where((target) => target.badgeRect != null).firstOrNull;
 
@@ -44,26 +40,10 @@ abstract final class DownloadFlight {
   /// being downloaded as its source shows it (a Pixiv or FANBOX image with
   /// the requests each needs). Without artwork a download glyph flies. With
   /// reduced motion only the landing bounce plays.
-  static void launch({required Rect? origin, Widget? artwork}) => _launch(origin: origin, artwork: artwork, waited: false);
-
-  static void _launch({required Rect? origin, Widget? artwork, required bool waited}) {
+  static void launch({required Rect? origin, Widget? artwork}) {
     final target = _target;
     final overlay = AppRouter.rootNavigatorKey.currentState?.overlay;
-    if (target == null) {
-      if (waited) {
-        revealRequested.value = false;
-        return;
-      }
-      // Show the entry first, then fly once it is laid out.
-      revealRequested.value = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        WidgetsBinding.instance.addPostFrameCallback((_) => _launch(origin: origin, artwork: artwork, waited: true));
-        WidgetsBinding.instance.scheduleFrame();
-      });
-      WidgetsBinding.instance.scheduleFrame();
-      return;
-    }
-    if (waited) revealRequested.value = false;
+    if (target == null) return;
     if (origin == null || overlay == null || MediaQuery.disableAnimationsOf(overlay.context)) {
       target.land();
       return;

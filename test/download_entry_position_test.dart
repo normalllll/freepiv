@@ -33,12 +33,12 @@ Future<void> _mountPhone(WidgetTester tester, SampleSettingsStore store) async {
 FrostShellTaskEntry _entry(WidgetTester tester) => tester.widget<FrostShell>(find.byType(FrostShell)).taskEntry!;
 
 void main() {
-  test('the entry starts where it was left and saves where it is moved', () async {
+  test('the floating position the shell keeps is read back and saved', () async {
     final store = SampleSettingsStore({
       _key: {'edge': 'start', 'fraction': .25},
     });
     await AppSettings.initialize(store: store);
-    final entry = appDownloadTaskEntry(DownloadActivity.empty, revealed: true);
+    final entry = appDownloadTaskEntry(sidebar: false);
     expect(entry.initialFloatingPosition, const FrostFloatingEntryPosition(edge: FrostFloatingEntryEdge.start, fraction: .25));
 
     entry.onFloatingPositionChanged!(const FrostFloatingEntryPosition(edge: FrostFloatingEntryEdge.end, fraction: .6));
@@ -46,7 +46,7 @@ void main() {
 
     // The next launch reads it back.
     await AppSettings.initialize(store: SampleSettingsStore(store.values));
-    expect(appDownloadTaskEntry(DownloadActivity.empty, revealed: true).initialFloatingPosition, const FrostFloatingEntryPosition(fraction: .6));
+    expect(appDownloadTaskEntry(sidebar: false).initialFloatingPosition, const FrostFloatingEntryPosition(fraction: .6));
   });
 
   test('an unreadable saved position falls back to the default corner', () async {
@@ -55,60 +55,18 @@ void main() {
         _key: {'edge': 'left', 'fraction': 3},
       }),
     );
-    expect(appDownloadTaskEntry(DownloadActivity.empty, revealed: true).initialFloatingPosition, const FrostFloatingEntryPosition());
+    expect(appDownloadTaskEntry(sidebar: false).initialFloatingPosition, const FrostFloatingEntryPosition());
   });
 
-  testWidgets('in the phone layout the dragged button is saved and comes back on the next launch', (tester) async {
+  testWidgets('in the phone layout nothing floats, and the saved position is kept as it was', (tester) async {
     final store = SampleSettingsStore({
       ...sampleSettings,
-      _key: {'edge': 'end', 'fraction': .5},
+      _key: {'edge': 'start', 'fraction': .5},
     });
     await _mountPhone(tester, store);
-    final button = find.byType(FrostShellTaskButton);
-    expect(button, findsOneWidget);
-    expect(tester.getCenter(button).dx, greaterThan(195), reason: 'it starts at the saved end edge');
-
-    await tester.drag(button, const Offset(-300, 0));
-    for (var frame = 0; frame < 12; frame++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-    expect(tester.getCenter(button).dx, lessThan(195));
-    final saved = store.values[_key] as Map;
-    expect(saved['edge'], 'start', reason: 'the move is saved');
-
-    await tester.pumpWidget(const SizedBox());
-    await _mountPhone(tester, SampleSettingsStore(store.values));
-    expect(_entry(tester).initialFloatingPosition.edge, FrostFloatingEntryEdge.start);
-    expect(tester.getCenter(find.byType(FrostShellTaskButton)).dx, lessThan(195), reason: 'it comes back where it was left');
-  });
-
-  testWidgets('in the phone layout the button opens the floating panel, which moves by its title and rests the button where it was left', (tester) async {
-    final store = SampleSettingsStore({
-      ...sampleSettings,
-      _key: {'edge': 'end', 'fraction': .5},
-    });
-    await _mountPhone(tester, store);
-    await tester.tap(find.byType(FrostShellTaskButton));
-    for (var frame = 0; frame < 8; frame++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-    expect(find.byType(DownloadEntryPanel), findsOneWidget);
-    final panel = tester.getRect(find.byType(DownloadEntryPanel));
-    expect(panel.width, lessThan(390), reason: 'a floating panel, not a full-width sheet');
-
-    // Frost's title bar of the floating panel moves it.
-    await tester.drag(find.byKey(const ValueKey('frost-shell-task-panel-title')), const Offset(-200, 0));
-    for (var frame = 0; frame < 8; frame++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-    expect(tester.getRect(find.byType(DownloadEntryPanel)).left, lessThan(panel.left));
-
-    // Outside it closes; the button rests by the nearer edge and that is saved.
-    await tester.tapAt(const Offset(370, 200));
-    for (var frame = 0; frame < 8; frame++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-    expect(find.byType(DownloadEntryPanel), findsNothing);
-    expect((store.values[_key] as Map)['edge'], 'start');
+    expect(find.byType(FrostShellTaskButton), findsNothing);
+    expect(_entry(tester).visible, isFalse);
+    expect(_entry(tester).initialFloatingPosition, const FrostFloatingEntryPosition(edge: FrostFloatingEntryEdge.start, fraction: .5));
+    expect(store.values[_key], {'edge': 'start', 'fraction': .5});
   });
 }

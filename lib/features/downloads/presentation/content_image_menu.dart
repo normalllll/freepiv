@@ -1,12 +1,11 @@
 
 import 'package:flutter/widgets.dart';
 import 'package:freepiv/app/frost_config.dart';
-import 'package:frost_ui/frost_ui.dart';
 import 'package:freepiv/core/core.dart';
+import 'package:freepiv/features/downloads/presentation/download_entry.dart';
 import 'package:freepiv/features/downloads/presentation/download_flight.dart';
 import 'package:freepiv/i18n/strings.g.dart';
 import 'package:freepiv/ui/compositions/pixiv_image.dart';
-import 'package:path/path.dart' as p;
 
 /// An image shown inside other content (a FANBOX post, a Pixivision article,
 /// a novel), with what its menu needs: the request that fetches it, for
@@ -57,7 +56,7 @@ Future<void> _downloadThroughManager({
       thumbnailUrl: url,
       title: title,
     );
-    FrostToast.success(t.illust.toast.downloadComplete(name: p.basename(file.path)));
+    toastDownloadSaved(file.path);
   } catch (error) {
     toastErrorWithCause(t.illust.toast.downloadFailed, error);
   }

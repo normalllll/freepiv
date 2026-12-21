@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
-/// How many open pages ask the shell to keep its floating entries away, such
-/// as the download button, which would lie over the page's own controls.
+/// How many open pages ask the shell to keep its download entry away from
+/// the page's own controls.
 /// The shell rebuilds as the count changes.
 final immersivePageCount = ValueNotifier<int>(0);
 

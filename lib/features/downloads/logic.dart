@@ -5,10 +5,14 @@ import 'package:freepiv/core/downloads/download_models.dart';
 /// and filters items by it.
 enum DownloadItemState { collecting, active, failed, cancelled, completed }
 
+/// A FANBOX creator whose posts are still being read: the posts read so far,
+/// and when the download was asked for.
+typedef DownloadCollecting = ({DownloadSource source, int posts, DateTime startedAt});
+
 /// One source with the tasks downloaded from it: the row the downloads panel
 /// and page show for a work, article, novel, FANBOX post or creator.
 class DownloadItem {
-  const DownloadItem({required this.source, required this.tasks, this.collectedPosts});
+  const DownloadItem({required this.source, required this.tasks, this.collectedPosts, this.collectingSince});
 
   /// Labelled as the newest task saw it.
   final DownloadSource source;
@@ -18,6 +22,9 @@ class DownloadItem {
 
   /// For a FANBOX creator still being collected, the posts read so far.
   final int? collectedPosts;
+
+  /// For a FANBOX creator still being collected, when that was asked for.
+  final DateTime? collectingSince;
 
   String get key => source.key;
 
@@ -50,8 +57,15 @@ class DownloadItem {
     return DownloadItemState.cancelled;
   }
 
-  /// When the item was last asked for, which orders items newest first.
-  DateTime get askedAt => tasks.fold(DateTime.fromMillisecondsSinceEpoch(0), (latest, task) => task.createdAt.isAfter(latest) ? task.createdAt : latest);
+  /// When the item was last asked for, which orders items newest first; null
+  /// when no time is known.
+  DateTime? get askedAt {
+    DateTime? latest = collectingSince;
+    for (final task in tasks) {
+      if (latest == null || task.createdAt.isAfter(latest)) latest = task.createdAt;
+    }
+    return latest;
+  }
 
   /// The files grouped by the part of the source they belong to, in order;
   /// a source without parts is one group under null.
@@ -73,44 +87,64 @@ bool isActiveDownloadTask(DownloadTaskSnapshot task) =>
 
 bool isFinishedDownloadTask(DownloadTaskSnapshot task) => task.status == DownloadStatus.downloaded || task.saveState == SaveState.saved;
 
+/// Newest first; an item with no known time counts as newest.
+int _newestFirst(DownloadItem a, DownloadItem b) => switch ((a.askedAt, b.askedAt)) {
+  (null, null) => 0,
+  (null, _) => -1,
+  (_, null) => 1,
+  (final a?, final b?) => b.compareTo(a),
+};
+
 /// [tasks] grouped into items by source, newest first, with [collecting]
 /// FANBOX creators that have no file queued yet as items of their own.
-List<DownloadItem> downloadItemsOf(List<DownloadTaskSnapshot> tasks, {Iterable<({DownloadSource source, int posts})> collecting = const []}) {
+List<DownloadItem> downloadItemsOf(List<DownloadTaskSnapshot> tasks, {Iterable<DownloadCollecting> collecting = const []}) {
   final bySource = <String, List<DownloadTaskSnapshot>>{};
   for (final task in tasks) {
     (bySource[task.source.key] ??= []).add(task);
   }
-  final posts = {for (final entry in collecting) entry.source.key: entry.posts};
+  final running = {for (final entry in collecting) entry.source.key: entry};
   DownloadItem itemOf(List<DownloadTaskSnapshot> group) {
     final ordered = [...group]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
-    return DownloadItem(source: ordered.last.source, tasks: List.unmodifiable(ordered), collectedPosts: posts[ordered.last.source.key]);
+    final entry = running[ordered.last.source.key];
+    return DownloadItem(source: ordered.last.source, tasks: List.unmodifiable(ordered), collectedPosts: entry?.posts, collectingSince: entry?.startedAt);
   }
 
   final items = [
     for (final group in bySource.values) itemOf(group),
     for (final entry in collecting)
-      if (!bySource.containsKey(entry.source.key)) DownloadItem(source: entry.source, tasks: const [], collectedPosts: entry.posts),
+      if (!bySource.containsKey(entry.source.key))
+        DownloadItem(source: entry.source, tasks: const [], collectedPosts: entry.posts, collectingSince: entry.startedAt),
   ];
   // A creator only just being collected has no task yet; it goes first.
   items.sort(
     (a, b) => switch ((a.tasks.isEmpty, b.tasks.isEmpty)) {
       (true, false) => -1,
       (false, true) => 1,
-      _ => b.askedAt.compareTo(a.askedAt),
+      _ => _newestFirst(a, b),
     },
   );
   return items;
 }
 
-/// The items the floating panel shows first: those that need watching or a
-/// decision (collecting, downloading, failed), then the rest, each newest
-/// first.
-List<DownloadItem> panelOrder(List<DownloadItem> items) {
-  bool urgent(DownloadItem item) => switch (item.state) {
-    DownloadItemState.collecting || DownloadItemState.active || DownloadItemState.failed => true,
-    DownloadItemState.cancelled || DownloadItemState.completed => false,
+/// Whether [item] still needs something: it is collecting, going, failed or
+/// cancelled. The downloads panel and page list these as unfinished, before
+/// what is done.
+bool isUnfinishedDownloadItem(DownloadItem item) => item.state != DownloadItemState.completed;
+
+/// The order the downloads panel and page share: what needs a decision
+/// (failed, cancelled), then what is collecting, downloading and queued, then
+/// what is done; each newest first.
+List<DownloadItem> downloadListOrder(Iterable<DownloadItem> items) {
+  int rank(DownloadItem item) => switch (item.state) {
+    DownloadItemState.failed || DownloadItemState.cancelled => 0,
+    DownloadItemState.collecting => 1,
+    DownloadItemState.active => item.tasks.any((task) => task.status == DownloadStatus.running) ? 2 : 3,
+    DownloadItemState.completed => 4,
   };
-  return [...items.where(urgent), ...items.where((item) => !urgent(item))];
+  return [...items]..sort((a, b) {
+    final byRank = rank(a).compareTo(rank(b));
+    return byRank != 0 ? byRank : _newestFirst(a, b);
+  });
 }
 
 /// Cancels every unfinished file of [item]; collecting is stopped by the

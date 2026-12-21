@@ -99,6 +99,7 @@ class Translations$downloadEntry$zh_CN extends Translations$downloadEntry$en_US 
 	@override String get retryFailed => '重试失败';
 	@override String get clearCompleted => '清除已完成';
 	@override String get viewAll => '查看全部';
+	@override String get viewDownloads => '查看下载';
 }
 
 // Path: novelText
@@ -890,8 +891,8 @@ class Translations$downloadsPage$zh_CN extends Translations$downloadsPage$en_US 
 
 	// Translations
 	@override String get all => '全部';
-	@override String get inProgress => '进行中';
-	@override String get nothingInProgress => '没有进行中的下载';
+	@override String get unfinished => '未完成';
+	@override String get nothingUnfinished => '没有未完成的下载';
 	@override String get nothingDone => '还没有下载过';
 	@override String failedGroup({required Object count}) => '${count} 项失败';
 }
@@ -1230,7 +1231,6 @@ class Translations$settings$downloads$zh_CN extends Translations$settings$downlo
 	@override String get openTasksSubtitle => '查看进度、失败项和已保存文件';
 	@override String get noTasks => '暂无下载任务';
 	@override String get noTasksMessage => '下载的图片会显示在这里。';
-	@override String get total => '总数';
 	@override String get active => '进行中';
 	@override String get saved => '已保存';
 	@override String get failed => '失败';
@@ -1259,6 +1259,7 @@ class Translations$settings$downloads$zh_CN extends Translations$settings$downlo
 	@override String badgeActive({required Object count}) => '进行中的下载：${count}';
 	@override String filesProgress({required Object done, required Object total}) => '${done} / ${total} 个文件';
 	@override String filesFailed({required Object count}) => '${count} 个失败';
+	@override String get files => '文件';
 	@override String collectingPosts({required Object count}) => '正在收集文章 · 已读取 ${count} 篇';
 	@override String moreItems({required Object count}) => '还有 ${count} 项';
 	@override String showAll({required Object count}) => '显示全部 ${count} 个';
@@ -2011,6 +2012,7 @@ extension on TranslationsZhCn {
 			'downloadEntry.retryFailed' => '重试失败',
 			'downloadEntry.clearCompleted' => '清除已完成',
 			'downloadEntry.viewAll' => '查看全部',
+			'downloadEntry.viewDownloads' => '查看下载',
 			'novelText.loadFailed' => '正文加载失败',
 			'signOut.title' => '退出 Pixiv 登录？',
 			'signOut.message' => '需要重新登录才能浏览。下载记录和设置会保留在这台设备上。',
@@ -2273,7 +2275,6 @@ extension on TranslationsZhCn {
 			'settings.downloads.openTasksSubtitle' => '查看进度、失败项和已保存文件',
 			'settings.downloads.noTasks' => '暂无下载任务',
 			'settings.downloads.noTasksMessage' => '下载的图片会显示在这里。',
-			'settings.downloads.total' => '总数',
 			'settings.downloads.active' => '进行中',
 			'settings.downloads.saved' => '已保存',
 			'settings.downloads.failed' => '失败',
@@ -2302,6 +2303,7 @@ extension on TranslationsZhCn {
 			'settings.downloads.badgeActive' => ({required Object count}) => '进行中的下载：${count}',
 			'settings.downloads.filesProgress' => ({required Object done, required Object total}) => '${done} / ${total} 个文件',
 			'settings.downloads.filesFailed' => ({required Object count}) => '${count} 个失败',
+			'settings.downloads.files' => '文件',
 			'settings.downloads.collectingPosts' => ({required Object count}) => '正在收集文章 · 已读取 ${count} 篇',
 			'settings.downloads.moreItems' => ({required Object count}) => '还有 ${count} 项',
 			'settings.downloads.showAll' => ({required Object count}) => '显示全部 ${count} 个',
@@ -2519,9 +2521,9 @@ extension on TranslationsZhCn {
 			'user.meta.novelPages' => ({required Object count}) => '${count} 页',
 			'user.error.missingUser' => '缺少用户 ID 或用户详情。',
 			'newest.audience.following' => '关注',
-			'newest.audience.mypixiv' => '好P友',
 			_ => null,
 		} ?? switch (path) {
+			'newest.audience.mypixiv' => '好P友',
 			'newest.audience.everyone' => '所有人',
 			'newest.workType.illustManga' => '插画&漫画',
 			'newest.workType.illust' => '插画',
@@ -2885,8 +2887,8 @@ extension on TranslationsZhCn {
 			'searchPage.clearFilters' => '清除筛选',
 			'searchPage.noUserFilters' => '用户搜索没有筛选条件',
 			'downloadsPage.all' => '全部',
-			'downloadsPage.inProgress' => '进行中',
-			'downloadsPage.nothingInProgress' => '没有进行中的下载',
+			'downloadsPage.unfinished' => '未完成',
+			'downloadsPage.nothingUnfinished' => '没有未完成的下载',
 			'downloadsPage.nothingDone' => '还没有下载过',
 			'downloadsPage.failedGroup' => ({required Object count}) => '${count} 项失败',
 			'loginPage.intro' => '在浏览器中登录 Pixiv 账号，然后回到这里',

@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:freepiv/app/frost_config.dart';
 import 'package:freepiv/core/core.dart';
 import 'package:freepiv/core/media/image_size_store.dart';
+import 'package:freepiv/features/downloads/presentation/download_entry.dart';
 import 'package:freepiv/features/downloads/presentation/download_flight.dart';
 import 'package:freepiv/features/illust/logic/ugoira_playback.dart';
 import 'package:freepiv/i18n/strings.g.dart';
@@ -12,7 +13,6 @@ import 'package:freepiv/src/rust/api/download.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/models.dart';
 import 'package:freepiv/ui/compositions/pixiv_image.dart';
 import 'package:frost_ui/frost_ui.dart';
-import 'package:path/path.dart' as p;
 import 'package:url_launcher/url_launcher.dart';
 
 /// The work's page on pixiv.net.
@@ -138,7 +138,7 @@ Future<void> downloadArtworkPage(Illust illust, int pageIndex, ArtworkPageImage 
             thumbnailUrl: page.previewUrl,
           )
         : await downloadManager.saveBytes(origin: pageOrigin, source: source, bytes: loaded, sourceUrl: url, thumbnailUrl: page.previewUrl);
-    FrostToast.success(t.illust.toast.downloadComplete(name: p.basename(file.path)));
+    toastDownloadSaved(file.path);
   } catch (error) {
     toastErrorWithCause(t.illust.toast.downloadFailed, error);
   }
@@ -209,7 +209,7 @@ Future<void> _downloadUgoiraGif(UgoiraPlayback playback, Illust illust, {require
       },
     );
     playback.exported();
-    FrostToast.success(t.illust.toast.downloadComplete(name: p.basename(file.path)));
+    toastDownloadSaved(file.path);
   } catch (error) {
     playback.failed();
     toastErrorWithCause(t.illust.toast.downloadFailed, error);

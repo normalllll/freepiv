@@ -158,7 +158,7 @@ void main() {
   });
 
   testWidgets('while every post is being collected, Download all is off and says so', (tester) async {
-    await _mount(tester, collecting: {'sample_creator': (source: fanboxCreatorDownloadSource(sampleFanboxCreator('sample_creator')), posts: 3)});
+    await _mount(tester, collecting: {'sample_creator': (source: fanboxCreatorDownloadSource(sampleFanboxCreator('sample_creator')), posts: 3, startedAt: DateTime(2026, 11, 7))});
     final header = tester.widget<AppIdentityHeader>(find.byType(AppIdentityHeader));
     final download = header.more.whereType<FrostMenuAction>().first;
     expect(download.label, t.fanboxPage.collecting);

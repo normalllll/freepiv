@@ -15,8 +15,6 @@ import 'package:freepiv/i18n/strings.g.dart';
 import 'package:freepiv/ui/custom/avatar_cropper.dart';
 import 'package:frost_ui/frost_ui.dart';
 
-bool _entryVisible(WidgetTester tester) => tester.widget<FrostShell>(find.byType(FrostShell)).taskEntry!.visible;
-
 void main() {
   testWidgets('a page marks itself immersive while it is in the tree', (tester) async {
     expect(immersivePageCount.value, 0);
@@ -28,7 +26,7 @@ void main() {
     expect(immersivePageCount.value, 0);
   });
 
-  testWidgets('the narrow cropper page hides the shell\'s download button, and it returns when the page closes', (tester) async {
+  testWidgets('the narrow cropper page is immersive while open, with no download button over its slider', (tester) async {
     tester.view.physicalSize = const Size(560, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -62,18 +60,20 @@ void main() {
     }
 
     await frames();
-    expect(_entryVisible(tester), isTrue);
+    expect(immersivePageCount.value, 0);
+    expect(find.byType(FrostShellTaskButton), findsNothing, reason: 'the bottom bar layout has no entry over the page');
 
     await tester.tap(find.text(t.profileEdit.avatarChange));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
     await frames();
     expect(find.byType(AvatarCropViewport), findsOneWidget);
-    expect(_entryVisible(tester), isFalse, reason: 'the button would lie over the slider');
+    expect(immersivePageCount.value, 1);
+    expect(find.byType(FrostShellTaskButton), findsNothing);
 
     await tester.tap(find.text(t.profileEdit.cropDone));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
     await frames();
     expect(find.byType(AvatarCropViewport), findsNothing);
-    expect(_entryVisible(tester), isTrue);
+    expect(immersivePageCount.value, 0);
   });
 }

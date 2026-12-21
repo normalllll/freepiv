@@ -2,7 +2,8 @@
   "downloadEntry": {
     "retryFailed": "Retry failed",
     "clearCompleted": "Clear completed",
-    "viewAll": "View all"
+    "viewAll": "View all",
+    "viewDownloads": "View downloads"
   },
   "novelText": {
     "loadFailed": "The text couldn't load"
@@ -302,7 +303,6 @@
       "openTasksSubtitle": "View progress, failures, and saved files",
       "noTasks": "No download tasks",
       "noTasksMessage": "Downloaded images will appear here.",
-      "total": "Total",
       "active": "Active",
       "saved": "Saved",
       "failed": "Failed",
@@ -331,6 +331,7 @@
       "badgeActive": "Active downloads: $count",
       "filesProgress": "$done / $total files",
       "filesFailed": "$count failed",
+      "files": "Files",
       "collectingPosts": "Collecting posts · $count read",
       "moreItems": "$count more",
       "showAll": "Show all $count",
@@ -1041,8 +1042,8 @@
   },
   "downloadsPage": {
     "all": "All",
-    "inProgress": "In progress",
-    "nothingInProgress": "No downloads in progress",
+    "unfinished": "Unfinished",
+    "nothingUnfinished": "No unfinished downloads",
     "nothingDone": "Nothing downloaded yet",
     "failedGroup": "$count failed"
   },

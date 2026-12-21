@@ -335,8 +335,9 @@ class FanboxBookmarks extends _$FanboxBookmarks {
   }
 }
 
-/// A creator being collected for download, with the posts read so far.
-typedef FanboxCollecting = ({FanboxCreatorSource source, int posts});
+/// A creator being collected for download, with the posts read so far and
+/// when the download was asked for.
+typedef FanboxCollecting = ({FanboxCreatorSource source, int posts, DateTime startedAt});
 
 bool _isFanboxHost(String host) => host == 'fanbox.cc' || host.endsWith('.fanbox.cc');
 
@@ -400,7 +401,8 @@ class FanboxDownloads extends _$FanboxDownloads {
     if (state.containsKey(creatorId)) return 0;
     final revision = _sessionRevision;
     _stopRequested.remove(creatorId);
-    _setCollected(source, 0);
+    final startedAt = DateTime.now();
+    _setCollected(source, 0, startedAt);
     var queued = 0;
     var posts = 0;
     bool stopped() => !ref.mounted || _stopRequested.contains(creatorId) || revision != _sessionRevision;
@@ -421,7 +423,7 @@ class FanboxDownloads extends _$FanboxDownloads {
               part: DownloadPart(id: post.id, title: post.title),
             ),
           );
-          _setCollected(source, ++posts);
+          _setCollected(source, ++posts, startedAt);
         }
       }
       return queued;
@@ -437,8 +439,8 @@ class FanboxDownloads extends _$FanboxDownloads {
     if (state.containsKey(creatorId)) _stopRequested.add(creatorId);
   }
 
-  void _setCollected(FanboxCreatorSource source, int posts) {
-    if (ref.mounted) state = Map.unmodifiable({...state, source.creatorId: (source: source, posts: posts)});
+  void _setCollected(FanboxCreatorSource source, int posts, DateTime startedAt) {
+    if (ref.mounted) state = Map.unmodifiable({...state, source.creatorId: (source: source, posts: posts, startedAt: startedAt)});
   }
 
   Future<int> _enqueue(List<DownloadJob> jobs) async {

@@ -99,6 +99,7 @@ class _Translations$downloadEntry$ja_JP extends Translations$downloadEntry$en_US
 	@override String get retryFailed => '失敗を再試行';
 	@override String get clearCompleted => '完了を消去';
 	@override String get viewAll => 'すべて表示';
+	@override String get viewDownloads => 'ダウンロードを表示';
 }
 
 // Path: novelText
@@ -890,8 +891,8 @@ class _Translations$downloadsPage$ja_JP extends Translations$downloadsPage$en_US
 
 	// Translations
 	@override String get all => 'すべて';
-	@override String get inProgress => '進行中';
-	@override String get nothingInProgress => '進行中のダウンロードはありません';
+	@override String get unfinished => '未完了';
+	@override String get nothingUnfinished => '未完了のダウンロードはありません';
 	@override String get nothingDone => 'まだダウンロードしていません';
 	@override String failedGroup({required Object count}) => '失敗 ${count} 件';
 }
@@ -1230,7 +1231,6 @@ class _Translations$settings$downloads$ja_JP extends Translations$settings$downl
 	@override String get openTasksSubtitle => '進捗、失敗、保存済みファイルを確認';
 	@override String get noTasks => 'ダウンロードタスクはありません';
 	@override String get noTasksMessage => 'ダウンロードした画像がここに表示されます。';
-	@override String get total => '合計';
 	@override String get active => '進行中';
 	@override String get saved => '保存済み';
 	@override String get failed => '失敗';
@@ -1259,6 +1259,7 @@ class _Translations$settings$downloads$ja_JP extends Translations$settings$downl
 	@override String badgeActive({required Object count}) => '進行中のダウンロード：${count}';
 	@override String filesProgress({required Object done, required Object total}) => '${done} / ${total} ファイル';
 	@override String filesFailed({required Object count}) => '${count} 件失敗';
+	@override String get files => 'ファイル';
 	@override String collectingPosts({required Object count}) => '投稿を収集中 · ${count} 件読み込み済み';
 	@override String moreItems({required Object count}) => 'ほか ${count} 件';
 	@override String showAll({required Object count}) => '${count} 件すべて表示';
@@ -2011,6 +2012,7 @@ extension on TranslationsJaJp {
 			'downloadEntry.retryFailed' => '失敗を再試行',
 			'downloadEntry.clearCompleted' => '完了を消去',
 			'downloadEntry.viewAll' => 'すべて表示',
+			'downloadEntry.viewDownloads' => 'ダウンロードを表示',
 			'novelText.loadFailed' => '本文を読み込めませんでした',
 			'signOut.title' => 'pixiv からログアウトしますか？',
 			'signOut.message' => '閲覧するには再度ログインが必要です。ダウンロードと設定はこの端末に残ります。',
@@ -2273,7 +2275,6 @@ extension on TranslationsJaJp {
 			'settings.downloads.openTasksSubtitle' => '進捗、失敗、保存済みファイルを確認',
 			'settings.downloads.noTasks' => 'ダウンロードタスクはありません',
 			'settings.downloads.noTasksMessage' => 'ダウンロードした画像がここに表示されます。',
-			'settings.downloads.total' => '合計',
 			'settings.downloads.active' => '進行中',
 			'settings.downloads.saved' => '保存済み',
 			'settings.downloads.failed' => '失敗',
@@ -2302,6 +2303,7 @@ extension on TranslationsJaJp {
 			'settings.downloads.badgeActive' => ({required Object count}) => '進行中のダウンロード：${count}',
 			'settings.downloads.filesProgress' => ({required Object done, required Object total}) => '${done} / ${total} ファイル',
 			'settings.downloads.filesFailed' => ({required Object count}) => '${count} 件失敗',
+			'settings.downloads.files' => 'ファイル',
 			'settings.downloads.collectingPosts' => ({required Object count}) => '投稿を収集中 · ${count} 件読み込み済み',
 			'settings.downloads.moreItems' => ({required Object count}) => 'ほか ${count} 件',
 			'settings.downloads.showAll' => ({required Object count}) => '${count} 件すべて表示',
@@ -2519,9 +2521,9 @@ extension on TranslationsJaJp {
 			'user.meta.novelPages' => ({required Object count}) => '${count} ページ',
 			'user.error.missingUser' => 'ユーザー ID またはユーザー詳細がありません。',
 			'newest.audience.following' => 'フォロー中',
-			'newest.audience.mypixiv' => 'マイピク',
 			_ => null,
 		} ?? switch (path) {
+			'newest.audience.mypixiv' => 'マイピク',
 			'newest.audience.everyone' => 'みんな',
 			'newest.workType.illustManga' => 'イラスト・マンガ',
 			'newest.workType.illust' => 'イラスト',
@@ -2885,8 +2887,8 @@ extension on TranslationsJaJp {
 			'searchPage.clearFilters' => '絞り込みを解除',
 			'searchPage.noUserFilters' => 'ユーザー検索には絞り込みがありません',
 			'downloadsPage.all' => 'すべて',
-			'downloadsPage.inProgress' => '進行中',
-			'downloadsPage.nothingInProgress' => '進行中のダウンロードはありません',
+			'downloadsPage.unfinished' => '未完了',
+			'downloadsPage.nothingUnfinished' => '未完了のダウンロードはありません',
 			'downloadsPage.nothingDone' => 'まだダウンロードしていません',
 			'downloadsPage.failedGroup' => ({required Object count}) => '失敗 ${count} 件',
 			'loginPage.intro' => 'ブラウザで pixiv アカウントにログインしてから、ここに戻ってください',

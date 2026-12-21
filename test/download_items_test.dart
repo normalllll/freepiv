@@ -82,23 +82,48 @@ void main() {
     test('a creator still collecting shows before its first file, with no progress yet', () {
       final items = downloadItemsOf(
         [_task(_work, '1_p0.png')],
-        collecting: [(source: const FanboxCreatorSource(creatorId: 'new', title: 'New'), posts: 3)],
+        collecting: [(source: const FanboxCreatorSource(creatorId: 'new', title: 'New'), posts: 3, startedAt: DateTime(2026, 10, 6, 9))],
       );
       expect(items.first.source.key, 'fanboxCreator:new');
       expect(items.first.state, DownloadItemState.collecting);
       expect(items.first.collectedPosts, 3);
       expect(items.first.progress, isNull);
+      expect(items.first.askedAt, DateTime(2026, 10, 6, 9), reason: 'when the collecting was asked for, not 1970');
     });
 
-    test('the panel puts items needing attention before finished ones', () {
-      final ordered = panelOrder(downloadItemsOf(_history()));
-      expect(ordered.map((item) => item.state).toList(), [
-        DownloadItemState.active,
-        DownloadItemState.active,
+    test('the panel and the page share one order: failed and cancelled, collecting, running, queued, then done', () {
+      final ordered = downloadListOrder(downloadItemsOf(_history()));
+      expect(ordered.map((item) => item.source), [_novel, _post, _article, _creator, _work]);
+      expect(ordered.map((item) => item.state), [
         DownloadItemState.failed,
+        DownloadItemState.active,
+        DownloadItemState.active,
         DownloadItemState.active,
         DownloadItemState.completed,
       ]);
+    });
+
+    test('a creator still collecting without a known time comes first and carries no time', () {
+      const unknown = DownloadItem(
+        source: FanboxCreatorSource(creatorId: 'x', title: 'X'),
+        tasks: [],
+        collectedPosts: 0,
+      );
+      expect(unknown.askedAt, isNull);
+      final ordered = downloadListOrder([
+        ...downloadItemsOf([_task(_novel, 'cover.jpg', status: DownloadStatus.cancelled, saveState: SaveState.none, progress: 0)]),
+        unknown,
+      ]);
+      expect(ordered.map((item) => item.state), [DownloadItemState.cancelled, DownloadItemState.collecting]);
+    });
+
+    test('once its first file is queued, a collecting creator takes the time of that file', () {
+      final started = DateTime(2026, 10, 5, 11);
+      final file = _task(_creator, '1_a.png', status: DownloadStatus.queued, saveState: SaveState.none, progress: 0);
+      final item = downloadItemsOf([file], collecting: [(source: _creator, posts: 1, startedAt: started)]).single;
+      expect(item.state, DownloadItemState.active);
+      expect(item.collectedPosts, 1);
+      expect(item.askedAt, file.createdAt);
     });
   });
 }

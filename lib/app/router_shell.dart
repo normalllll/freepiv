@@ -8,7 +8,6 @@ import 'package:freepiv/app/router/app_navigation.dart';
 import 'package:freepiv/app/router/app_route.dart';
 import 'package:freepiv/core/services/app_settings_providers.dart';
 import 'package:freepiv/features/downloads/presentation/download_entry.dart';
-import 'package:freepiv/features/downloads/presentation/download_flight.dart';
 import 'package:freepiv/features/search/presentation/app_search.dart';
 import 'package:freepiv/i18n/strings.g.dart';
 import 'package:frost_ui/frost_ui.dart';
@@ -61,16 +60,29 @@ class RouterShell extends ConsumerWidget {
     // to go back to from it.
     final canGoBack = !atDestinationRoot && AppRoute.match(path) != AppRoute.login;
     final downloads = ref.watch(downloadActivityProvider);
+    final sidebar = FrostAutoScaffold.usesHorizontalLayoutOf(context);
+    // The bottom bar has no download entry over the page; Me, which lists
+    // Downloads, carries its count and progress instead.
     final primary = [
-      for (final destination in appRouteDestinations) FrostNavDestination(icon: destination.icon, label: appRouteDestinationLabel(translations, destination)),
+      for (final destination in appRouteDestinations)
+        if (!sidebar && destination.route == AppRoute.me)
+          FrostNavDestination(
+            icon: destination.icon,
+            label: appRouteDestinationLabel(translations, destination),
+            badge: downloads.badge,
+            badgeTone: downloads.badgeTone,
+            progress: downloads.progress,
+            builder: (context, child) => DownloadStatusDestination(child: child),
+          )
+        else
+          FrostNavDestination(icon: destination.icon, label: appRouteDestinationLabel(translations, destination)),
     ];
     final secondary = [
       for (final route in appSecondaryRoutes) FrostNavDestination(icon: _secondaryIcon(route), label: appRouteNavigationLabel(translations, route)),
     ];
     final secondaryIndex = appSecondaryIndexForPath(path);
-    final sidebar = FrostAutoScaffold.usesHorizontalLayoutOf(context);
     final shell = ListenableBuilder(
-      listenable: Listenable.merge([DownloadFlight.revealRequested, immersivePageCount]),
+      listenable: immersivePageCount,
       builder: (context, _) => FrostShell(
         destinations: sidebar ? [...primary, ...secondary] : primary,
         selectedIndex: sidebar && secondaryIndex != null ? primary.length + secondaryIndex : selectedIndex,
@@ -109,7 +121,7 @@ class RouterShell extends ConsumerWidget {
         titleBarSearchPlacement: FrostCaptionSearchPlacement.end,
         routeDepth: routeDepth,
         backToFirst: FrostShellBackToFirst(label: translations.navigation.backToFirst, icon: PivIcons.home, onPressed: onBackToFirst),
-        taskEntry: appDownloadTaskEntry(downloads, revealed: DownloadFlight.revealRequested.value, hidden: immersivePageCount.value > 0),
+        taskEntry: appDownloadTaskEntry(sidebar: sidebar, hidden: immersivePageCount.value > 0),
         child: AppSearchPlacementProbe(child: child),
       ),
     );

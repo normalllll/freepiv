@@ -2,7 +2,8 @@
   "downloadEntry": {
     "retryFailed": "失敗を再試行",
     "clearCompleted": "完了を消去",
-    "viewAll": "すべて表示"
+    "viewAll": "すべて表示",
+    "viewDownloads": "ダウンロードを表示"
   },
   "novelText": {
     "loadFailed": "本文を読み込めませんでした"
@@ -302,7 +303,6 @@
       "openTasksSubtitle": "進捗、失敗、保存済みファイルを確認",
       "noTasks": "ダウンロードタスクはありません",
       "noTasksMessage": "ダウンロードした画像がここに表示されます。",
-      "total": "合計",
       "active": "進行中",
       "saved": "保存済み",
       "failed": "失敗",
@@ -331,6 +331,7 @@
       "badgeActive": "進行中のダウンロード：$count",
       "filesProgress": "$done / $total ファイル",
       "filesFailed": "$count 件失敗",
+      "files": "ファイル",
       "collectingPosts": "投稿を収集中 · $count 件読み込み済み",
       "moreItems": "ほか $count 件",
       "showAll": "$count 件すべて表示",
@@ -1041,8 +1042,8 @@
   },
   "downloadsPage": {
     "all": "すべて",
-    "inProgress": "進行中",
-    "nothingInProgress": "進行中のダウンロードはありません",
+    "unfinished": "未完了",
+    "nothingUnfinished": "未完了のダウンロードはありません",
     "nothingDone": "まだダウンロードしていません",
     "failedGroup": "失敗 $count 件"
   },

@@ -5,12 +5,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freepiv/app/frost_config.dart';
 import 'package:freepiv/core/core.dart';
+import 'package:freepiv/features/downloads/presentation/download_entry.dart';
 import 'package:freepiv/features/downloads/presentation/download_flight.dart';
 import 'package:freepiv/i18n/strings.g.dart';
 import 'package:freepiv/ui/compositions/pixiv_image.dart';
 import 'package:frost_ui/frost_ui.dart';
 import 'package:frost_ui/media.dart';
-import 'package:path/path.dart' as p;
 
 class OriginalImageViewerArgs {
   const OriginalImageViewerArgs({required this.title, required this.source, required this.pages, this.initialIndex = 0, this.openOriginal});
@@ -133,7 +133,7 @@ class _OriginalImageViewerPageState extends State<OriginalImageViewerPage> {
         sourceUrl: Uri.parse(page.url),
         thumbnailUrl: page.previewUrl,
       );
-      FrostToast.success(t.illust.toast.downloadComplete(name: p.basename(file.path)));
+      toastDownloadSaved(file.path);
     } catch (error) {
       toastErrorWithCause(t.illust.toast.downloadFailed, error);
     } finally {

@@ -17,11 +17,12 @@ import 'package:freepiv/ui/compositions/skeletons.dart';
 import 'package:frost_ui/frost_ui.dart';
 import 'package:go_router/go_router.dart';
 
-/// The downloads page: All (the default: what is in
-/// progress, then what is done), In progress (failed and cancelled first,
-/// then collecting, downloading and queued) and Completed (by day). Each item is a card that opens in place to its files. Sync is one tap in the
-/// header (F5 and pulling down sync too); More retries every failure or
-/// clears what is done. Deleting a record never deletes the saved file.
+/// The downloads page: All (the default: what is unfinished, then what is
+/// done), Unfinished (failed and cancelled first, then collecting,
+/// downloading and queued) and Completed (by day). Each item is a card that
+/// opens in place to its files. Sync is one tap in the header (F5 and pulling
+/// down sync too); More retries every failure or clears what is done.
+/// Deleting a record never deletes the saved file.
 class DownloadsPage extends ConsumerStatefulWidget {
   const DownloadsPage({this.focusItem, super.key});
 
@@ -131,7 +132,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> with SingleTicker
       ),
       tabs: [
         FrostTab(label: t.downloadsPage.all),
-        FrostTab(label: t.downloadsPage.inProgress),
+        FrostTab(label: t.downloadsPage.unfinished),
         FrostTab(label: labels.completed),
       ],
       onRefresh: (_) => _sync(),
@@ -161,40 +162,35 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> with SingleTicker
             ),
           ...switch (section) {
             0 => _all(context, items),
-            1 => _inProgress(context, items),
-            _ => _completed(context, items),
+            1 => _unfinished(context, items, reveals: false),
+            _ => _completed(context, items, reveals: false),
           },
         ];
       },
     );
   }
 
-  /// Every item: what is in progress, then what is done by day.
+  /// Every item: what is unfinished, then what is done by day.
   List<Widget> _all(BuildContext context, List<DownloadItem> items) {
     if (items.isEmpty) return [_empty(context, context.t.downloadsPage.nothingDone)];
     return [
-      if (items.any((item) => item.state != DownloadItemState.completed)) ...[
-        _heading(context.t.downloadsPage.inProgress),
-        ..._inProgress(context, items),
+      if (items.any(isUnfinishedDownloadItem)) ...[
+        _heading(context.t.downloadsPage.unfinished),
+        ..._unfinished(context, items, reveals: true),
       ],
-      if (items.any((item) => item.state == DownloadItemState.completed)) ..._completed(context, items),
+      if (items.any((item) => item.state == DownloadItemState.completed)) ..._completed(context, items, reveals: true),
     ];
   }
 
-  List<Widget> _inProgress(BuildContext context, List<DownloadItem> items) {
+  /// Failed and cancelled items, then what is collecting, downloading and
+  /// queued, in the order the download panel lists them too.
+  ///
+  /// [reveals] holds only on All: the other tabs stay built beside it, and
+  /// the item the page was opened for is brought into view on All alone.
+  List<Widget> _unfinished(BuildContext context, List<DownloadItem> items, {required bool reveals}) {
     final t = context.t;
-    int rank(DownloadItem item) => switch (item.state) {
-      DownloadItemState.failed || DownloadItemState.cancelled => 0,
-      DownloadItemState.collecting => 1,
-      DownloadItemState.active => item.active > 0 && item.tasks.any((task) => task.status == DownloadStatus.running) ? 2 : 3,
-      DownloadItemState.completed => 4,
-    };
-    final going = items.where((item) => item.state != DownloadItemState.completed).toList()
-      ..sort((a, b) {
-        final byRank = rank(a).compareTo(rank(b));
-        return byRank != 0 ? byRank : b.askedAt.compareTo(a.askedAt);
-      });
-    if (going.isEmpty) return [_empty(context, t.downloadsPage.nothingInProgress)];
+    final going = downloadListOrder(items.where(isUnfinishedDownloadItem));
+    if (going.isEmpty) return [_empty(context, t.downloadsPage.nothingUnfinished)];
     final failures = going.where((item) => item.state == DownloadItemState.failed).toList();
     final rest = going.where((item) => item.state != DownloadItemState.failed).toList();
     final fold = failures.length > failuresShown;
@@ -211,24 +207,25 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> with SingleTicker
           ),
         ),
       if (!fold || _failedOpen)
-        for (final item in failures) ..._item(context, item),
-      for (final item in rest) ..._item(context, item),
+        for (final item in failures) ..._item(context, item, reveals: reveals),
+      for (final item in rest) ..._item(context, item, reveals: reveals),
     ];
   }
 
-  List<Widget> _completed(BuildContext context, List<DownloadItem> items) {
+  List<Widget> _completed(BuildContext context, List<DownloadItem> items, {required bool reveals}) {
     final t = context.t;
-    final done = items.where((item) => item.state == DownloadItemState.completed).toList()..sort((a, b) => b.askedAt.compareTo(a.askedAt));
+    final done = downloadListOrder(items.where((item) => item.state == DownloadItemState.completed));
     if (done.isEmpty) return [_empty(context, t.downloadsPage.nothingDone)];
     final days = <DateTime, List<DownloadItem>>{};
     for (final item in done) {
-      final asked = item.askedAt.toLocal();
+      // A completed item holds files, so it has a time.
+      final asked = item.askedAt!.toLocal();
       (days[DateTime(asked.year, asked.month, asked.day)] ??= []).add(item);
     }
     return [
       for (final MapEntry(key: day, value: dayItems) in days.entries) ...[
         _heading(formatPixivDate(day.toIso8601String())),
-        for (final item in dayItems) ..._item(context, item),
+        for (final item in dayItems) ..._item(context, item, reveals: reveals),
       ],
     ];
   }
@@ -251,13 +248,13 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> with SingleTicker
   );
 
   /// An item's card, its files inside it while open.
-  List<Widget> _item(BuildContext context, DownloadItem item) => [
+  List<Widget> _item(BuildContext context, DownloadItem item, {required bool reveals}) => [
     _column(
       SliverToBoxAdapter(
         child: Padding(
           padding: const EdgeInsets.only(bottom: FrostGap.related),
           child: KeyedSubtree(
-            key: item.key == widget.focusItem ? _focusKey : ValueKey(item.key),
+            key: reveals && item.key == widget.focusItem ? _focusKey : ValueKey(item.key),
             child: DownloadItemCard(item: item, open: _open.contains(item.key), onPressed: () => _toggle(item.key)),
           ),
         ),
@@ -350,14 +347,18 @@ class DownloadItemCard extends ConsumerWidget {
       if (author.isNotEmpty) author,
       if (item.tasks.length > 1) labels.filesCount(count: item.tasks.length),
       if (size > 0) formatByteSize(size),
-      downloadTimeLabel(item.askedAt),
-      ?switch (item.state) {
-        DownloadItemState.collecting => labels.collectingPosts(count: item.collectedPosts ?? 0),
-        DownloadItemState.failed => labels.filesFailed(count: item.failed),
-        DownloadItemState.cancelled => labels.cancelled,
-        // One file's progress is its bar.
-        DownloadItemState.active => item.total > 1 ? labels.filesProgress(done: item.completed, total: item.total) : null,
-        DownloadItemState.completed => labels.saved,
+      if (item.askedAt case final asked?) downloadTimeLabel(asked),
+      ...switch (item.state) {
+        DownloadItemState.collecting => [labels.collectingPosts(count: item.collectedPosts ?? 0)],
+        DownloadItemState.failed => [labels.filesFailed(count: item.failed)],
+        DownloadItemState.cancelled => [labels.cancelled],
+        // One file's progress is its bar; files that already failed say so
+        // while the rest go on.
+        DownloadItemState.active => [
+          if (item.total > 1) labels.filesProgress(done: item.completed, total: item.total),
+          if (item.failed > 0) labels.filesFailed(count: item.failed),
+        ],
+        DownloadItemState.completed => [labels.saved],
       },
     ].join(' · ');
     final primary = switch (item.state) {

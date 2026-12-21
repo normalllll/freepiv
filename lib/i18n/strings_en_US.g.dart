@@ -101,6 +101,7 @@ class Translations$downloadEntry$en_US {
 	String get retryFailed => 'Retry failed';
 	String get clearCompleted => 'Clear completed';
 	String get viewAll => 'View all';
+	String get viewDownloads => 'View downloads';
 }
 
 // Path: novelText
@@ -892,8 +893,8 @@ class Translations$downloadsPage$en_US {
 
 	// Translations
 	String get all => 'All';
-	String get inProgress => 'In progress';
-	String get nothingInProgress => 'No downloads in progress';
+	String get unfinished => 'Unfinished';
+	String get nothingUnfinished => 'No unfinished downloads';
 	String get nothingDone => 'Nothing downloaded yet';
 	String failedGroup({required Object count}) => '${count} failed';
 }
@@ -1232,7 +1233,6 @@ class Translations$settings$downloads$en_US {
 	String get openTasksSubtitle => 'View progress, failures, and saved files';
 	String get noTasks => 'No download tasks';
 	String get noTasksMessage => 'Downloaded images will appear here.';
-	String get total => 'Total';
 	String get active => 'Active';
 	String get saved => 'Saved';
 	String get failed => 'Failed';
@@ -1261,6 +1261,7 @@ class Translations$settings$downloads$en_US {
 	String badgeActive({required Object count}) => 'Active downloads: ${count}';
 	String filesProgress({required Object done, required Object total}) => '${done} / ${total} files';
 	String filesFailed({required Object count}) => '${count} failed';
+	String get files => 'Files';
 	String collectingPosts({required Object count}) => 'Collecting posts · ${count} read';
 	String moreItems({required Object count}) => '${count} more';
 	String showAll({required Object count}) => 'Show all ${count}';
@@ -2013,6 +2014,7 @@ extension on Translations {
 			'downloadEntry.retryFailed' => 'Retry failed',
 			'downloadEntry.clearCompleted' => 'Clear completed',
 			'downloadEntry.viewAll' => 'View all',
+			'downloadEntry.viewDownloads' => 'View downloads',
 			'novelText.loadFailed' => 'The text couldn\'t load',
 			'signOut.title' => 'Sign out of Pixiv?',
 			'signOut.message' => 'You need to sign in again to browse. Downloads and settings stay on this device.',
@@ -2275,7 +2277,6 @@ extension on Translations {
 			'settings.downloads.openTasksSubtitle' => 'View progress, failures, and saved files',
 			'settings.downloads.noTasks' => 'No download tasks',
 			'settings.downloads.noTasksMessage' => 'Downloaded images will appear here.',
-			'settings.downloads.total' => 'Total',
 			'settings.downloads.active' => 'Active',
 			'settings.downloads.saved' => 'Saved',
 			'settings.downloads.failed' => 'Failed',
@@ -2304,6 +2305,7 @@ extension on Translations {
 			'settings.downloads.badgeActive' => ({required Object count}) => 'Active downloads: ${count}',
 			'settings.downloads.filesProgress' => ({required Object done, required Object total}) => '${done} / ${total} files',
 			'settings.downloads.filesFailed' => ({required Object count}) => '${count} failed',
+			'settings.downloads.files' => 'Files',
 			'settings.downloads.collectingPosts' => ({required Object count}) => 'Collecting posts · ${count} read',
 			'settings.downloads.moreItems' => ({required Object count}) => '${count} more',
 			'settings.downloads.showAll' => ({required Object count}) => 'Show all ${count}',
@@ -2521,9 +2523,9 @@ extension on Translations {
 			'user.meta.novelPages' => ({required Object count}) => '${count} pages',
 			'user.error.missingUser' => 'User id or user detail is missing.',
 			'newest.audience.following' => 'Following',
-			'newest.audience.mypixiv' => 'MyPixiv',
 			_ => null,
 		} ?? switch (path) {
+			'newest.audience.mypixiv' => 'MyPixiv',
 			'newest.audience.everyone' => 'Everyone',
 			'newest.workType.illustManga' => 'Illust & Manga',
 			'newest.workType.illust' => 'Illust',
@@ -2887,8 +2889,8 @@ extension on Translations {
 			'searchPage.clearFilters' => 'Clear filters',
 			'searchPage.noUserFilters' => 'User search has no filters',
 			'downloadsPage.all' => 'All',
-			'downloadsPage.inProgress' => 'In progress',
-			'downloadsPage.nothingInProgress' => 'No downloads in progress',
+			'downloadsPage.unfinished' => 'Unfinished',
+			'downloadsPage.nothingUnfinished' => 'No unfinished downloads',
 			'downloadsPage.nothingDone' => 'Nothing downloaded yet',
 			'downloadsPage.failedGroup' => ({required Object count}) => '${count} failed',
 			'loginPage.intro' => 'Sign in with your Pixiv account in the browser, then come back here',

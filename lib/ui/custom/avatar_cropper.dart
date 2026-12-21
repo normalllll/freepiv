@@ -421,7 +421,7 @@ Future<AvatarCrop?> showAvatarCropper(BuildContext context, {required ui.Image i
   void choose(AvatarCrop crop) => chosen = crop;
   final bool? done;
   if (FrostSizeClass.of(context) == FrostSizeClass.compact) {
-    // The shell's download button would lie over the slider.
+    // The shell keeps its download entry away from the slider.
     final page = FrostDetailPage<bool>(
       child: ImmersivePage(
         child: _AvatarCropPage(image: image, onChoose: choose),

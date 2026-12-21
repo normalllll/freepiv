@@ -20,12 +20,18 @@ const _creator = FanboxCreatorSource(creatorId: 'kite', title: 'Studio Kite');
 
 var _clock = 0;
 
-DownloadTaskSnapshot _task(String filename, {DownloadStatus status = DownloadStatus.downloaded, SaveState saveState = SaveState.saved, double progress = 1}) {
+DownloadTaskSnapshot _task(
+  String filename, {
+  DownloadSource source = _work,
+  DownloadStatus status = DownloadStatus.downloaded,
+  SaveState saveState = SaveState.saved,
+  double progress = 1,
+}) {
   final created = DateTime(2026, 10, 5, 12, 0, _clock++);
   return DownloadTaskSnapshot(
     id: filename,
     origin: ContentFile(Uri.parse('https://example.com/$filename')),
-    source: _work,
+    source: source,
     title: filename,
     filename: filename,
     status: status,
@@ -65,21 +71,21 @@ class _SlowFailingManager implements DownloadManager {
 
 void main() {
   group('activity', () {
-    test('no record hides the entry', () {
+    test('no record has nothing to list and no count', () {
       final activity = downloadActivityOf(const []);
-      expect(activity.visible, isFalse);
+      expect(activity.items, isEmpty);
       expect(activity.badge, 0);
     });
 
-    test('finished history alone keeps the entry, without a count', () {
+    test('finished history alone is listed, without a count', () {
       final activity = downloadActivityOf([_task('a.png')]);
-      expect(activity.visible, isTrue);
+      expect(activity.items, hasLength(1));
       expect(activity.badge, 0);
       expect(activity.progress, isNull);
     });
 
-    test('a creator being collected shows the entry before any file', () {
-      expect(downloadActivityOf(const [], collecting: [(source: _creator, posts: 3)]).visible, isTrue);
+    test('a creator being collected is listed before any file', () {
+      expect(downloadActivityOf(const [], collecting: [(source: _creator, posts: 3, startedAt: DateTime(2026, 10, 5))]).items, hasLength(1));
     });
 
     test('the count is what is still going, with the overall progress', () {
@@ -169,22 +175,22 @@ void main() {
       expect(shell(tester).destinations.map((destination) => destination.label), isNot(contains(t.navigation.downloads)));
     });
 
-    testWidgets('the floating placement builds nothing when idle, the button with activity or a flight', (tester) async {
-      late Widget idle, flying, sidebar;
+    testWidgets('the bottom-bar layout builds no entry over the page; the sidebar has the button', (tester) async {
+      late Widget floating, sidebar;
       await tester.pumpWidget(
         Builder(
           builder: (context) {
-            idle = appDownloadTaskEntry(DownloadActivity.empty, revealed: false).builder(context, FrostShellTaskEntryPlacement.floating);
-            flying = appDownloadTaskEntry(DownloadActivity.empty, revealed: true).builder(context, FrostShellTaskEntryPlacement.floating);
-            sidebar = appDownloadTaskEntry(DownloadActivity.empty, revealed: false).builder(context, FrostShellTaskEntryPlacement.sidebar);
+            floating = appDownloadTaskEntry(sidebar: false).builder(context, FrostShellTaskEntryPlacement.floating);
+            sidebar = appDownloadTaskEntry(sidebar: true).builder(context, FrostShellTaskEntryPlacement.sidebar);
             return const SizedBox.shrink();
           },
         ),
       );
-      expect(idle, isNot(isA<DownloadEntryButton>()));
-      expect(flying, isA<DownloadEntryButton>());
+      expect(floating, isNot(isA<DownloadEntryButton>()));
       expect(sidebar, isA<DownloadEntryButton>());
-      expect(appDownloadTaskEntry(DownloadActivity.empty, revealed: false).visible, isTrue);
+      expect(appDownloadTaskEntry(sidebar: false).visible, isFalse);
+      expect(appDownloadTaskEntry(sidebar: true).visible, isTrue);
+      expect(appDownloadTaskEntry(sidebar: true, hidden: true).visible, isFalse);
     });
 
     testWidgets('the entry carries the count', (tester) async {
@@ -224,7 +230,7 @@ void main() {
       await tester.tap(find.byType(FrostShellTaskButton));
       await tester.pumpAndSettle();
       expect(find.byType(DownloadEntryPanel), findsOneWidget);
-      expect(find.text('Total 1 · Active 1 · Saved 0').hitTestable(), findsOneWidget);
+      expect(find.text('Files 1 · Active 1 · Saved 0').hitTestable(), findsOneWidget);
       expect(find.text('50%').hitTestable(), findsOneWidget);
       await tester.tap(find.text('Summer sketches'));
       await tester.pumpAndSettle();
@@ -274,10 +280,47 @@ void main() {
       expect(find.text('Work 0').hitTestable(), findsOneWidget, reason: 'the oldest of twelve is reachable');
     });
 
+    testWidgets('the panel lists items in the downloads page order and counts every state of file', (tester) async {
+      DownloadTaskSnapshot of(int work, String name, DownloadStatus status, {SaveState saveState = SaveState.none, double progress = 0}) => _task(
+        name,
+        source: ArtworkSource(illustId: work, title: 'Work $work'),
+        status: status,
+        saveState: saveState,
+        progress: progress,
+      );
+      await mount(tester, [
+        of(1, 'done.png', DownloadStatus.downloaded, saveState: SaveState.saved, progress: 1),
+        of(2, 'queued.png', DownloadStatus.queued),
+        of(3, 'paused.png', DownloadStatus.paused, progress: .3),
+        of(4, 'running.png', DownloadStatus.running, progress: .5),
+        of(5, 'cancelled.png', DownloadStatus.cancelled),
+        of(6, 'failed.png', DownloadStatus.failed),
+        // A work still downloading one file after another failed.
+        of(7, 'mixed-ok.png', DownloadStatus.running, progress: .2),
+        of(7, 'mixed-bad.png', DownloadStatus.failed),
+      ]);
+      await tester.tap(find.byType(FrostShellTaskButton));
+      await tester.pumpAndSettle();
+      final labels = t.settings.downloads;
+      expect(
+        find.text('${labels.files} 8 · ${labels.active} 4 · ${labels.saved} 1').hitTestable(),
+        findsOneWidget,
+        reason: 'paused files are active, as their items are',
+      );
+      expect(find.text(' · ${labels.failed} 2').hitTestable(), findsOneWidget);
+      expect(find.text(' · ${labels.cancelled} 1').hitTestable(), findsOneWidget);
+      final titles = tester
+          .widgetList<FrostTaskRow>(find.descendant(of: find.byType(DownloadEntryPanel), matching: find.byType(FrostTaskRow)))
+          .map((row) => row.title);
+      expect(titles.take(3), ['Work 6', 'Work 5', 'Work 7'], reason: 'failed and cancelled first, then what is running, as on the downloads page');
+      final mixed = tester.widget<FrostTaskRow>(find.widgetWithText(FrostTaskRow, 'Work 7'));
+      expect(mixed.detail, contains(labels.filesFailed(count: 1)), reason: 'a failure shows while the rest goes on');
+      expect(mixed.actions.map((action) => action.label), [t.common.retry], reason: 'and it can be retried');
+    });
+
     for (final (name, size, textScale) in [
       ('the sidebar\'s anchored panel', const Size(1147, 717), 1.0),
-      ('the bottom bar\'s floating panel', const Size(390, 844), 1.0),
-      ('the bottom sheet at large text', const Size(390, 844), 2.5),
+      ('the sidebar\'s anchored panel at large text', const Size(1147, 717), 2.0),
     ]) {
       testWidgets('$name closes before a row or See all opens the downloads page', (tester) async {
         await mount(

@@ -2,7 +2,8 @@
   "downloadEntry": {
     "retryFailed": "重试失败",
     "clearCompleted": "清除已完成",
-    "viewAll": "查看全部"
+    "viewAll": "查看全部",
+    "viewDownloads": "查看下载"
   },
   "novelText": {
     "loadFailed": "正文加载失败"
@@ -302,7 +303,6 @@
       "openTasksSubtitle": "查看进度、失败项和已保存文件",
       "noTasks": "暂无下载任务",
       "noTasksMessage": "下载的图片会显示在这里。",
-      "total": "总数",
       "active": "进行中",
       "saved": "已保存",
       "failed": "失败",
@@ -331,6 +331,7 @@
       "badgeActive": "进行中的下载：$count",
       "filesProgress": "$done / $total 个文件",
       "filesFailed": "$count 个失败",
+      "files": "文件",
       "collectingPosts": "正在收集文章 · 已读取 $count 篇",
       "moreItems": "还有 $count 项",
       "showAll": "显示全部 $count 个",
@@ -1041,8 +1042,8 @@
   },
   "downloadsPage": {
     "all": "全部",
-    "inProgress": "进行中",
-    "nothingInProgress": "没有进行中的下载",
+    "unfinished": "未完成",
+    "nothingUnfinished": "没有未完成的下载",
     "nothingDone": "还没有下载过",
     "failedGroup": "$count 项失败"
   },
