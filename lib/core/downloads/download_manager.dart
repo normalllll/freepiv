@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:freepiv/core/downloads/default_download_manager.dart';
 import 'package:freepiv/core/downloads/download_manager_configuration.dart';
 import 'package:freepiv/core/downloads/download_manager_contract.dart';
@@ -16,7 +17,12 @@ void useDownloadSessionHeaders(DownloadSessionHeaders headers) {
   _sessionHeaders = headers;
 }
 
+/// Answers in place of the app's manager while set, for tests.
+@visibleForTesting
+DownloadManager? downloadManagerOverride;
+
 DownloadManager get downloadManager {
+  if (downloadManagerOverride case final manager?) return manager;
   return _downloadManager ??= DefaultDownloadManager(
     configuration: DownloadManagerConfiguration(
       maxConcurrentDownloads: () => AppSettings.maxConcurrentDownloads,

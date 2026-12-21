@@ -75,7 +75,11 @@ ImageProvider pixivImageProviderFor(
 }
 
 /// The encoded file of a loaded image asked for with `keepBytes`.
-Uint8List? pixivImageBytes(ImageProvider image) => image is CachedMediaImage ? image.keptBytes : null;
+Uint8List? pixivImageBytes(ImageProvider image) => pixivImageBytesOverride?.call(image) ?? (image is CachedMediaImage ? image.keptBytes : null);
+
+/// Gives the kept file of images [pixivImageOverride] supplies, for tests.
+@visibleForTesting
+Uint8List? Function(ImageProvider image)? pixivImageBytesOverride;
 
 /// A Pixiv image in a Frost media frame: Frost's placeholder while it loads
 /// and fades it in; a failed image offers a retry in its place. Works without

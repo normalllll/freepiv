@@ -115,20 +115,27 @@ class _OriginalImageViewerPageState extends State<OriginalImageViewerPage> {
     return KeyEventResult.handled;
   }
 
+  /// Saves the page shown when asked: its bytes, address, preview, place and
+  /// what it is part of are taken together before the folder or permission
+  /// check, so turning the page, closing the viewer or the viewer showing
+  /// other pages meanwhile saves what was asked for.
   Future<void> _download(Rect? origin) async {
+    final source = widget.args.source;
+    final page = _all[_index];
     final bytes = _loaded[_index];
     if (bytes == null || _busy) return;
     setState(() => _busy = true);
     try {
       await downloadManager.ensureReadyForDownloads();
-      final page = _all[_index];
-      DownloadFlight.launch(
-        origin: origin,
-        artwork: AppPixivImage(url: page.previewUrl, headers: page.headers, accountKey: page.accountKey),
-      );
+      if (mounted) {
+        DownloadFlight.launch(
+          origin: origin,
+          artwork: AppPixivImage(url: page.previewUrl, headers: page.headers, accountKey: page.accountKey),
+        );
+      }
       final file = await downloadManager.saveBytes(
         origin: page.downloadOrigin,
-        source: widget.args.source,
+        source: source,
         bytes: bytes,
         sourceUrl: Uri.parse(page.url),
         thumbnailUrl: page.previewUrl,
