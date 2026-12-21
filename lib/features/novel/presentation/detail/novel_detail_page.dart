@@ -304,7 +304,6 @@ class _DetailHead extends StatelessWidget {
                   children: [
                     NovelCover(novel: novel, webview: webview, width: _leftColumn),
                     controls,
-                    ?facts,
                   ],
                 ),
               ),
@@ -314,6 +313,9 @@ class _DetailHead extends StatelessWidget {
                   spacing: FrostGap.section,
                   children: [
                     NovelTitleBlock(key: titleKey, novel: novel, webview: webview, titleRole: FrostTextRole.title1),
+                    // The facts read beside the cover, where their lines have
+                    // room, and the two columns end about together.
+                    ?facts,
                     ?about,
                     ?series,
                     ?images,

@@ -512,16 +512,19 @@ void main() {
     expect(atOnce(), isFalse, reason: 'the page lets go of the preview when it closes');
   });
 
-  for (final size in [desktopSize, phoneSize]) {
-    testWidgets('loading related works shows as many columns as the loaded grid, at its edges (${size.width.toInt()} wide)', (tester) async {
+  // At 1295 the rail beside the picture is its narrowest, and larger text
+  // widens the squares: the rail still shows two columns.
+  for (final (size, textScale) in [(desktopSize, 1.0), (const Size(1295, 900), 1.25), (phoneSize, 1.0)]) {
+    testWidgets('loading related works shows as many columns as the loaded grid, at its edges (${size.width.toInt()} wide, text ×$textScale)', (tester) async {
       final gate = Completer<IllustPageResult>();
       await _mount(
         tester,
         illust: _work(),
         size: size,
+        textScale: textScale,
         overrides: {illustRelatedWorksProvider: illustRelatedWorksProvider.overrideWith2((_) => _GatedRelated(gate))},
       );
-      final scroller = _scroller(size == desktopSize ? 'illust-info' : 'illust-narrow');
+      final scroller = _scroller(size == phoneSize ? 'illust-narrow' : 'illust-info');
       await tester.scrollUntilVisible(find.byType(IllustRelatedPreview), 300, scrollable: scroller);
       await settlePilot(tester, frames: 3);
       Set<double> columns() => {
@@ -547,6 +550,17 @@ void main() {
       }
     });
   }
+
+  test("a work's type reads in each language, and a type the app does not know stays as Pixiv names it", () async {
+    for (final locale in AppLocale.values) {
+      final t = await locale.build();
+      expect(illustKindLabel(t, 'illust'), t.illust.metadata.kinds.illust);
+      expect(illustKindLabel(t, 'manga'), t.illust.metadata.kinds.manga);
+      expect(illustKindLabel(t, 'ugoira'), t.illust.metadata.kinds.ugoira);
+      expect(t.illust.metadata.kinds.ugoira, isNot('ugoira'));
+      expect(illustKindLabel(t, 'novelish'), 'novelish');
+    }
+  });
 
   test('the detail strings exist in all four languages', () {
     expectLocalesComplete(['illustDetail', 'illust', 'artworkCard', 'follow']);

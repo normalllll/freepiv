@@ -1787,6 +1787,7 @@ class Translations$illust$metadata$zh_Hant_TW extends Translations$illust$metada
 
 	// Translations
 	@override String get type => '類型';
+	@override late final Translations$illust$metadata$kinds$zh_Hant_TW kinds = Translations$illust$metadata$kinds$zh_Hant_TW.internal(_root);
 	@override String get created => '建立時間';
 }
 
@@ -2010,6 +2011,18 @@ class Translations$illustDetail$ugoira$zh_Hant_TW extends Translations$illustDet
 	@override String get preparing => '正在準備播放';
 	@override String get composing => '正在合成 GIF';
 	@override String get saving => '正在儲存 GIF';
+}
+
+// Path: illust.metadata.kinds
+class Translations$illust$metadata$kinds$zh_Hant_TW extends Translations$illust$metadata$kinds$en_US {
+	Translations$illust$metadata$kinds$zh_Hant_TW.internal(TranslationsZhHantTw root) : this._root = root, super.internal(root);
+
+	final TranslationsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get illust => '插畫';
+	@override String get manga => '漫畫';
+	@override String get ugoira => '動圖';
 }
 
 /// The flat map containing all translations for locale <zh-Hant-TW>.
@@ -2597,6 +2610,9 @@ extension on TranslationsZhHantTw {
 			'illust.section.commentsWithCount' => ({required Object count}) => '留言（${count}）',
 			'illust.section.relatedWorks' => '相似作品',
 			'illust.metadata.type' => '類型',
+			'illust.metadata.kinds.illust' => '插畫',
+			'illust.metadata.kinds.manga' => '漫畫',
+			'illust.metadata.kinds.ugoira' => '動圖',
 			'illust.metadata.created' => '建立時間',
 			'illust.badge.aiArtwork' => 'AI 作品',
 			'illust.badge.original' => '原創',

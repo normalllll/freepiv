@@ -696,6 +696,11 @@
     },
     "metadata": {
       "type": "类型",
+      "kinds": {
+        "illust": "插画",
+        "manga": "漫画",
+        "ugoira": "动图"
+      },
       "created": "创建时间"
     },
     "badge": {

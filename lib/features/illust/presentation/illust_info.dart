@@ -286,7 +286,7 @@ class _IllustAboutState extends State<IllustAbout> {
           child: FrostKeyValueList(
             entries: [
               FrostKeyValue.copyable(label: t.common.id, value: '${illust.id}'),
-              FrostKeyValue(label: t.illust.metadata.type, value: illust.kind),
+              FrostKeyValue(label: t.illust.metadata.type, value: illustKindLabel(t, illust.kind)),
               FrostKeyValue(label: t.illust.stats.size, value: '${illust.width} × ${illust.height}'),
               FrostKeyValue(label: t.illust.metadata.created, value: formatPixivDate(illust.createDate)),
             ],
@@ -382,6 +382,15 @@ class IllustAuthorWorks extends ConsumerWidget {
   }
 }
 
+/// [kind] as Pixiv names a work's type, in the reader's language; a type
+/// the app does not know stays as Pixiv names it.
+String illustKindLabel(Translations t, String kind) => switch (kind) {
+  'illust' => t.illust.metadata.kinds.illust,
+  'manga' => t.illust.metadata.kinds.manga,
+  'ugoira' => t.illust.metadata.kinds.ugoira,
+  _ => kind,
+};
+
 /// Eight related works and the way to all of them.
 class IllustRelatedPreview extends ConsumerStatefulWidget {
   const IllustRelatedPreview({required this.illust, super.key});
@@ -392,6 +401,9 @@ class IllustRelatedPreview extends ConsumerStatefulWidget {
 
   /// Equal squares, so the block's height is known before the works load.
   static const tileMinWidth = 140.0;
+
+  /// A narrow rail still shows two columns while each square keeps this.
+  static const narrowTileMinWidth = 112.0;
 
   @override
   ConsumerState<IllustRelatedPreview> createState() => _IllustRelatedPreviewState();
@@ -539,7 +551,13 @@ class _RelatedTiles extends StatelessWidget {
     final minimum = IllustRelatedPreview.tileMinWidth * math.max(1.0, MediaQuery.textScalerOf(context).scale(14) / 14);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = math.max(1, ((constraints.maxWidth + gap) / (minimum + gap)).floor());
+        // A narrow rail keeps two columns while the squares stay usable,
+        // rather than one column of large squares.
+        final scale = minimum / IllustRelatedPreview.tileMinWidth;
+        final columns = math.max(
+          (constraints.maxWidth - gap) / 2 >= IllustRelatedPreview.narrowTileMinWidth * scale ? 2 : 1,
+          ((constraints.maxWidth + gap) / (minimum + gap)).floor(),
+        );
         final rows = <Widget>[];
         for (var start = 0; start < children.length; start += columns) {
           rows.add(

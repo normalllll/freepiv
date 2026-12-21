@@ -1787,6 +1787,7 @@ class _Translations$illust$metadata$ja_JP extends Translations$illust$metadata$e
 
 	// Translations
 	@override String get type => '種類';
+	@override late final _Translations$illust$metadata$kinds$ja_JP kinds = _Translations$illust$metadata$kinds$ja_JP._(_root);
 	@override String get created => '作成日時';
 }
 
@@ -2010,6 +2011,18 @@ class _Translations$illustDetail$ugoira$ja_JP extends Translations$illustDetail$
 	@override String get preparing => '再生を準備中';
 	@override String get composing => 'GIF を作成中';
 	@override String get saving => 'GIF を保存中';
+}
+
+// Path: illust.metadata.kinds
+class _Translations$illust$metadata$kinds$ja_JP extends Translations$illust$metadata$kinds$en_US {
+	_Translations$illust$metadata$kinds$ja_JP._(TranslationsJaJp root) : this._root = root, super.internal(root);
+
+	final TranslationsJaJp _root; // ignore: unused_field
+
+	// Translations
+	@override String get illust => 'イラスト';
+	@override String get manga => 'マンガ';
+	@override String get ugoira => 'うごイラ';
 }
 
 /// The flat map containing all translations for locale <ja-JP>.
@@ -2597,6 +2610,9 @@ extension on TranslationsJaJp {
 			'illust.section.commentsWithCount' => ({required Object count}) => 'コメント（${count}）',
 			'illust.section.relatedWorks' => '関連作品',
 			'illust.metadata.type' => '種類',
+			'illust.metadata.kinds.illust' => 'イラスト',
+			'illust.metadata.kinds.manga' => 'マンガ',
+			'illust.metadata.kinds.ugoira' => 'うごイラ',
 			'illust.metadata.created' => '作成日時',
 			'illust.badge.aiArtwork' => 'AI 作品',
 			'illust.badge.original' => 'オリジナル',

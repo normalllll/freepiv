@@ -696,6 +696,11 @@
     },
     "metadata": {
       "type": "種類",
+      "kinds": {
+        "illust": "イラスト",
+        "manga": "マンガ",
+        "ugoira": "うごイラ"
+      },
       "created": "作成日時"
     },
     "badge": {

@@ -29,6 +29,8 @@ class NovelReadButton extends StatelessWidget {
           label: progress == null ? t.novel.detail.startReading : t.novel.detail.continueReading(percent: progress.percent),
           icon: PivIcons.newspaper,
           onPressed: onPressed,
+          // As wide as the progress bar under it.
+          fillsWidth: true,
         ),
         if (progress != null) FrostProgressBar(value: progress.fraction, semanticLabel: t.novel.reader.readingProgress),
       ],

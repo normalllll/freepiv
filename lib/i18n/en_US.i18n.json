@@ -696,6 +696,11 @@
     },
     "metadata": {
       "type": "Type",
+      "kinds": {
+        "illust": "Illustration",
+        "manga": "Manga",
+        "ugoira": "Animation"
+      },
       "created": "Created"
     },
     "badge": {

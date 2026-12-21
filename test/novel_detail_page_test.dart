@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:freepiv/core/history/history_models.dart';
 import 'package:freepiv/core/history/history_repository.dart';
@@ -559,7 +560,7 @@ void main() {
     expect(bar.value, closeTo(0.38, 0.001));
   });
 
-  testWidgets('wide: the cover, read button and facts form a column beside the title, caption and illustrations', (tester) async {
+  testWidgets('wide: the cover and read button form a column beside the title, facts, caption and illustrations', (tester) async {
     await _mount(
       tester,
       novel: _novel,
@@ -574,10 +575,37 @@ void main() {
     expect(title.dx, greaterThan(cover.dx + 300), reason: 'the title is in the right column');
     expect(tester.getTopLeft(find.byType(NovelReadButton)).dx, cover.dx);
     expect(tester.getTopLeft(find.byType(NovelSecondaryActions)).dx, cover.dx);
-    expect(tester.getTopLeft(find.byType(FrostKeyValueList)).dx, cover.dx);
-    expect(tester.getTopLeft(find.byType(FrostKeyValueList)).dy, greaterThan(tester.getBottomLeft(find.byType(NovelReadButton)).dy));
+    expect(tester.getTopLeft(find.byType(FrostKeyValueList)).dx, title.dx, reason: 'the facts are in the right column');
+    expect(tester.getTopLeft(find.byType(FrostKeyValueList)).dy, greaterThan(tester.getBottomLeft(_titleText('A novel')).dy));
     expect(tester.getTopLeft(find.byType(NovelIllustrations)).dx, title.dx, reason: 'the strip is in the right column');
     expect(find.byType(NovelBottomActionBar), findsNothing);
+    expectNoLayoutErrors(tester);
+  });
+
+  testWidgets('at 1147 wide the read button is as wide as its progress bar, and the length reads on one line beside the cover', (tester) async {
+    await _mount(
+      tester,
+      novel: _novel,
+      size: const Size(1147, 717),
+      seedHistory: (history) =>
+          history.saveReadingProgress('1000', _novel.id, ReadingProgress(offset: 3800, totalLength: 10000, updatedAt: DateTime.utc(2026, 11, 1))),
+    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await settlePilot(tester);
+    final button = tester.getRect(find.descendant(of: find.byType(NovelReadButton), matching: find.byType(FrostButton)));
+    final bar = tester.getRect(find.byType(FrostProgressBar));
+    expect(button.left, bar.left);
+    expect(button.width, bar.width);
+    final cover = tester.getRect(find.byType(NovelCover));
+    final facts = tester.getRect(find.byType(FrostKeyValueList));
+    expect(facts.left, greaterThan(cover.right), reason: 'the facts sit beside the cover, with room for their lines');
+    for (final paragraph in tester.renderObjectList<RenderParagraph>(find.descendant(of: find.byType(FrostKeyValueList), matching: find.byType(RichText)))) {
+      expect(
+        paragraph.size.height,
+        closeTo(paragraph.getMaxIntrinsicHeight(double.infinity), 0.5),
+        reason: 'each fact on one line: ${paragraph.text.toPlainText()}',
+      );
+    }
     expectNoLayoutErrors(tester);
   });
 
@@ -1062,7 +1090,9 @@ void main() {
         // A phone has the controls in its bottom bar.
         final controls = width < 600 ? null : rect(tester, NovelReadButton);
         if (width >= 960) {
-          expect(about.top - title.bottom, FrostGap.section, reason: 'two columns: the caption under the title');
+          final facts = rect(tester, FrostKeyValueList);
+          expect(facts.top - title.bottom, FrostGap.section, reason: 'two columns: the facts under the title');
+          expect(about.top - facts.bottom, FrostGap.section, reason: 'and the caption under them');
         } else {
           final head = [cover, title, ?controls].reduce((a, b) => a.expandToInclude(b));
           expect(about.top - head.bottom, FrostGap.section, reason: 'one column: the caption under the head');

@@ -1789,6 +1789,7 @@ class Translations$illust$metadata$en_US {
 
 	// Translations
 	String get type => 'Type';
+	late final Translations$illust$metadata$kinds$en_US kinds = Translations$illust$metadata$kinds$en_US.internal(_root);
 	String get created => 'Created';
 }
 
@@ -2012,6 +2013,18 @@ class Translations$illustDetail$ugoira$en_US {
 	String get preparing => 'Preparing playback';
 	String get composing => 'Composing the GIF';
 	String get saving => 'Saving the GIF';
+}
+
+// Path: illust.metadata.kinds
+class Translations$illust$metadata$kinds$en_US {
+	Translations$illust$metadata$kinds$en_US.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get illust => 'Illustration';
+	String get manga => 'Manga';
+	String get ugoira => 'Animation';
 }
 
 /// The flat map containing all translations for locale <en-US>.
@@ -2599,6 +2612,9 @@ extension on Translations {
 			'illust.section.commentsWithCount' => ({required Object count}) => 'Comments (${count})',
 			'illust.section.relatedWorks' => 'Related works',
 			'illust.metadata.type' => 'Type',
+			'illust.metadata.kinds.illust' => 'Illustration',
+			'illust.metadata.kinds.manga' => 'Manga',
+			'illust.metadata.kinds.ugoira' => 'Animation',
 			'illust.metadata.created' => 'Created',
 			'illust.badge.aiArtwork' => 'AI Artwork',
 			'illust.badge.original' => 'Original',
