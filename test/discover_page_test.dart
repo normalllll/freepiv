@@ -35,7 +35,11 @@ void main() {
 
   testWidgets('a trending tag is added to the search as a finished word', (tester) async {
     await mountPilotPage(tester, const DiscoverPage());
-    await tester.tap(find.text('#猫'));
+    // The card takes the tap; its caption lies under the card's own surface.
+    final card = find.byWidgetPredicate((widget) => widget is DiscoverTagCard && widget.tag.tag == '猫');
+    await tester.ensureVisible(card);
+    await settlePilot(tester);
+    await tester.tap(card);
     await settlePilot(tester, frames: 3);
     final container = ProviderScope.containerOf(tester.element(find.byType(DiscoverPage)));
     expect(container.read(appSearchSessionProvider).rawText, contains('猫'));

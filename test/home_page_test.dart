@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:freepiv/core/block/block_list.dart';
 import 'package:freepiv/core/services/app_settings.dart';
@@ -87,8 +88,14 @@ Future<void> _mountNovels(WidgetTester tester, List<Novel> ranking, {Size size =
     textScale: textScale,
     overrides: {homeNovelSourceProvider: homeNovelSourceProvider.overrideWith((ref) => _RankedNovels(ranking))},
   );
-  await tester.tap(find.text(t.home.novels).first);
+  // A narrow window at large text scrolls the tabs: bring Novels into view
+  // first, so the tap lands on the tab and not on what lies under it.
+  final tab = find.text(t.home.novels).first;
+  await tester.ensureVisible(tab);
   await settlePilot(tester);
+  await tester.tap(tab);
+  await settlePilot(tester);
+  expect(ProviderScope.containerOf(tester.element(find.byType(HomePage))).read(homeProvider), HomeType.novels, reason: 'the novels are shown');
 }
 
 Finder get _shelfCovers => find.descendant(of: find.byType(FrostShelf), matching: find.byType(FrostMediaCard));

@@ -468,9 +468,14 @@ void main() {
     await _showBars(tester);
     await tester.tap(find.bySemanticsLabel(t.novel.reader.nextChapter));
     await settlePilot(tester);
+    // The shown bars lay a surface over the text; the drag is on the text.
+    _reader(tester).chrome.hide();
+    await settlePilot(tester);
+    final chapterStart = _controller(tester).offset;
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
     await settlePilot(tester);
     final before = _controller(tester).offset;
+    expect(before, greaterThan(chapterStart), reason: 'the drag scrolled into the chapter');
     expect(_readingLine(tester), before);
     final container = ProviderScope.containerOf(tester.element(find.byType(NovelReaderContent)));
     container.read(readerSettingsProvider.notifier).setTextSize(26);
