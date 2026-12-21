@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:freepiv/core/downloads/download_manager.dart';
 import 'package:freepiv/core/downloads/download_models.dart';
 import 'package:freepiv/dev/sample_images.dart';
+import 'package:freepiv/i18n/strings.g.dart';
 import 'package:freepiv/shared/widgets/original_image_viewer_page.dart';
 import 'package:freepiv/ui/compositions/pixiv_image.dart';
 import 'package:frost_ui/frost_ui.dart';
@@ -78,13 +80,14 @@ void main() {
 
   testWidgets('the top row names the work and the page; the arrow keys turn pages', (tester) async {
     await mountPilotPage(tester, OriginalImageViewerPage(args: _args()));
-    expect(find.text('Sample work · 1 / 3'), findsOneWidget);
+    expect(find.text('Sample work'), findsOneWidget);
+    expect(find.text('1 / 3'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await settlePilot(tester);
-    expect(find.text('Sample work · 2 / 3'), findsOneWidget);
+    expect(find.text('2 / 3'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await settlePilot(tester);
-    expect(find.text('Sample work · 1 / 3'), findsOneWidget);
+    expect(find.text('1 / 3'), findsOneWidget);
   });
 
   testWidgets('copy and download wait for the original file, which sample pictures never give', (tester) async {
@@ -111,7 +114,7 @@ void main() {
       await _tapDownload(tester);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await settlePilot(tester);
-      expect(find.text('Sample work · 2 / 3'), findsOneWidget);
+      expect(find.text('2 / 3'), findsOneWidget);
       manager.ready.complete();
       await settlePilot(tester);
       expect(manager.saved, hasLength(1));
@@ -166,6 +169,46 @@ void main() {
       final download = tester.widgetList<FrostButton>(find.byType(FrostButton)).firstWhere((button) => button.label == 'Download');
       expect(download.onPressed, isNotNull);
     });
+  });
+
+  group('the page counter', () {
+    /// Whether the counter shows the whole of [text].
+    bool whole(WidgetTester tester, String text) {
+      final paragraph = tester.renderObject<RenderParagraph>(find.descendant(of: find.text(text), matching: find.byType(RichText), matchRoot: true).first);
+      return paragraph.getMaxIntrinsicWidth(double.infinity) <= paragraph.size.width + 0.5 && !paragraph.didExceedMaxLines;
+    }
+
+    testWidgets('reads as a page of a total on the first and the last page', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await mountPilotPage(tester, OriginalImageViewerPage(args: _args()));
+      expect(find.bySemanticsLabel(RegExp('Page 1 of 3')), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await settlePilot(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await settlePilot(tester);
+      expect(find.text('3 / 3'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Page 3 of 3')), findsOneWidget);
+      semantics.dispose();
+    });
+
+    for (final locale in AppLocale.values) {
+      for (final (size, textScale) in [(phoneSize, 2.0), (desktopSize, 1.0)]) {
+        testWidgets('stays whole beside a long title in ${locale.languageCode}-${locale.countryCode} at $size', (tester) async {
+          await mountPilotPage(
+            tester,
+            OriginalImageViewerPage(args: _args(title: longText)),
+            size: size,
+            textScale: textScale,
+            locale: locale,
+          );
+          final counter = t.viewer.counter(page: 1, total: 3);
+          expect(whole(tester, counter), isTrue);
+          expect(tester.getRect(find.text(counter)).right, lessThanOrEqualTo(size.width));
+          expect(tester.getRect(find.text(longText)).right, lessThanOrEqualTo(tester.getRect(find.text(counter)).left), reason: 'the title gives way');
+          expectNoLayoutErrors(tester);
+        });
+      }
+    }
   });
 
   testWidgets('a long title fits a phone at double text size', (tester) async {

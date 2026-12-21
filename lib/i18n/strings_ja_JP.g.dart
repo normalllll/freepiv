@@ -809,7 +809,8 @@ class _Translations$viewer$ja_JP extends Translations$viewer$en_US {
 	final TranslationsJaJp _root; // ignore: unused_field
 
 	// Translations
-	@override String position({required Object title, required Object page, required Object total}) => '${title} · ${page} / ${total}';
+	@override String counter({required Object page, required Object total}) => '${page} / ${total}';
+	@override String counterLabel({required Object total, required Object page}) => '${total} 枚中 ${page} 枚目';
 	@override String get loading => '元画像を読み込み中';
 }
 
@@ -2861,7 +2862,8 @@ extension on TranslationsJaJp {
 			'illustDetail.allComments' => ({required Object count}) => 'コメント ${count} 件をすべて見る',
 			'illustDetail.moreRelated' => 'もっと見る',
 			'illustDetail.missing' => '作品が存在しないか、閲覧できません',
-			'viewer.position' => ({required Object title, required Object page, required Object total}) => '${title} · ${page} / ${total}',
+			'viewer.counter' => ({required Object page, required Object total}) => '${page} / ${total}',
+			'viewer.counterLabel' => ({required Object total, required Object page}) => '${total} 枚中 ${page} 枚目',
 			'viewer.loading' => '元画像を読み込み中',
 			'userPage.copyLink' => 'プロフィールのリンクをコピー',
 			'userPage.linkCopied' => 'リンクをコピーしました',

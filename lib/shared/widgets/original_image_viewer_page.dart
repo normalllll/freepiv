@@ -173,13 +173,14 @@ class _OriginalImageViewerPageState extends State<OriginalImageViewerPage> {
         spacing: FrostGap.related,
         children: [
           FrostButton.iconOnMedia(icon: PivIcons.close, label: FrostScope.labelsOf(context).close, onPressed: _close),
-          Expanded(
-            child: FrostText(
-              t.viewer.position(title: widget.args.title, page: _index + 1, total: _all.length),
-              content: true,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+          // The title gives way; the page counter keeps its own room and is
+          // read as a page of a total.
+          Expanded(child: FrostText(widget.args.title, content: true, maxLines: 1, overflow: TextOverflow.ellipsis)),
+          FrostText(
+            t.viewer.counter(page: _index + 1, total: _all.length),
+            maxLines: 1,
+            tabular: true,
+            semanticsLabel: t.viewer.counterLabel(page: _index + 1, total: _all.length),
           ),
           if (open != null) FrostButton.iconOnMedia(icon: PivIcons.externalLink, label: open.label, onPressed: () => open.onOpen(_all[_index])),
         ],

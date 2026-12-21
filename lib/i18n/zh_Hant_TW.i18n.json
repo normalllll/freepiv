@@ -999,7 +999,8 @@
     "missing": "作品不存在或無權查看"
   },
   "viewer": {
-    "position": "$title · $page / $total",
+    "counter": "$page / $total",
+    "counterLabel": "第 $page 頁，共 $total 頁",
     "loading": "正在載入原圖"
   },
   "userPage": {

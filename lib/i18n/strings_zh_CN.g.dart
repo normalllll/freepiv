@@ -809,7 +809,8 @@ class Translations$viewer$zh_CN extends Translations$viewer$en_US {
 	final TranslationsZhCn _root; // ignore: unused_field
 
 	// Translations
-	@override String position({required Object title, required Object page, required Object total}) => '${title} · ${page} / ${total}';
+	@override String counter({required Object page, required Object total}) => '${page} / ${total}';
+	@override String counterLabel({required Object page, required Object total}) => '第 ${page} 页，共 ${total} 页';
 	@override String get loading => '正在加载原图';
 }
 
@@ -2861,7 +2862,8 @@ extension on TranslationsZhCn {
 			'illustDetail.allComments' => ({required Object count}) => '查看全部 ${count} 条评论',
 			'illustDetail.moreRelated' => '查看更多',
 			'illustDetail.missing' => '作品不存在或无权查看',
-			'viewer.position' => ({required Object title, required Object page, required Object total}) => '${title} · ${page} / ${total}',
+			'viewer.counter' => ({required Object page, required Object total}) => '${page} / ${total}',
+			'viewer.counterLabel' => ({required Object page, required Object total}) => '第 ${page} 页，共 ${total} 页',
 			'viewer.loading' => '正在加载原图',
 			'userPage.copyLink' => '复制主页链接',
 			'userPage.linkCopied' => '已复制链接',

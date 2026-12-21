@@ -811,7 +811,8 @@ class Translations$viewer$en_US {
 	final Translations _root; // ignore: unused_field
 
 	// Translations
-	String position({required Object title, required Object page, required Object total}) => '${title} · ${page} / ${total}';
+	String counter({required Object page, required Object total}) => '${page} / ${total}';
+	String counterLabel({required Object page, required Object total}) => 'Page ${page} of ${total}';
 	String get loading => 'Loading the original image';
 }
 
@@ -2863,7 +2864,8 @@ extension on Translations {
 			'illustDetail.allComments' => ({required Object count}) => 'View all ${count} comments',
 			'illustDetail.moreRelated' => 'View more',
 			'illustDetail.missing' => 'This work does not exist or is not visible to you',
-			'viewer.position' => ({required Object title, required Object page, required Object total}) => '${title} · ${page} / ${total}',
+			'viewer.counter' => ({required Object page, required Object total}) => '${page} / ${total}',
+			'viewer.counterLabel' => ({required Object page, required Object total}) => 'Page ${page} of ${total}',
 			'viewer.loading' => 'Loading the original image',
 			'userPage.copyLink' => 'Copy profile link',
 			'userPage.linkCopied' => 'Link copied',
