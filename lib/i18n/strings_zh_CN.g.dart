@@ -1395,6 +1395,8 @@ class Translations$search$filters$zh_CN extends Translations$search$filters$en_U
 	@override String get tool => '工具';
 	@override String get toolHint => '例如 Photoshop';
 	@override String get previewNote => '热门预览只显示一批最多 30 件收藏最多的作品，作品类型、构图、尺寸和工具筛选不生效。';
+	@override String suspended({required Object filters}) => '热门预览不使用，切换回来后恢复：${filters}';
+	@override String get listSeparator => '、';
 }
 
 // Path: search.type
@@ -1491,6 +1493,8 @@ class Translations$search$date$zh_CN extends Translations$search$date$en_US {
 	@override String get custom => '自定义';
 	@override String get limitHint => '一次搜索最多覆盖一年，更长的范围会被截为最后一年。';
 	@override String get pickerHelp => '选择日期范围（最多一年）';
+	@override String range({required Object start, required Object end}) => '${start} – ${end}';
+	@override String get rangeRequired => '请选择开始和结束日期';
 }
 
 // Path: search.bookmarks
@@ -2442,6 +2446,8 @@ extension on TranslationsZhCn {
 			'search.filters.tool' => '工具',
 			'search.filters.toolHint' => '例如 Photoshop',
 			'search.filters.previewNote' => '热门预览只显示一批最多 30 件收藏最多的作品，作品类型、构图、尺寸和工具筛选不生效。',
+			'search.filters.suspended' => ({required Object filters}) => '热门预览不使用，切换回来后恢复：${filters}',
+			'search.filters.listSeparator' => '、',
 			'search.type.illustManga' => '插画&漫画',
 			'search.type.novel' => '小说',
 			'search.type.user' => '用户',
@@ -2475,6 +2481,8 @@ extension on TranslationsZhCn {
 			'search.date.custom' => '自定义',
 			'search.date.limitHint' => '一次搜索最多覆盖一年，更长的范围会被截为最后一年。',
 			'search.date.pickerHelp' => '选择日期范围（最多一年）',
+			'search.date.range' => ({required Object start, required Object end}) => '${start} – ${end}',
+			'search.date.rangeRequired' => '请选择开始和结束日期',
 			'search.bookmarks.any' => '不限',
 			'search.bookmarks.tagged' => ({required Object count}) => '${count} 收藏标签',
 			'search.direct.illust' => ({required Object id}) => '打开插画 #${id}',
@@ -2520,12 +2528,12 @@ extension on TranslationsZhCn {
 			'user.profile.pawoo' => 'Pawoo',
 			'user.profile.openLink' => '打开链接',
 			'user.meta.novelChars' => ({required Object count}) => '${count} 字',
+			_ => null,
+		} ?? switch (path) {
 			'user.meta.novelPages' => ({required Object count}) => '${count} 页',
 			'user.error.missingUser' => '缺少用户 ID 或用户详情。',
 			'newest.audience.following' => '关注',
 			'newest.audience.mypixiv' => '好P友',
-			_ => null,
-		} ?? switch (path) {
 			'newest.audience.everyone' => '所有人',
 			'newest.workType.illustManga' => '插画&漫画',
 			'newest.workType.illust' => '插画',

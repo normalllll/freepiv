@@ -1397,6 +1397,8 @@ class Translations$search$filters$en_US {
 	String get tool => 'Tool';
 	String get toolHint => 'e.g. Photoshop';
 	String get previewNote => 'Popular preview shows one batch of up to 30 of the most bookmarked works. Type, shape, size and tool filters do not apply.';
+	String suspended({required Object filters}) => 'Not used in popular preview, kept for later: ${filters}';
+	String get listSeparator => ', ';
 }
 
 // Path: search.type
@@ -1493,6 +1495,8 @@ class Translations$search$date$en_US {
 	String get custom => 'Custom';
 	String get limitHint => 'A search covers at most one year; a longer range is cut to its last year.';
 	String get pickerHelp => 'Select a range (up to 1 year)';
+	String range({required Object start, required Object end}) => '${start} – ${end}';
+	String get rangeRequired => 'Choose the first and last day';
 }
 
 // Path: search.bookmarks
@@ -2444,6 +2448,8 @@ extension on Translations {
 			'search.filters.tool' => 'Tool',
 			'search.filters.toolHint' => 'e.g. Photoshop',
 			'search.filters.previewNote' => 'Popular preview shows one batch of up to 30 of the most bookmarked works. Type, shape, size and tool filters do not apply.',
+			'search.filters.suspended' => ({required Object filters}) => 'Not used in popular preview, kept for later: ${filters}',
+			'search.filters.listSeparator' => ', ',
 			'search.type.illustManga' => 'Illust & Manga',
 			'search.type.novel' => 'Novel',
 			'search.type.user' => 'User',
@@ -2477,6 +2483,8 @@ extension on Translations {
 			'search.date.custom' => 'Custom',
 			'search.date.limitHint' => 'A search covers at most one year; a longer range is cut to its last year.',
 			'search.date.pickerHelp' => 'Select a range (up to 1 year)',
+			'search.date.range' => ({required Object start, required Object end}) => '${start} – ${end}',
+			'search.date.rangeRequired' => 'Choose the first and last day',
 			'search.bookmarks.any' => 'Any',
 			'search.bookmarks.tagged' => ({required Object count}) => '${count} users tag',
 			'search.direct.illust' => ({required Object id}) => 'Open illustration #${id}',
@@ -2522,12 +2530,12 @@ extension on Translations {
 			'user.profile.pawoo' => 'Pawoo',
 			'user.profile.openLink' => 'Open link',
 			'user.meta.novelChars' => ({required Object count}) => '${count} chars',
+			_ => null,
+		} ?? switch (path) {
 			'user.meta.novelPages' => ({required Object count}) => '${count} pages',
 			'user.error.missingUser' => 'User id or user detail is missing.',
 			'newest.audience.following' => 'Following',
 			'newest.audience.mypixiv' => 'MyPixiv',
-			_ => null,
-		} ?? switch (path) {
 			'newest.audience.everyone' => 'Everyone',
 			'newest.workType.illustManga' => 'Illust & Manga',
 			'newest.workType.illust' => 'Illust',

@@ -488,7 +488,9 @@
       "size": "Minimum size",
       "tool": "Tool",
       "toolHint": "e.g. Photoshop",
-      "previewNote": "Popular preview shows one batch of up to 30 of the most bookmarked works. Type, shape, size and tool filters do not apply."
+      "previewNote": "Popular preview shows one batch of up to 30 of the most bookmarked works. Type, shape, size and tool filters do not apply.",
+      "suspended": "Not used in popular preview, kept for later: $filters",
+      "listSeparator": ", "
     },
     "type": {
       "illustManga": "Illust & Manga",
@@ -535,7 +537,9 @@
       "year1": "1 year",
       "custom": "Custom",
       "limitHint": "A search covers at most one year; a longer range is cut to its last year.",
-      "pickerHelp": "Select a range (up to 1 year)"
+      "pickerHelp": "Select a range (up to 1 year)",
+      "range": "$start – $end",
+      "rangeRequired": "Choose the first and last day"
     },
     "bookmarks": {
       "any": "Any",

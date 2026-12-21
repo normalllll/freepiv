@@ -1395,6 +1395,8 @@ class _Translations$search$filters$ja_JP extends Translations$search$filters$en_
 	@override String get tool => 'ツール';
 	@override String get toolHint => '例: Photoshop';
 	@override String get previewNote => '人気プレビューはブックマークの多い作品を最大 30 件まで一度だけ表示します。種類・構図・サイズ・ツールの絞り込みは使えません。';
+	@override String suspended({required Object filters}) => '人気プレビューでは使われず、戻すと再び有効になります：${filters}';
+	@override String get listSeparator => '、';
 }
 
 // Path: search.type
@@ -1491,6 +1493,8 @@ class _Translations$search$date$ja_JP extends Translations$search$date$en_US {
 	@override String get custom => 'カスタム';
 	@override String get limitHint => '一度の検索は最大 1 年分です。長い期間は直近 1 年に切り詰められます。';
 	@override String get pickerHelp => '期間を選択（最大 1 年）';
+	@override String range({required Object start, required Object end}) => '${start} – ${end}';
+	@override String get rangeRequired => '開始日と終了日を選んでください';
 }
 
 // Path: search.bookmarks
@@ -2442,6 +2446,8 @@ extension on TranslationsJaJp {
 			'search.filters.tool' => 'ツール',
 			'search.filters.toolHint' => '例: Photoshop',
 			'search.filters.previewNote' => '人気プレビューはブックマークの多い作品を最大 30 件まで一度だけ表示します。種類・構図・サイズ・ツールの絞り込みは使えません。',
+			'search.filters.suspended' => ({required Object filters}) => '人気プレビューでは使われず、戻すと再び有効になります：${filters}',
+			'search.filters.listSeparator' => '、',
 			'search.type.illustManga' => 'イラスト・マンガ',
 			'search.type.novel' => '小説',
 			'search.type.user' => 'ユーザー',
@@ -2475,6 +2481,8 @@ extension on TranslationsJaJp {
 			'search.date.custom' => 'カスタム',
 			'search.date.limitHint' => '一度の検索は最大 1 年分です。長い期間は直近 1 年に切り詰められます。',
 			'search.date.pickerHelp' => '期間を選択（最大 1 年）',
+			'search.date.range' => ({required Object start, required Object end}) => '${start} – ${end}',
+			'search.date.rangeRequired' => '開始日と終了日を選んでください',
 			'search.bookmarks.any' => '指定なし',
 			'search.bookmarks.tagged' => ({required Object count}) => '${count} users入り',
 			'search.direct.illust' => ({required Object id}) => 'イラスト #${id} を開く',
@@ -2520,12 +2528,12 @@ extension on TranslationsJaJp {
 			'user.profile.pawoo' => 'Pawoo',
 			'user.profile.openLink' => 'リンクを開く',
 			'user.meta.novelChars' => ({required Object count}) => '${count} 文字',
+			_ => null,
+		} ?? switch (path) {
 			'user.meta.novelPages' => ({required Object count}) => '${count} ページ',
 			'user.error.missingUser' => 'ユーザー ID またはユーザー詳細がありません。',
 			'newest.audience.following' => 'フォロー中',
 			'newest.audience.mypixiv' => 'マイピク',
-			_ => null,
-		} ?? switch (path) {
 			'newest.audience.everyone' => 'みんな',
 			'newest.workType.illustManga' => 'イラスト・マンガ',
 			'newest.workType.illust' => 'イラスト',

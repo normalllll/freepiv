@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freepiv/features/search/logic/search_logic.dart';
@@ -65,8 +67,30 @@ class _ScopedSearchResultPage extends ConsumerStatefulWidget {
 class _SearchResultPageState extends ConsumerState<_ScopedSearchResultPage> with SingleTickerProviderStateMixin {
   late String _keyword = widget.initialKeyword.trim();
   late final _tabs = FrostTabController(length: _types.length, initialIndex: _types.indexOf(widget.type), vsync: this)..addListener(_syncDraftType);
+  bool _shown = false;
 
   SearchType get _type => _types[_tabs.index];
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Each time the page comes to the top (opened, or returned to), the app's
+    // search shows what it shows.
+    final shown = ModalRoute.isCurrentOf(context) ?? true;
+    if (shown && !_shown) WidgetsBinding.instance.addPostFrameCallback((_) => _showInSearch());
+    _shown = shown;
+  }
+
+  /// The app's one search, in the title row or a header, shows this page's
+  /// words and type while the page is on top, so a search submitted from it
+  /// keeps the type shown and a header built later shows the same words. A
+  /// query being typed in it is left as it is.
+  void _showInSearch() {
+    if (!mounted || !(ModalRoute.isCurrentOf(context) ?? true)) return;
+    final session = ref.read(appSearchSessionProvider);
+    if (session.hasFocus || session.isComposing) return;
+    if (session.searchText != _keyword || session.type != _type) session.applyDraft(text: _keyword, type: _type);
+  }
 
   @override
   void dispose() {
@@ -80,6 +104,8 @@ class _SearchResultPageState extends ConsumerState<_ScopedSearchResultPage> with
     final draft = ref.read(searchDraftProvider);
     if (draft.type != _type) ref.read(searchDraftProvider.notifier).setDraft(draft.copyWith(type: _type));
     setState(() {});
+    // Only the type: words being typed in the search stay.
+    if (ModalRoute.isCurrentOf(context) ?? true) ref.read(appSearchSessionProvider).setType(_type);
   }
 
   void _show(SearchType type) {
@@ -91,7 +117,11 @@ class _SearchResultPageState extends ConsumerState<_ScopedSearchResultPage> with
     final query = submission.query.trim();
     if (query.isEmpty) return;
     if (query != _keyword) setState(() => _keyword = query);
+    // The page's draft holds what it shows, for a header search built later
+    // (a narrower window) to start from.
+    ref.read(searchDraftProvider.notifier).setDraft(SearchDraftState(text: query, type: submission.type));
     _show(submission.type);
+    _showInSearch();
   }
 
   SearchFilterState _filterOf(SearchType type) => switch (type) {
@@ -113,6 +143,7 @@ class _SearchResultPageState extends ConsumerState<_ScopedSearchResultPage> with
     final t = context.t;
     ref.listen(searchDraftProvider.select((draft) => draft.type), (_, type) => _show(type));
     final inCaption = FrostShell.titleContentInCaptionOf(context);
+    final compact = FrostSizeClass.of(context) == FrostSizeClass.compact;
     return AppSearchResultsScope(
       onSubmitted: (query, type) => _submit(SearchSubmission(type: type, query: query)),
       child: AppSectionedPage(
@@ -120,13 +151,16 @@ class _SearchResultPageState extends ConsumerState<_ScopedSearchResultPage> with
         header: FrostPageHeader(
           title: FrostText(_keyword),
           middle: inCaption ? null : SearchBox(onSearch: _submit),
+          // A compact window gives the tab row its whole width: Sort and Filter
+          // sit with the header's actions.
+          actions: compact ? _resultActions(context, _type, _filterOf(_type), (filter) => _setFilter(_type, filter)) : const [],
         ),
         tabs: [
           FrostTab(label: t.search.type.illustManga),
           FrostTab(label: t.search.type.novel),
           FrostTab(label: t.search.type.user),
         ],
-        trailing: _ResultControls(type: _type, filter: _filterOf(_type), onChanged: (filter) => _setFilter(_type, filter)),
+        trailing: compact ? null : _ResultControls(type: _type, filter: _filterOf(_type), onChanged: (filter) => _setFilter(_type, filter)),
         onRefresh: (section) async => _source(_types[section]).refresh(false),
         // New words start each tab again at its top.
         sectionKey: (section) => (_types[section], _keyword),
@@ -160,7 +194,24 @@ class _SearchResultPageState extends ConsumerState<_ScopedSearchResultPage> with
         SliverToBoxAdapter(
           child: FrostContentColumn(
             maxWidth: double.infinity,
-            child: FrostText(t.search.filters.previewNote, role: FrostTextRole.footnote, tone: FrostTextTone.secondary),
+            // The notes keep a gap before the first result.
+            child: Padding(
+              key: const ValueKey('search-preview-notes'),
+              padding: const EdgeInsets.only(bottom: FrostGap.group),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: FrostGap.inline,
+                children: [
+                  FrostText(t.search.filters.previewNote, role: FrostTextRole.footnote, tone: FrostTextTone.secondary),
+                  if (suspendedSearchFilters(t, type, filter) case final suspended when suspended.isNotEmpty)
+                    FrostText(
+                      t.search.filters.suspended(filters: suspended.join(t.search.filters.listSeparator)),
+                      role: FrostTextRole.footnote,
+                      tone: FrostTextTone.secondary,
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
     ];
@@ -228,24 +279,49 @@ class _ResultControls extends StatelessWidget {
         if (users)
           FrostButton.icon(icon: FrostIconSet.of(context).filter, label: t.common.filter, tooltip: t.searchPage.noUserFilters, onPressed: null)
         else
-          FrostPopover(
-            title: t.search.filters.title,
-            maxWidth: SearchFilterPanel.popoverWidth,
-            builder: (context, focusNode, toggle) => Focus(
-              focusNode: focusNode,
-              child: FrostButton.icon(icon: FrostIconSet.of(context).filter, label: t.common.filter, onPressed: toggle),
-            ),
-            contentBuilder: (context, close) => SearchFilterPanel(
-              type: type,
-              filter: filter,
-              onCancel: close,
-              onApply: (applied) {
-                close();
-                onChanged(applied);
-              },
-            ),
+          FrostButton.icon(
+            icon: FrostIconSet.of(context).filter,
+            label: t.common.filter,
+            onPressed: () => unawaited(showSearchFilters(context, type: type, filter: filter, onApply: onChanged)),
           ),
       ],
     );
   }
+}
+
+/// Sort and Filter for the visible tab as page header actions, on a compact
+/// window. Both stay visible ahead of the title, so the tab row keeps its
+/// width for whole tab names; Sort names its value to screen readers, and
+/// Filter says why users have none.
+List<FrostToolbarItem> _resultActions(BuildContext context, SearchType type, SearchFilterState filter, ValueChanged<SearchFilterState> onChanged) {
+  final t = context.t;
+  final icons = FrostIconSet.of(context);
+  if (type == SearchType.user) {
+    return [
+      FrostToolbarItem.action(icon: icons.filter, label: t.common.filter, disabledReason: t.searchPage.noUserFilters, priority: FrostToolbarPriority.high),
+    ];
+  }
+  return [
+    FrostToolbarItem.menu(
+      label: t.search.filters.sort,
+      valueLabel: t.order(filter.order),
+      icon: icons.sort,
+      showsLabel: false,
+      priority: FrostToolbarPriority.high,
+      entries: [
+        for (final order in SearchOrder.values)
+          FrostMenuAction(
+            t.order(order),
+            checked: filter.order == order,
+            onSelected: () => onChanged(filter.copyWith(order: order)),
+          ),
+      ],
+    ),
+    FrostToolbarItem.action(
+      icon: icons.filter,
+      label: t.common.filter,
+      onPressed: () => unawaited(showSearchFilters(context, type: type, filter: filter, onApply: onChanged)),
+      priority: FrostToolbarPriority.high,
+    ),
+  ];
 }

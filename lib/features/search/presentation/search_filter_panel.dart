@@ -55,35 +55,42 @@ extension SearchFilterLabels on Translations {
   };
 }
 
-/// The search filter panel: match, date (with a custom
-/// range of at most a year), bookmark tag, and for illustrations outside a
-/// popular preview the work type, shape, minimum size and tool. Nothing
-/// reaches the search until Apply; Reset clears the draft.
+/// Opens the search filters for [type] over the page: a dialog where the
+/// window has room for one, a sheet otherwise. Every field's menu opens and
+/// chooses inside it, the fields scroll while Cancel and Apply stay in view,
+/// and only Apply hands the choices to [onApply].
+Future<void> showSearchFilters(
+  BuildContext context, {
+  required SearchType type,
+  required SearchFilterState filter,
+  required ValueChanged<SearchFilterState> onApply,
+}) => showFrostAdaptiveDialog<void>(
+  context: context,
+  builder: (context) => SearchFilterPanel(type: type, filter: filter, onApply: onApply),
+);
+
+/// The search filter panel: match, date (with a custom range of at most a
+/// year), bookmark tag, and for illustrations outside a popular preview the
+/// work type, shape, minimum size and tool. Nothing reaches the search until
+/// Apply, which waits for both ends of a custom range; Reset clears the
+/// draft.
 class SearchFilterPanel extends StatefulWidget {
-  const SearchFilterPanel({required this.type, required this.filter, required this.onApply, required this.onCancel, this.now, super.key});
+  const SearchFilterPanel({required this.type, required this.filter, required this.onApply, this.onCancel, this.now, super.key});
 
   final SearchType type;
   final SearchFilterState filter;
   final ValueChanged<SearchFilterState> onApply;
-  final VoidCallback onCancel;
+  final VoidCallback? onCancel;
 
   /// Today, for the custom range's limits; the clock by default.
   final DateTime? now;
 
-  /// The widest the panel's popover gets, with two columns inside.
-  static const popoverWidth = 560.0;
-
-  /// The windows that fit two columns: above Frost's switch to a sheet.
+  /// The windows that fit two columns.
   static const twoColumnsFrom = 640.0;
 
   /// From this text scale the labels need a whole line.
   static const oneColumnTextScale = 1.5;
 
-  /// The two columns' width, inside the popover's inset. Fixed, because the
-  /// popover measures its content by intrinsic width.
-  static const twoColumnsWidth = 528.0;
-
-  /// Decided from the window, since the popover measures with IntrinsicWidth.
   static bool usesTwoColumns(BuildContext context) =>
       MediaQuery.sizeOf(context).width >= twoColumnsFrom && MediaQuery.textScalerOf(context).scale(1) < oneColumnTextScale;
 
@@ -109,6 +116,7 @@ class _SearchFilterPanelState extends State<SearchFilterPanel> {
     final now = widget.now ?? DateTime.now();
     final illust = widget.type == SearchType.illust;
     final illustOnly = illust && !_draft.isPopularPreview;
+    final missingRange = _draft.datePreset == SearchDatePreset.custom && !_draft.hasCustomRange;
     Widget picker<T>(String label, T value, List<T> values, String Function(T) name, ValueChanged<T> onChanged) => FrostPicker<T>.menu(
       label: label,
       value: value,
@@ -184,82 +192,123 @@ class _SearchFilterPanelState extends State<SearchFilterPanel> {
               Expanded(child: second ?? const SizedBox.shrink()),
             ],
           );
-    final panel = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: FrostGap.related,
-      children: [
-        cells(target, date),
-        if (_draft.datePreset == SearchDatePreset.custom)
-          FrostDateRangePicker(
-            label: t.search.date.custom,
-            help: t.search.date.pickerHelp,
-            showsYear: true,
-            firstDate: DateTime(now.year - 20),
-            lastDate: now,
-            value: _draft.customStart == null || _draft.customEnd == null ? null : (start: _draft.customStart!, end: _draft.customEnd!),
-            onChanged: (range) => _set((draft) {
-              if (range == null) return draft.copyWith(customStart: null, customEnd: null);
-              final (start, end) = clampSearchRange(range.start, range.end);
-              return draft.copyWith(customStart: start, customEnd: end);
-            }),
-          ),
-        cells(bookmarks, illustOnly ? contentType : null),
-        if (illustOnly) ...[cells(ratio, tool), cells(minWidth, minHeight)],
-        if (_draft.isPopularPreview) FrostText(t.search.filters.previewNote, role: FrostTextRole.footnote, tone: FrostTextTone.secondary),
-        // Reset at the start and the answers at the end; large text wraps them.
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          spacing: FrostGap.related,
-          runSpacing: FrostGap.related,
-          children: [
-            FrostButton.quiet(
-              label: t.common.reset,
-              onPressed: () {
-                _tool.clear();
-                setState(() => _draft = SearchFilterState(order: _draft.order));
-              },
-            ),
-            Wrap(
-              spacing: FrostGap.related,
-              runSpacing: FrostGap.related,
-              children: [
-                FrostButton(label: t.common.cancel, role: FrostButtonRole.cancel, onPressed: widget.onCancel),
-                FrostButton.prominent(label: t.common.apply, onPressed: () => widget.onApply(_draft)),
-              ],
-            ),
-          ],
+    final suspended = _draft.isPopularPreview ? suspendedSearchFilters(t, widget.type, _draft) : const <String>[];
+    return FrostDialog(
+      title: t.search.filters.title,
+      size: twoColumns ? FrostDialogSize.wide : FrostDialogSize.regular,
+      leadingAction: FrostDialogAction(
+        label: t.common.reset,
+        onPressed: () {
+          _tool.clear();
+          setState(() => _draft = SearchFilterState(order: _draft.order));
+          return false;
+        },
+      ),
+      actions: [
+        FrostDialogAction(
+          label: t.common.cancel,
+          role: FrostButtonRole.cancel,
+          onPressed: () {
+            widget.onCancel?.call();
+            return true;
+          },
+        ),
+        FrostDialogAction(
+          label: t.common.apply,
+          isDefault: true,
+          enabled: !missingRange,
+          onPressed: () {
+            widget.onApply(_draft);
+            return true;
+          },
         ),
       ],
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: FrostGap.related,
+        children: [
+          cells(target, date),
+          if (_draft.datePreset == SearchDatePreset.custom)
+            FrostDateRangePicker(
+              label: t.search.date.custom,
+              help: missingRange ? null : t.search.date.pickerHelp,
+              error: missingRange ? t.search.date.rangeRequired : null,
+              showsYear: true,
+              firstDate: DateTime(now.year - 20),
+              lastDate: now,
+              value: _draft.hasCustomRange ? (start: _draft.customStart!, end: _draft.customEnd!) : null,
+              onChanged: (range) => _set((draft) {
+                if (range == null) return draft.copyWith(customStart: null, customEnd: null);
+                final (start, end) = clampSearchRange(range.start, range.end);
+                return draft.copyWith(customStart: start, customEnd: end);
+              }),
+            ),
+          cells(bookmarks, illustOnly ? contentType : null),
+          if (illustOnly) ...[cells(ratio, tool), cells(minWidth, minHeight)],
+          if (_draft.isPopularPreview) FrostText(t.search.filters.previewNote, role: FrostTextRole.footnote, tone: FrostTextTone.secondary),
+          if (suspended.isNotEmpty)
+            FrostText(
+              t.search.filters.suspended(filters: suspended.join(t.search.filters.listSeparator)),
+              role: FrostTextRole.footnote,
+              tone: FrostTextTone.secondary,
+            ),
+        ],
+      ),
     );
-    return twoColumns ? SizedBox(width: SearchFilterPanel.twoColumnsWidth, child: panel) : panel;
   }
 }
 
-/// The filters in effect, for the bar over the results: each one apart
-/// from the defaults, with a way to clear it.
+/// The illustration-only filters a popular preview leaves out, by their
+/// values: kept for when the order goes back to newest or oldest, and named
+/// meanwhile instead of being shown as in effect.
+List<String> suspendedSearchFilters(Translations t, SearchType type, SearchFilterState filter) {
+  if (type != SearchType.illust || !filter.isPopularPreview) return const [];
+  final tool = filter.tool?.trim() ?? '';
+  return [
+    if (filter.contentType != null) t.contentType(filter.contentType),
+    if (filter.ratio != null) t.ratio(filter.ratio),
+    if (filter.minWidth != null) t.search.size.minWidth(px: filter.minWidth!),
+    if (filter.minHeight != null) t.search.size.minHeight(px: filter.minHeight!),
+    if (tool.isNotEmpty) tool,
+  ];
+}
+
+/// The filters in effect, for the bar over the results: each one apart from
+/// the defaults that the request sends, with a way to clear it. A custom
+/// date shows the days it covers. In a popular preview the illustration-only
+/// filters are not sent, so they are not listed here
+/// ([suspendedSearchFilters] names them).
 List<({String label, String value, SearchFilterState cleared})> activeSearchFilters(Translations t, SearchType type, SearchFilterState filter) {
   const none = SearchFilterState();
   final illust = type == SearchType.illust;
+  final illustOnly = illust && !filter.isPopularPreview;
+  final dated = filter.datePreset != SearchDatePreset.any && (filter.datePreset != SearchDatePreset.custom || filter.hasCustomRange);
   return [
     if (illust && filter.target != none.target) (label: t.search.filters.target, value: t.target(filter.target), cleared: filter.copyWith(target: none.target)),
     if (!illust && filter.novelTarget != none.novelTarget)
       (label: t.search.filters.target, value: t.novelTarget(filter.novelTarget), cleared: filter.copyWith(novelTarget: none.novelTarget)),
-    if (filter.datePreset != SearchDatePreset.any)
+    if (dated)
       (
         label: t.search.filters.date,
-        value: t.datePreset(filter.datePreset),
+        value: filter.datePreset == SearchDatePreset.custom
+            ? t.search.date.range(start: searchDateText(filter.customStart!), end: searchDateText(filter.customEnd!))
+            : t.datePreset(filter.datePreset),
         cleared: filter.copyWith(datePreset: SearchDatePreset.any, customStart: null, customEnd: null),
       ),
     if (filter.bookmarkTotal != null)
       (label: t.search.filters.bookmarks, value: t.bookmarkTotal(filter.bookmarkTotal), cleared: filter.copyWith(bookmarkTotal: null)),
-    if (illust && filter.contentType != null)
+    if (illustOnly && filter.contentType != null)
       (label: t.search.filters.contentType, value: t.contentType(filter.contentType), cleared: filter.copyWith(contentType: null)),
-    if (illust && filter.ratio != null) (label: t.search.filters.ratio, value: t.ratio(filter.ratio), cleared: filter.copyWith(ratio: null)),
-    if (illust && filter.minWidth != null)
+    if (illustOnly && filter.ratio != null) (label: t.search.filters.ratio, value: t.ratio(filter.ratio), cleared: filter.copyWith(ratio: null)),
+    if (illustOnly && filter.minWidth != null)
       (label: t.search.filters.size, value: t.search.size.minWidth(px: filter.minWidth!), cleared: filter.copyWith(minWidth: null)),
-    if (illust && filter.minHeight != null)
+    if (illustOnly && filter.minHeight != null)
       (label: t.search.filters.size, value: t.search.size.minHeight(px: filter.minHeight!), cleared: filter.copyWith(minHeight: null)),
-    if (illust && (filter.tool?.trim().isNotEmpty ?? false)) (label: t.search.filters.tool, value: filter.tool!.trim(), cleared: filter.copyWith(tool: null)),
+    if (illustOnly && (filter.tool?.trim().isNotEmpty ?? false))
+      (label: t.search.filters.tool, value: filter.tool!.trim(), cleared: filter.copyWith(tool: null)),
   ];
 }
+
+/// A day of a search's date range, as the request names it.
+String searchDateText(DateTime day) => '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';

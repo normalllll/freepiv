@@ -488,7 +488,9 @@
       "size": "最小尺寸",
       "tool": "工具",
       "toolHint": "例如 Photoshop",
-      "previewNote": "热门预览只显示一批最多 30 件收藏最多的作品，作品类型、构图、尺寸和工具筛选不生效。"
+      "previewNote": "热门预览只显示一批最多 30 件收藏最多的作品，作品类型、构图、尺寸和工具筛选不生效。",
+      "suspended": "热门预览不使用，切换回来后恢复：$filters",
+      "listSeparator": "、"
     },
     "type": {
       "illustManga": "插画&漫画",
@@ -535,7 +537,9 @@
       "year1": "1 年",
       "custom": "自定义",
       "limitHint": "一次搜索最多覆盖一年，更长的范围会被截为最后一年。",
-      "pickerHelp": "选择日期范围（最多一年）"
+      "pickerHelp": "选择日期范围（最多一年）",
+      "range": "$start – $end",
+      "rangeRequired": "请选择开始和结束日期"
     },
     "bookmarks": {
       "any": "不限",

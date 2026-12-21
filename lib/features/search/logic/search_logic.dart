@@ -65,6 +65,9 @@ sealed class SearchFilterState with _$SearchFilterState {
 
   bool get isPopularPreview => order == SearchOrder.popularPreview;
 
+  /// Whether a custom date has both its days; without them it filters nothing.
+  bool get hasCustomRange => customStart != null && customEnd != null;
+
   /// The sort of a full search; a popular preview has none.
   SearchSort? get sort => switch (order) {
     SearchOrder.newest => SearchSort.dateDesc,
