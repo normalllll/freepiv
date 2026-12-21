@@ -141,41 +141,54 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 maxWidth: FrostMetrics.readingMaxWidth,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: FrostGap.section),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: FrostGap.group,
-                    children: [
-                      Image.asset('assets/icon-512.png', width: _iconExtent, height: _iconExtent, cacheWidth: 256, excludeFromSemantics: true),
-                      FrostText('freepiv', role: FrostTextRole.title1, textAlign: TextAlign.center),
-                      FrostText(
-                        account == null ? (widget.addsAccount ? t.accounts.addIntro : t.loginPage.intro) : t.login.signedInAs(name: account.user.name),
-                        tone: FrostTextTone.secondary,
-                        textAlign: TextAlign.center,
+                  // One short measure for the intro, the buttons and any error,
+                  // so they share their edges and the lines stay readable.
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: _taskMaxWidth),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: FrostGap.group,
+                        children: [
+                          Center(
+                            child: Image.asset('assets/icon-512.png', width: _iconExtent, height: _iconExtent, cacheWidth: 256, excludeFromSemantics: true),
+                          ),
+                          FrostText('freepiv', role: FrostTextRole.title1, textAlign: TextAlign.center),
+                          FrostText(
+                            account == null ? (widget.addsAccount ? t.accounts.addIntro : t.loginPage.intro) : t.login.signedInAs(name: account.user.name),
+                            tone: FrostTextTone.secondary,
+                            textAlign: TextAlign.center,
+                          ),
+                          if (waiting) ...[
+                            FrostText(t.loginPage.waiting, role: FrostTextRole.headline, textAlign: TextAlign.center),
+                            Wrap(
+                              alignment: WrapAlignment.center,
+                              spacing: FrostGap.related,
+                              children: [
+                                FrostButton.prominent(label: t.loginPage.reopen, onPressed: () => unawaited(_open())),
+                                FrostButton(label: t.common.cancel, role: FrostButtonRole.cancel, onPressed: () => setState(() => _stage = LoginStage.idle)),
+                              ],
+                            ),
+                          ] else
+                            FrostButton.prominent(
+                              label: account == null ? t.loginPage.signIn : t.login.signInAgain,
+                              fillsWidth: true,
+                              state: _stage == LoginStage.opening ? const FrostActionState.running() : FrostActionState.idle,
+                              onPressed: _stage == LoginStage.exchanging || _stage == LoginStage.opening ? null : () => unawaited(_open()),
+                            ),
+                          if (_stage == LoginStage.exchanging) Center(child: FrostActivityIndicator(semanticLabel: t.login.callbackReceived)),
+                          Center(
+                            child: FrostButton.quiet(
+                              label: proxy.active ? t.settings.proxy.entrySubtitleOn(url: proxy.url!) : t.settings.proxy.open,
+                              onPressed: () => unawaited(showProxySettingsDialog(context)),
+                            ),
+                          ),
+                          if (_error case final error?) FrostInlineBanner(tone: FrostBannerTone.negative, message: error),
+                          if (_errorDetails case final details?) FrostErrorDetails(details: details),
+                        ],
                       ),
-                      if (waiting) ...[
-                        FrostText(t.loginPage.waiting, role: FrostTextRole.headline, textAlign: TextAlign.center),
-                        Wrap(
-                          alignment: WrapAlignment.center,
-                          spacing: FrostGap.related,
-                          children: [
-                            FrostButton.prominent(label: t.loginPage.reopen, onPressed: () => unawaited(_open())),
-                            FrostButton(label: t.common.cancel, role: FrostButtonRole.cancel, onPressed: () => setState(() => _stage = LoginStage.idle)),
-                          ],
-                        ),
-                      ] else
-                        FrostButton.prominent(
-                          label: account == null ? t.loginPage.signIn : t.login.signInAgain,
-                          state: _stage == LoginStage.opening ? const FrostActionState.running() : FrostActionState.idle,
-                          onPressed: _stage == LoginStage.exchanging || _stage == LoginStage.opening ? null : () => unawaited(_open()),
-                        ),
-                      if (_stage == LoginStage.exchanging) FrostActivityIndicator(semanticLabel: t.login.callbackReceived),
-                      FrostButton.quiet(
-                        label: proxy.active ? t.settings.proxy.entrySubtitleOn(url: proxy.url!) : t.settings.proxy.open,
-                        onPressed: () => unawaited(showProxySettingsDialog(context)),
-                      ),
-                      if (_error case final error?) FrostInlineBanner(tone: FrostBannerTone.negative, message: error),
-                      if (_errorDetails case final details?) FrostErrorDetails(details: details),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -187,6 +200,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   static const _iconExtent = 72.0;
+
+  /// About a short line of the intro, wide enough for its buttons side by side.
+  static const _taskMaxWidth = 420.0;
 }
 
 Future<void> _openSystemBrowser(String url) async {

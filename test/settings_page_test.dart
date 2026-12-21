@@ -22,6 +22,19 @@ import 'support/account_fakes.dart';
 import 'support/pilot_harness.dart';
 
 void main() {
+  testWidgets('on a wide window every section keeps its rows to the settings measure from one start edge', (tester) async {
+    await mountPilotPage(tester, const SettingsPage(), size: const Size(1600, 900));
+    final edges = <double>{};
+    for (final label in [t.settings.language.title, t.settings.proxy.title, t.settings.images.title, t.history.title]) {
+      await tester.tap(find.text(label).first);
+      await settlePilot(tester, frames: 4);
+      final section = tester.getRect(find.byType(FrostGroupedSection).last);
+      expect(section.width, lessThanOrEqualTo(settingsSectionMaxWidth), reason: '$label keeps its control near its label');
+      edges.add(section.left);
+    }
+    expect(edges, hasLength(1), reason: 'every section starts at the same edge');
+  });
+
   testWidgets('every section fits wide and narrow windows at double text size in every language', (tester) async {
     for (final locale in AppLocale.values) {
       for (final size in [desktopSize, phoneSize]) {

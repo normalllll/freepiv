@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:freepiv/features/login/presentation/login_page.dart';
 import 'package:freepiv/i18n/strings.g.dart';
@@ -13,6 +14,21 @@ void main() {
     await tester.tap(find.text(t.settings.proxy.open));
     await settlePilot(tester);
     expect(find.text(t.settings.proxy.save), findsOneWidget, reason: 'the proxy form opens');
+  });
+
+  testWidgets('on a wide window the intro, Sign in and an error share one short measure', (tester) async {
+    await mountPilotPage(tester, const LoginPage(), signedIn: false, size: const Size(1600, 900));
+    await tester.tap(find.text(t.loginPage.signIn));
+    await settlePilot(tester);
+    final intro = tester.getRect(find.text(t.loginPage.intro));
+    final signIn = tester.getRect(find.ancestor(of: find.text(t.loginPage.signIn), matching: find.byType(FrostButton)).first);
+    final banner = tester.getRect(find.byType(FrostInlineBanner));
+    expect(intro.width, lessThanOrEqualTo(480), reason: 'the intro keeps a readable line length');
+    for (final rect in [signIn, banner]) {
+      expect(rect.left, moreOrLessEquals(intro.left, epsilon: .5), reason: 'one start edge');
+      expect(rect.right, moreOrLessEquals(intro.right, epsilon: .5), reason: 'one end edge');
+    }
+    expect(intro.center.dx, moreOrLessEquals(800, epsilon: 1), reason: 'in the middle of the page');
   });
 
   testWidgets('fits a phone at double text size in every language', (tester) async {

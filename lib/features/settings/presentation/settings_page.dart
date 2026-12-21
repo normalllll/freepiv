@@ -122,10 +122,21 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           _SettingsSection.account => t.settings.account.title,
         },
     ];
-    // A section fills its pane, so a short one starts at the top.
+    // A section fills its pane, so a short one starts at the top. Its rows
+    // keep a settings measure from the pane's start edge, so a label and its
+    // control stay near each other however wide the pane is.
     Widget section(int index) => SizedBox.expand(
       child: SingleChildScrollView(
-        child: FrostContentColumn(maxWidth: FrostMetrics.readingMaxWidth, child: sections[_SettingsSection.values[index]]!()),
+        child: FrostContentColumn(
+          maxWidth: FrostMetrics.readingMaxWidth,
+          child: Align(
+            alignment: AlignmentDirectional.topStart,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: settingsSectionMaxWidth),
+              child: sections[_SettingsSection.values[index]]!(),
+            ),
+          ),
+        ),
       ),
     );
     void openSection(int index) => setState(() {
@@ -186,6 +197,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     }
   }
 }
+
+/// The widest a settings section's rows grow.
+const settingsSectionMaxWidth = 600.0;
 
 /// The sections of Settings, in the order they are listed.
 enum _SettingsSection { theme, language, images, proxy, downloads, history, block, account }
