@@ -249,6 +249,7 @@ class Translations$frost$en_US {
 	String showReplies({required Object count}) => 'Show ${count} replies';
 	String moreMedia({required Object count}) => '${count} more images';
 	String navigationCount({required Object count}) => '${count} items';
+	String navigationCountOne({required Object count}) => '${count} item';
 	String navigationProgress({required Object progress}) => '${progress}% complete';
 	String get listSeparator => ', ';
 	String retryAfter({required Object seconds}) => 'Retry in ${seconds} s';
@@ -1099,7 +1100,7 @@ class Translations$profileEdit$en_US {
 	String get avatar => 'Profile image';
 	String get avatarChange => 'Change image';
 	String get avatarHint => 'JPEG / PNG / WebP, up to 30 MB';
-	String get avatarWorking => 'Preparing the image…';
+	String get avatarWorking => 'Preparing the image';
 	String get avatarChanged => 'Changed. Takes effect after you save.';
 	String get avatarPickAgain => 'Choose another';
 	String get avatarUndo => 'Undo change';
@@ -2153,6 +2154,7 @@ extension on Translations {
 			'frost.showReplies' => ({required Object count}) => 'Show ${count} replies',
 			'frost.moreMedia' => ({required Object count}) => '${count} more images',
 			'frost.navigationCount' => ({required Object count}) => '${count} items',
+			'frost.navigationCountOne' => ({required Object count}) => '${count} item',
 			'frost.navigationProgress' => ({required Object progress}) => '${progress}% complete',
 			'frost.listSeparator' => ', ',
 			'frost.retryAfter' => ({required Object seconds}) => 'Retry in ${seconds} s',
@@ -2558,9 +2560,9 @@ extension on Translations {
 			'user.profile.twitter' => 'Twitter',
 			'user.profile.pawoo' => 'Pawoo',
 			'user.profile.openLink' => 'Open link',
-			'user.meta.novelChars' => ({required Object count}) => '${count} chars',
 			_ => null,
 		} ?? switch (path) {
+			'user.meta.novelChars' => ({required Object count}) => '${count} chars',
 			'user.meta.novelPages' => ({required Object count}) => '${count} pages',
 			'user.error.missingUser' => 'User id or user detail is missing.',
 			'newest.audience.following' => 'Following',
@@ -3052,7 +3054,7 @@ extension on Translations {
 			'profileEdit.avatar' => 'Profile image',
 			'profileEdit.avatarChange' => 'Change image',
 			'profileEdit.avatarHint' => 'JPEG / PNG / WebP, up to 30 MB',
-			'profileEdit.avatarWorking' => 'Preparing the image…',
+			'profileEdit.avatarWorking' => 'Preparing the image',
 			'profileEdit.avatarChanged' => 'Changed. Takes effect after you save.',
 			'profileEdit.avatarPickAgain' => 'Choose another',
 			'profileEdit.avatarUndo' => 'Undo change',
@@ -3072,9 +3074,9 @@ extension on Translations {
 			'workspaceEdit.printer' => 'Printer',
 			'workspaceEdit.desktop' => 'On the desk',
 			'workspaceEdit.music' => 'Music',
-			'workspaceEdit.desk' => 'Desk',
 			_ => null,
 		} ?? switch (path) {
+			'workspaceEdit.desk' => 'Desk',
 			'workspaceEdit.chair' => 'Chair',
 			'workspaceEdit.comment' => 'Other',
 			_ => null,

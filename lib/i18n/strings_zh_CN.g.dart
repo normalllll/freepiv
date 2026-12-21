@@ -247,6 +247,7 @@ class Translations$frost$zh_CN extends Translations$frost$en_US {
 	@override String showReplies({required Object count}) => '显示 ${count} 条回复';
 	@override String moreMedia({required Object count}) => '还有 ${count} 张图片';
 	@override String navigationCount({required Object count}) => '${count} 项';
+	@override String navigationCountOne({required Object count}) => '${count} 项';
 	@override String navigationProgress({required Object progress}) => '已完成 ${progress}%';
 	@override String get listSeparator => '，';
 	@override String retryAfter({required Object seconds}) => '${seconds} 秒后重试';
@@ -1097,7 +1098,7 @@ class Translations$profileEdit$zh_CN extends Translations$profileEdit$en_US {
 	@override String get avatar => '头像';
 	@override String get avatarChange => '更换头像';
 	@override String get avatarHint => 'JPEG / PNG / WebP，30 MB 以内';
-	@override String get avatarWorking => '正在处理图片…';
+	@override String get avatarWorking => '正在处理图片';
 	@override String get avatarChanged => '已更换，保存后生效';
 	@override String get avatarPickAgain => '重新选择';
 	@override String get avatarUndo => '撤销更换';
@@ -2151,6 +2152,7 @@ extension on TranslationsZhCn {
 			'frost.showReplies' => ({required Object count}) => '显示 ${count} 条回复',
 			'frost.moreMedia' => ({required Object count}) => '还有 ${count} 张图片',
 			'frost.navigationCount' => ({required Object count}) => '${count} 项',
+			'frost.navigationCountOne' => ({required Object count}) => '${count} 项',
 			'frost.navigationProgress' => ({required Object progress}) => '已完成 ${progress}%',
 			'frost.listSeparator' => '，',
 			'frost.retryAfter' => ({required Object seconds}) => '${seconds} 秒后重试',
@@ -2556,9 +2558,9 @@ extension on TranslationsZhCn {
 			'user.profile.twitter' => 'Twitter',
 			'user.profile.pawoo' => 'Pawoo',
 			'user.profile.openLink' => '打开链接',
-			'user.meta.novelChars' => ({required Object count}) => '${count} 字',
 			_ => null,
 		} ?? switch (path) {
+			'user.meta.novelChars' => ({required Object count}) => '${count} 字',
 			'user.meta.novelPages' => ({required Object count}) => '${count} 页',
 			'user.error.missingUser' => '缺少用户 ID 或用户详情。',
 			'newest.audience.following' => '关注',
@@ -3050,7 +3052,7 @@ extension on TranslationsZhCn {
 			'profileEdit.avatar' => '头像',
 			'profileEdit.avatarChange' => '更换头像',
 			'profileEdit.avatarHint' => 'JPEG / PNG / WebP，30 MB 以内',
-			'profileEdit.avatarWorking' => '正在处理图片…',
+			'profileEdit.avatarWorking' => '正在处理图片',
 			'profileEdit.avatarChanged' => '已更换，保存后生效',
 			'profileEdit.avatarPickAgain' => '重新选择',
 			'profileEdit.avatarUndo' => '撤销更换',
@@ -3070,9 +3072,9 @@ extension on TranslationsZhCn {
 			'workspaceEdit.printer' => '打印机',
 			'workspaceEdit.desktop' => '桌面上的物品',
 			'workspaceEdit.music' => '作画时听的音乐',
-			'workspaceEdit.desk' => '桌子',
 			_ => null,
 		} ?? switch (path) {
+			'workspaceEdit.desk' => '桌子',
 			'workspaceEdit.chair' => '椅子',
 			'workspaceEdit.comment' => '其他',
 			_ => null,

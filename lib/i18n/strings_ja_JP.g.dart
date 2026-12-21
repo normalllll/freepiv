@@ -247,6 +247,7 @@ class _Translations$frost$ja_JP extends Translations$frost$en_US {
 	@override String showReplies({required Object count}) => '${count}件の返信を表示';
 	@override String moreMedia({required Object count}) => 'ほか${count}枚';
 	@override String navigationCount({required Object count}) => '${count}件';
+	@override String navigationCountOne({required Object count}) => '${count}件';
 	@override String navigationProgress({required Object progress}) => '進捗${progress}%';
 	@override String get listSeparator => '、';
 	@override String retryAfter({required Object seconds}) => '${seconds} 秒後に再試行';
@@ -1097,7 +1098,7 @@ class _Translations$profileEdit$ja_JP extends Translations$profileEdit$en_US {
 	@override String get avatar => 'プロフィール画像';
 	@override String get avatarChange => '画像を変更';
 	@override String get avatarHint => 'JPEG / PNG / WebP、30 MB まで';
-	@override String get avatarWorking => '画像を準備しています…';
+	@override String get avatarWorking => '画像を準備しています';
 	@override String get avatarChanged => '変更済み。保存すると反映されます';
 	@override String get avatarPickAgain => '選び直す';
 	@override String get avatarUndo => '変更を取り消す';
@@ -2151,6 +2152,7 @@ extension on TranslationsJaJp {
 			'frost.showReplies' => ({required Object count}) => '${count}件の返信を表示',
 			'frost.moreMedia' => ({required Object count}) => 'ほか${count}枚',
 			'frost.navigationCount' => ({required Object count}) => '${count}件',
+			'frost.navigationCountOne' => ({required Object count}) => '${count}件',
 			'frost.navigationProgress' => ({required Object progress}) => '進捗${progress}%',
 			'frost.listSeparator' => '、',
 			'frost.retryAfter' => ({required Object seconds}) => '${seconds} 秒後に再試行',
@@ -2556,9 +2558,9 @@ extension on TranslationsJaJp {
 			'user.profile.twitter' => 'Twitter',
 			'user.profile.pawoo' => 'Pawoo',
 			'user.profile.openLink' => 'リンクを開く',
-			'user.meta.novelChars' => ({required Object count}) => '${count} 文字',
 			_ => null,
 		} ?? switch (path) {
+			'user.meta.novelChars' => ({required Object count}) => '${count} 文字',
 			'user.meta.novelPages' => ({required Object count}) => '${count} ページ',
 			'user.error.missingUser' => 'ユーザー ID またはユーザー詳細がありません。',
 			'newest.audience.following' => 'フォロー中',
@@ -3050,7 +3052,7 @@ extension on TranslationsJaJp {
 			'profileEdit.avatar' => 'プロフィール画像',
 			'profileEdit.avatarChange' => '画像を変更',
 			'profileEdit.avatarHint' => 'JPEG / PNG / WebP、30 MB まで',
-			'profileEdit.avatarWorking' => '画像を準備しています…',
+			'profileEdit.avatarWorking' => '画像を準備しています',
 			'profileEdit.avatarChanged' => '変更済み。保存すると反映されます',
 			'profileEdit.avatarPickAgain' => '選び直す',
 			'profileEdit.avatarUndo' => '変更を取り消す',
@@ -3070,9 +3072,9 @@ extension on TranslationsJaJp {
 			'workspaceEdit.printer' => 'プリンター',
 			'workspaceEdit.desktop' => '机の上にあるもの',
 			'workspaceEdit.music' => '作業中の音楽',
-			'workspaceEdit.desk' => '机',
 			_ => null,
 		} ?? switch (path) {
+			'workspaceEdit.desk' => '机',
 			'workspaceEdit.chair' => '椅子',
 			'workspaceEdit.comment' => 'その他',
 			_ => null,

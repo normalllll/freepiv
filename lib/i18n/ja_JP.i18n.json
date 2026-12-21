@@ -116,6 +116,7 @@
     "showReplies": "$count件の返信を表示",
     "moreMedia": "ほか$count枚",
     "navigationCount": "$count件",
+    "navigationCountOne": "$count件",
     "navigationProgress": "進捗$progress%",
     "listSeparator": "、",
     "retryAfter": "$seconds 秒後に再試行"
@@ -1193,7 +1194,7 @@
     "avatar": "プロフィール画像",
     "avatarChange": "画像を変更",
     "avatarHint": "JPEG / PNG / WebP、30 MB まで",
-    "avatarWorking": "画像を準備しています…",
+    "avatarWorking": "画像を準備しています",
     "avatarChanged": "変更済み。保存すると反映されます",
     "avatarPickAgain": "選び直す",
     "avatarUndo": "変更を取り消す",

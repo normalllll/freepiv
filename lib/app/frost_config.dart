@@ -113,7 +113,7 @@ FrostLabels freepivFrostLabels(BuildContext context) {
     expandNavigation: labels.expandNavigation,
     collapseNavigation: labels.collapseNavigation,
     navigationStatus: (count, progressPercent) => [
-      if (count > 0) labels.navigationCount(count: formatCount(count)),
+      if (count == 1) labels.navigationCountOne(count: formatCount(count)) else if (count > 0) labels.navigationCount(count: formatCount(count)),
       if (progressPercent != null) labels.navigationProgress(progress: formatCount(progressPercent)),
     ].join(labels.listSeparator),
     clearText: labels.clearText,

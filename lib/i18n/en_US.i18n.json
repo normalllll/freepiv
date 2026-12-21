@@ -116,6 +116,7 @@
     "showReplies": "Show $count replies",
     "moreMedia": "$count more images",
     "navigationCount": "$count items",
+    "navigationCountOne": "$count item",
     "navigationProgress": "$progress% complete",
     "listSeparator": ", ",
     "retryAfter": "Retry in $seconds s"
@@ -1193,7 +1194,7 @@
     "avatar": "Profile image",
     "avatarChange": "Change image",
     "avatarHint": "JPEG / PNG / WebP, up to 30 MB",
-    "avatarWorking": "Preparing the image…",
+    "avatarWorking": "Preparing the image",
     "avatarChanged": "Changed. Takes effect after you save.",
     "avatarPickAgain": "Choose another",
     "avatarUndo": "Undo change",

@@ -116,6 +116,7 @@
     "showReplies": "顯示 $count 則回覆",
     "moreMedia": "還有 $count 張圖片",
     "navigationCount": "$count 項",
+    "navigationCountOne": "$count 項",
     "navigationProgress": "已完成 $progress%",
     "listSeparator": "，",
     "retryAfter": "$seconds 秒後重試"
@@ -1193,7 +1194,7 @@
     "avatar": "頭像",
     "avatarChange": "更換頭像",
     "avatarHint": "JPEG / PNG / WebP，30 MB 以內",
-    "avatarWorking": "正在處理圖片…",
+    "avatarWorking": "正在處理圖片",
     "avatarChanged": "已更換，儲存後生效",
     "avatarPickAgain": "重新選擇",
     "avatarUndo": "撤銷更換",

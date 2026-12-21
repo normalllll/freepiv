@@ -247,6 +247,7 @@ class Translations$frost$zh_Hant_TW extends Translations$frost$en_US {
 	@override String showReplies({required Object count}) => '顯示 ${count} 則回覆';
 	@override String moreMedia({required Object count}) => '還有 ${count} 張圖片';
 	@override String navigationCount({required Object count}) => '${count} 項';
+	@override String navigationCountOne({required Object count}) => '${count} 項';
 	@override String navigationProgress({required Object progress}) => '已完成 ${progress}%';
 	@override String get listSeparator => '，';
 	@override String retryAfter({required Object seconds}) => '${seconds} 秒後重試';
@@ -1097,7 +1098,7 @@ class Translations$profileEdit$zh_Hant_TW extends Translations$profileEdit$en_US
 	@override String get avatar => '頭像';
 	@override String get avatarChange => '更換頭像';
 	@override String get avatarHint => 'JPEG / PNG / WebP，30 MB 以內';
-	@override String get avatarWorking => '正在處理圖片…';
+	@override String get avatarWorking => '正在處理圖片';
 	@override String get avatarChanged => '已更換，儲存後生效';
 	@override String get avatarPickAgain => '重新選擇';
 	@override String get avatarUndo => '撤銷更換';
@@ -2151,6 +2152,7 @@ extension on TranslationsZhHantTw {
 			'frost.showReplies' => ({required Object count}) => '顯示 ${count} 則回覆',
 			'frost.moreMedia' => ({required Object count}) => '還有 ${count} 張圖片',
 			'frost.navigationCount' => ({required Object count}) => '${count} 項',
+			'frost.navigationCountOne' => ({required Object count}) => '${count} 項',
 			'frost.navigationProgress' => ({required Object progress}) => '已完成 ${progress}%',
 			'frost.listSeparator' => '，',
 			'frost.retryAfter' => ({required Object seconds}) => '${seconds} 秒後重試',
@@ -2556,9 +2558,9 @@ extension on TranslationsZhHantTw {
 			'user.profile.twitter' => 'Twitter',
 			'user.profile.pawoo' => 'Pawoo',
 			'user.profile.openLink' => '開啟連結',
-			'user.meta.novelChars' => ({required Object count}) => '${count} 字',
 			_ => null,
 		} ?? switch (path) {
+			'user.meta.novelChars' => ({required Object count}) => '${count} 字',
 			'user.meta.novelPages' => ({required Object count}) => '${count} 頁',
 			'user.error.missingUser' => '缺少使用者 ID 或使用者詳細資訊。',
 			'newest.audience.following' => '關注',
@@ -3050,7 +3052,7 @@ extension on TranslationsZhHantTw {
 			'profileEdit.avatar' => '頭像',
 			'profileEdit.avatarChange' => '更換頭像',
 			'profileEdit.avatarHint' => 'JPEG / PNG / WebP，30 MB 以內',
-			'profileEdit.avatarWorking' => '正在處理圖片…',
+			'profileEdit.avatarWorking' => '正在處理圖片',
 			'profileEdit.avatarChanged' => '已更換，儲存後生效',
 			'profileEdit.avatarPickAgain' => '重新選擇',
 			'profileEdit.avatarUndo' => '撤銷更換',
@@ -3070,9 +3072,9 @@ extension on TranslationsZhHantTw {
 			'workspaceEdit.printer' => '印表機',
 			'workspaceEdit.desktop' => '桌面上的物品',
 			'workspaceEdit.music' => '作畫時聽的音樂',
-			'workspaceEdit.desk' => '桌子',
 			_ => null,
 		} ?? switch (path) {
+			'workspaceEdit.desk' => '桌子',
 			'workspaceEdit.chair' => '椅子',
 			'workspaceEdit.comment' => '其他',
 			_ => null,
