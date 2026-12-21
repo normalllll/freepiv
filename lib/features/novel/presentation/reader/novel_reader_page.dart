@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb, TargetPlatform;
-import 'package:flutter/gestures.dart' show GestureBinding, kTouchSlop;
+import 'package:flutter/gestures.dart' show GestureBinding, PointerDeviceKind, kPrimaryMouseButton, kTouchSlop;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -911,7 +911,12 @@ class NovelReaderContentState extends ConsumerState<NovelReaderContent> with Wid
         child: ReaderSelectableText(
           areaKey: _region,
           onSelectionChanged: _selectionChanged,
-          child: _TapZones(onTap: _tapped, coasting: () => _scrollView.currentState?.isCoasting ?? false, child: _view(controller, typesetting)),
+          child: _TapZones(
+            onTap: _tapped,
+            coasting: () => _scrollView.currentState?.isCoasting ?? false,
+            selecting: () => _selectionActive,
+            child: _view(controller, typesetting),
+          ),
         ),
       );
     }
@@ -1093,13 +1098,19 @@ class NovelReaderContentState extends ConsumerState<NovelReaderContent> with Wid
 
 /// A tap on the text, not a drag or a selection, reports where it landed in
 /// the area. Taps on a link, an image or an embedded work act on those alone.
+/// Only a primary tap counts: a mouse's middle or secondary button, a drag
+/// past the slop (even back to where it began), a second finger, and a tap
+/// that clears a selection leave the page and the bars as they are.
 class _TapZones extends StatefulWidget {
-  const _TapZones({required this.onTap, required this.coasting, required this.child});
+  const _TapZones({required this.onTap, required this.coasting, required this.selecting, required this.child});
 
   final void Function(Offset position, Size size) onTap;
 
   /// Whether a fling is coasting: a touch then only stops it.
   final bool Function() coasting;
+
+  /// Whether text is selected; a tap then only clears the selection.
+  final bool Function() selecting;
   final Widget child;
 
   @override
@@ -1117,32 +1128,58 @@ class _TapZonesState extends State<_TapZones> {
         .any((target) => (target is RenderMetaData && identical(target.metaData, _KeepsBars.tag)) || (target is TextSpan && target.recognizer != null));
   }
 
+  /// The pointer that may become a tap, and where and when it went down.
+  int? _pointer;
   Offset? _down;
   Duration? _downAt;
   bool _stopsFling = false;
 
+  /// Every pointer down on the area: a second one makes it a pinch or a
+  /// two-finger gesture, never a tap.
+  final _pressed = <int>{};
+
   /// Longer presses select text.
   static const _tapDuration = Duration(milliseconds: 300);
+
+  void _forget() {
+    _pointer = null;
+    _down = null;
+  }
 
   @override
   Widget build(BuildContext context) => Listener(
     behavior: HitTestBehavior.translucent,
     onPointerDown: (event) {
+      _pressed.add(event.pointer);
+      if (_pressed.length > 1 || (event.kind == PointerDeviceKind.mouse && event.buttons != kPrimaryMouseButton) || widget.selecting()) {
+        _forget();
+        return;
+      }
+      _pointer = event.pointer;
       _down = event.position;
       _downAt = event.timeStamp;
       _stopsFling = widget.coasting();
     },
+    onPointerMove: (event) {
+      // A drag, even one that comes back to where it began, is no tap.
+      if (event.pointer == _pointer && (event.position - _down!).distance > kTouchSlop) _forget();
+    },
     onPointerUp: (event) {
+      _pressed.remove(event.pointer);
       final down = _down, downAt = _downAt;
-      _down = null;
-      if (down == null || downAt == null || _stopsFling) return;
+      if (event.pointer != _pointer || down == null || downAt == null) return;
+      _forget();
+      if (_stopsFling) return;
       if ((event.position - down).distance > kTouchSlop || event.timeStamp - downAt > _tapDuration) return;
       if (_onOwnTarget(event)) return;
       final box = context.findRenderObject();
       if (box is! RenderBox || !box.hasSize) return;
       widget.onTap(event.localPosition, box.size);
     },
-    onPointerCancel: (_) => _down = null,
+    onPointerCancel: (event) {
+      _pressed.remove(event.pointer);
+      if (event.pointer == _pointer) _forget();
+    },
     child: widget.child,
   );
 }

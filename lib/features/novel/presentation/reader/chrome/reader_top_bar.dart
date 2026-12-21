@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +7,7 @@ import 'package:freepiv/app/frost_config.dart';
 import 'package:freepiv/features/novel/logic/novel_marker_logic.dart';
 import 'package:freepiv/i18n/strings.g.dart';
 import 'package:freepiv/features/novel/presentation/reader/chrome/reader_chrome.dart';
+import 'package:freepiv/ui/custom/reader/reader_title_line.dart';
 import 'package:frost_ui/frost_ui.dart';
 
 /// The bar over the top of the text: Back, the novel's title with its series
@@ -89,8 +91,9 @@ class ReaderTitleRow extends StatefulWidget {
     super.key,
   });
 
-  /// The most the row takes of the title row, so the rest still drags.
-  static const maxWidth = 520.0;
+  /// What the row leaves of the title row it is given, so a comfortable
+  /// stretch still drags the window however long the title is.
+  static const dragReserve = 160.0;
 
   final ReaderChromeController chrome;
   final String title;
@@ -134,64 +137,70 @@ class _ReaderTitleRowState extends State<ReaderTitleRow> {
     final widget = this.widget;
     final t = context.t.novel.reader;
     final duration = FrostMotion.duration(context, FrostMotion.reveal);
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: ReaderTitleRow.maxWidth),
-      child: MouseRegion(
-        onEnter: (_) => chrome.topBarEntered(),
-        onExit: (_) => chrome.barHovered(false),
-        child: ListenableBuilder(
-          listenable: chrome,
-          builder: (context, _) {
-            final visible = chrome.topVisible;
-            return IgnorePointer(
-              ignoring: !visible,
-              child: ExcludeFocus(
-                excluding: !visible,
-                child: ExcludeSemantics(
+    // The title row runs under the window buttons at its end; the stretch
+    // left to drag comes after them.
+    final caption = FrostWindowCaptionScope.stateOf(context);
+    final endButtons = (Directionality.of(context) == TextDirection.rtl ? caption?.leftButtons : caption?.rightButtons)?.length ?? 0;
+    final reserve = ReaderTitleRow.dragReserve + endButtons * FrostCaptionMetrics.buttonWidth;
+    return LayoutBuilder(
+      builder: (context, constraints) => ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: math.max(0.0, constraints.maxWidth - reserve)),
+        child: MouseRegion(
+          onEnter: (_) => chrome.topBarEntered(),
+          onExit: (_) => chrome.barHovered(false),
+          child: ListenableBuilder(
+            listenable: chrome,
+            builder: (context, _) {
+              final visible = chrome.topVisible;
+              return IgnorePointer(
+                ignoring: !visible,
+                child: ExcludeFocus(
                   excluding: !visible,
-                  child: AnimatedOpacity(
-                    opacity: visible ? 1 : 0,
-                    duration: duration,
-                    child: Row(
-                      spacing: FrostGap.inline,
-                      children: [
-                        FrostButton.icon(icon: PivIcons.arrowLeft, label: FrostScope.labelsOf(context).back, onPressed: widget.onBack),
-                        Expanded(
-                          child: Row(
-                            spacing: FrostGap.related,
-                            children: [
-                              Flexible(
-                                child: FrostText(widget.title, content: true, role: FrostTextRole.headline, maxLines: 1, overflow: TextOverflow.ellipsis),
-                              ),
-                              if (widget.subtitle != null)
-                                Flexible(
-                                  child: FrostText(
-                                    widget.subtitle!,
-                                    content: true,
-                                    role: FrostTextRole.footnote,
-                                    tone: FrostTextTone.secondary,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                            ],
+                  child: ExcludeSemantics(
+                    excluding: !visible,
+                    child: AnimatedOpacity(
+                      opacity: visible ? 1 : 0,
+                      duration: duration,
+                      // As wide as the controls and what the title and subtitle
+                      // hold, which share the line by their lengths; the rest
+                      // of the title row stays free to drag the window.
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: FrostGap.inline,
+                        children: [
+                          FrostButton.icon(icon: PivIcons.arrowLeft, label: FrostScope.labelsOf(context).back, onPressed: widget.onBack),
+                          Flexible(
+                            child: ReaderTitleLine(
+                              gap: FrostGap.related,
+                              title: FrostText(widget.title, content: true, role: FrostTextRole.headline, maxLines: 1, overflow: TextOverflow.ellipsis),
+                              subtitle: widget.subtitle == null
+                                  ? null
+                                  : FrostText(
+                                      widget.subtitle!,
+                                      content: true,
+                                      role: FrostTextRole.footnote,
+                                      tone: FrostTextTone.secondary,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                            ),
                           ),
-                        ),
-                        ?widget.marker,
-                        FrostMenuAnchor(
-                          entries: widget.menuEntries,
-                          builder: (context, focusNode, toggle) => Focus(
-                            focusNode: focusNode,
-                            child: FrostButton.icon(key: const ValueKey('reader-more'), icon: PivIcons.more, label: t.more, onPressed: toggle),
+                          ?widget.marker,
+                          FrostMenuAnchor(
+                            entries: widget.menuEntries,
+                            builder: (context, focusNode, toggle) => Focus(
+                              focusNode: focusNode,
+                              child: FrostButton.icon(key: const ValueKey('reader-more'), icon: PivIcons.more, label: t.more, onPressed: toggle),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );

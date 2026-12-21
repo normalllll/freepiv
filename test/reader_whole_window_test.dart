@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:freepiv/app/immersive_pages.dart';
@@ -44,9 +45,9 @@ Widget _shell(Widget page) => FrostShell(
   child: FrostShellDestination(child: page),
 );
 
-Future<void> _mount(WidgetTester tester, Size size) async {
+Future<void> _mount(WidgetTester tester, Size size, {String title = 'A novel'}) async {
   await readerStorageIdle(tester);
-  final novel = sampleNovels(count: 1, title: 'A novel').single;
+  final novel = sampleNovels(count: 1, title: title).single;
   await mountPilotPage(
     tester,
     _shelled(
@@ -79,6 +80,24 @@ void main() {
       expect(find.byKey(const ValueKey('reader-more')), findsOneWidget);
       expect(tester.getRect(find.byKey(const ValueKey('reader-more'))).top, lessThan(48));
       expect(immersivePageCount.value, 0, reason: 'the sidebar layout needs no marker');
+    });
+
+    testWidgets('at 1147 the title row is not held to a fixed width: a title and its series read whole, and a stretch before the window buttons still drags', (
+      tester,
+    ) async {
+      const title = 'A longer title';
+      await _mount(tester, const Size(1147, 717), title: title);
+      readerState(tester).chrome.show();
+      await settlePilot(tester);
+      final lines = find.descendant(of: find.byType(ReaderTitleRow), matching: find.byType(RichText));
+      for (final text in [title, 'The shore stories · Sample artist']) {
+        final line = lines.evaluate().singleWhere((element) => (element.widget as RichText).text.toPlainText() == text);
+        expect((line.renderObject! as RenderParagraph).didExceedMaxLines, isFalse, reason: '"$text" is not cut');
+      }
+      final more = tester.getRect(find.byKey(const ValueKey('reader-more')));
+      // The window buttons sit at the end of the title row.
+      const buttons = 1147 - 3 * FrostCaptionMetrics.buttonWidth;
+      expect(buttons - more.right, greaterThanOrEqualTo(ReaderTitleRow.dragReserve), reason: 'room to drag the window is kept');
     });
 
     testWidgets('on a phone the top bar stays over the text and the page marks itself immersive', (tester) async {
