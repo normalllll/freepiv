@@ -180,6 +180,7 @@ abstract final class PivIcons {
   static const more = FrostIconData.glyph(FreepivIcons.ellipsis);
   static const heart = FrostIconData.glyph(FreepivIcons.heart);
   static const heartFilled = FrostIconData.glyph(FreepivIcons.heartFilled);
+  static const inbox = FrostIconData.glyph(FreepivIcons.inbox);
   static const newspaper = FrostIconData.glyph(FreepivIcons.newspaper);
   static const download = FrostIconData.glyph(FreepivIcons.download);
   static const settings = FrostIconData.glyph(FreepivIcons.settings);

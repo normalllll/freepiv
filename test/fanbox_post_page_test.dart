@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:freepiv/app/router/app_route.dart';
 import 'package:freepiv/dev/sample_data.dart';
@@ -28,6 +30,7 @@ Future<void> _mount(
   double textScale = 1,
   FanboxApi? api,
   bool canComment = true,
+  Map<Object, Override> overrides = const {},
 }) => mountPilotPage(
   tester,
   FanboxPostDetailPage(postId: postId, summary: summary),
@@ -37,6 +40,7 @@ Future<void> _mount(
     if (load != null) fanboxPostProvider: fanboxPostProvider.overrideWith((ref, id) => load(id)),
     if (api != null) fanboxApiProvider: fanboxApiProvider.overrideWith((ref) async => api),
     if (!canComment) fanboxCommentsProvider: fanboxCommentsProvider.overrideWith2((_) => _ClosedComments()),
+    ...overrides,
   },
 );
 
@@ -68,6 +72,21 @@ class _CommentApi implements FanboxApi {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// A FANBOX session the test switches, as signing in as someone else does.
+class _Session extends FanboxSession {
+  @override
+  Future<String?> build() async => 'first';
+
+  void switchTo(String? session) => state = AsyncData(session);
+}
+
+Map<Object, Override> get _switchable => {fanboxSessionProvider: fanboxSessionProvider.overrideWith(_Session.new)};
+
+Future<void> _switchSession(WidgetTester tester, String? session) async {
+  (ProviderScope.containerOf(tester.element(find.byType(FrostApp))).read(fanboxSessionProvider.notifier) as _Session).switchTo(session);
+  await settlePilot(tester);
 }
 
 Finder get _field => find.descendant(of: find.byType(AppComposerBar), matching: find.byType(EditableText));
@@ -228,6 +247,39 @@ void main() {
     expect(api.sent, [('Bye', null)]);
   });
 
+  testWidgets('a comment draft taken away by a navigation comes back with the comment it answers', (tester) async {
+    final api = _CommentApi();
+    await _mount(tester, api: api);
+    await _scrollTo(tester, find.text('Looking forward to the next one.'));
+    _comment(tester, 'The harbour at dusk is lovely.').reply!.onPressed!();
+    await settlePilot(tester);
+    await _type(tester, 'Half written');
+    GoRouter.of(tester.element(find.byType(FanboxPostDetailPage))).go('/elsewhere');
+    await settlePilot(tester);
+    GoRouter.of(tester.element(find.textContaining('opened /elsewhere'))).go('/');
+    await settlePilot(tester);
+    await _scrollTo(tester, find.text('Looking forward to the next one.'));
+    expect(_draft(tester), 'Half written');
+    expect(tester.widget<AppComposerBar>(find.byType(AppComposerBar)).replyLabel, '${t.fanbox.reply} A supporter');
+    expect(api.sent, isEmpty);
+  });
+
+  testWidgets('leaving a post with a comment draft asks first', (tester) async {
+    await _mount(tester, api: _CommentApi());
+    await _scrollTo(tester, find.text('Looking forward to the next one.'));
+    await _type(tester, 'Half written');
+    final scope = tester.widget<PopScope<Object?>>(
+      find.ancestor(of: find.byType(AppComposerBar), matching: find.byWidgetPredicate((widget) => widget is PopScope<Object?>)).first,
+    );
+    expect(scope.canPop, isFalse);
+    scope.onPopInvokedWithResult!(false, null);
+    await settlePilot(tester);
+    expect(find.text(t.illust.comments.discardDraftTitle), findsOneWidget);
+    await tester.tap(find.text(t.illust.comments.continueEditing));
+    await settlePilot(tester);
+    expect(_draft(tester), 'Half written');
+  });
+
   testWidgets('a restricted post shows what it needs and the plans, and no comments', (tester) async {
     final restricted = sampleFanboxPosts().firstWhere((post) => post.isRestricted);
     await _mount(tester, postId: restricted.id);
@@ -361,5 +413,75 @@ void main() {
     expectNoLayoutErrors(tester, where: 'head');
     await _scrollTo(tester, find.byKey(const ValueKey('fanbox-like')));
     expectNoLayoutErrors(tester, where: 'actions');
+  });
+
+  group('another FANBOX session on an open post', () {
+    testWidgets('takes neither the draft nor the comment it answers', (tester) async {
+      final api = _CommentApi();
+      await _mount(tester, api: api, overrides: _switchable);
+      await _scrollTo(tester, find.text('Looking forward to the next one.'));
+      _comment(tester, 'The harbour at dusk is lovely.').reply!.onPressed!();
+      await settlePilot(tester);
+      await _type(tester, 'Half written');
+      await _switchSession(tester, 'second');
+      expect(_draft(tester), isEmpty);
+      expect(tester.widget<AppComposerBar>(find.byType(AppComposerBar)).replyLabel, isNull);
+      expect(api.sent, isEmpty);
+    });
+
+    testWidgets('is neither held up nor cleared by a send the last one started', (tester) async {
+      final api = _CommentApi();
+      await _mount(tester, api: api, overrides: _switchable);
+      await _scrollTo(tester, find.text('Looking forward to the next one.'));
+      await _type(tester, 'From the first');
+      await _tapSend(tester);
+      await _switchSession(tester, 'second');
+      await _type(tester, 'From the first');
+      expect(tester.widget<AppComposerBar>(find.byType(AppComposerBar)).onSend, isNotNull, reason: 'the last session\'s send is not this one\'s');
+      api.succeed();
+      await settlePilot(tester);
+      expect(_draft(tester), 'From the first', reason: 'the same words written again in this session stay');
+      await _tapSend(tester);
+      expect(api.sent, [('From the first', null), ('From the first', null)]);
+      api.succeed();
+      await settlePilot(tester);
+      expect(_draft(tester), isEmpty);
+    });
+
+    testWidgets('does not bring back a draft kept in the last one', (tester) async {
+      await _mount(tester, api: _CommentApi(), overrides: _switchable);
+      await _scrollTo(tester, find.text('Looking forward to the next one.'));
+      await _type(tester, 'Half written');
+      GoRouter.of(tester.element(find.byType(FanboxPostDetailPage))).go('/elsewhere');
+      await settlePilot(tester);
+      await _switchSession(tester, 'second');
+      GoRouter.of(tester.element(find.textContaining('opened /elsewhere'))).go('/');
+      await settlePilot(tester);
+      await _scrollTo(tester, find.text('Looking forward to the next one.'));
+      expect(_draft(tester), isEmpty);
+    });
+  });
+
+  testWidgets('a comment still sending comes back waiting for it, is not sent twice, and clears when it lands', (tester) async {
+    final api = _CommentApi();
+    await _mount(tester, api: api);
+    await _scrollTo(tester, find.text('Looking forward to the next one.'));
+    await _type(tester, 'On its way');
+    await _tapSend(tester);
+    GoRouter.of(tester.element(find.byType(FanboxPostDetailPage))).go('/elsewhere');
+    await settlePilot(tester);
+    GoRouter.of(tester.element(find.textContaining('opened /elsewhere'))).go('/');
+    await settlePilot(tester);
+    await _scrollTo(tester, find.text('Looking forward to the next one.'));
+    expect(_draft(tester), 'On its way');
+    expect(tester.widget<AppComposerBar>(find.byType(AppComposerBar)).onSend, isNull);
+    final scope = tester.widget<PopScope<Object?>>(
+      find.ancestor(of: find.byType(AppComposerBar), matching: find.byWidgetPredicate((widget) => widget is PopScope<Object?>)).first,
+    );
+    expect(scope.canPop, isTrue, reason: 'leaving while it sends asks nothing');
+    api.succeed();
+    await settlePilot(tester);
+    expect(_draft(tester), isEmpty);
+    expect(api.sent, [('On its way', null)]);
   });
 }

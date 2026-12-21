@@ -317,7 +317,7 @@ Page<void> userDetailPage(BuildContext context, GoRouterState state) {
       key: state.pageKey,
       child: UserDetailPage(
         userDetail: extra,
-        initialTab: state.uri.queryParameters[AppRouteQuery.tab] == AppRouteQuery.bookmarksTab ? UserContentTabKind.bookmarks : UserContentTabKind.illust,
+        initialTab: _userTab(state),
       ),
     );
   }
@@ -331,10 +331,17 @@ Page<void> userDetailPage(BuildContext context, GoRouterState state) {
     key: state.pageKey,
     child: UserDetailPage(
       userId: userId,
-      initialTab: state.uri.queryParameters[AppRouteQuery.tab] == AppRouteQuery.bookmarksTab ? UserContentTabKind.bookmarks : UserContentTabKind.illust,
+      initialTab: _userTab(state),
     ),
   );
 }
+
+/// The section of an author's page its location asks for.
+UserContentTabKind _userTab(GoRouterState state) => switch (AppUserTab.values.asNameMap()[state.uri.queryParameters[AppRouteQuery.tab]]) {
+  AppUserTab.novel => UserContentTabKind.novel,
+  AppUserTab.bookmarks => UserContentTabKind.bookmarks,
+  AppUserTab.illust || null => UserContentTabKind.illust,
+};
 
 int? _commentCountFromExtra(Object? extra) {
   return extra is int ? extra : null;

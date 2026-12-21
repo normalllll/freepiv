@@ -29,7 +29,7 @@
     "addIntro": "在浏览器中登录另一个 Pixiv 账号，当前账号保持登录。"
   },
   "appSearch": {
-    "placeholder": "搜索插画、小说、用户",
+    "placeholder": "搜索 Pixiv",
     "allHistory": "全部历史",
     "allTrendingTags": "全部热门标签",
     "searchIllust": "在插画·漫画中搜索“$query”",
@@ -148,7 +148,6 @@
   },
   "navigation": {
     "backToFirst": "回到第一页",
-    "activity": "动态",
     "home": "首页",
     "search": "搜索",
     "newest": "最新",
@@ -949,7 +948,7 @@
   },
   "pixivision": {
     "title": "pixivision",
-    "searchHint": "搜索专题文章",
+    "searchHint": "搜索 pixivision",
     "latest": "最新",
     "ranking": "月榜",
     "recommended": "推荐",
@@ -1057,7 +1056,7 @@
     "groupFeed": "动态",
     "groupDiscover": "发现",
     "groupMine": "我的",
-    "searchPlaceholder": "在 FANBOX 中搜索",
+    "searchPlaceholder": "搜索 FANBOX",
     "openCreator": "打开创作者 @$id",
     "searchCreators": "搜索创作者“$query”",
     "searchTags": "搜索标签“$query”",

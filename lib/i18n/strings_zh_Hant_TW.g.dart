@@ -153,7 +153,7 @@ class Translations$appSearch$zh_Hant_TW extends Translations$appSearch$en_US {
 	final TranslationsZhHantTw _root; // ignore: unused_field
 
 	// Translations
-	@override String get placeholder => '搜尋插畫、小說、使用者';
+	@override String get placeholder => '搜尋 Pixiv';
 	@override String get allHistory => '全部紀錄';
 	@override String get allTrendingTags => '全部熱門標籤';
 	@override String searchIllust({required Object query}) => '在插畫·漫畫中搜尋「${query}」';
@@ -307,7 +307,6 @@ class Translations$navigation$zh_Hant_TW extends Translations$navigation$en_US {
 
 	// Translations
 	@override String get backToFirst => '回到第一頁';
-	@override String get activity => '動態';
 	@override String get home => '首頁';
 	@override String get search => '搜尋';
 	@override String get newest => '最新';
@@ -749,7 +748,7 @@ class Translations$pixivision$zh_Hant_TW extends Translations$pixivision$en_US {
 
 	// Translations
 	@override String get title => 'pixivision';
-	@override String get searchHint => '搜尋專題文章';
+	@override String get searchHint => '搜尋 pixivision';
 	@override String get latest => '最新';
 	@override String get ranking => '月榜';
 	@override String get recommended => '推薦';
@@ -920,7 +919,7 @@ class Translations$fanboxPage$zh_Hant_TW extends Translations$fanboxPage$en_US {
 	@override String get groupFeed => '動態';
 	@override String get groupDiscover => '發現';
 	@override String get groupMine => '我的';
-	@override String get searchPlaceholder => '在 FANBOX 中搜尋';
+	@override String get searchPlaceholder => '搜尋 FANBOX';
 	@override String openCreator({required Object id}) => '開啟創作者 @${id}';
 	@override String searchCreators({required Object query}) => '搜尋創作者「${query}」';
 	@override String searchTags({required Object query}) => '搜尋標籤「${query}」';
@@ -2030,7 +2029,7 @@ extension on TranslationsZhHantTw {
 			'accounts.switchFailed' => '無法切換帳號',
 			'accounts.addTitle' => '新增帳號',
 			'accounts.addIntro' => '在瀏覽器中登入另一個 Pixiv 帳號，目前帳號保持登入。',
-			'appSearch.placeholder' => '搜尋插畫、小說、使用者',
+			'appSearch.placeholder' => '搜尋 Pixiv',
 			'appSearch.allHistory' => '全部紀錄',
 			'appSearch.allTrendingTags' => '全部熱門標籤',
 			'appSearch.searchIllust' => ({required Object query}) => '在插畫·漫畫中搜尋「${query}」',
@@ -2139,7 +2138,6 @@ extension on TranslationsZhHantTw {
 			'discover.emptyHistory' => '搜尋記錄會顯示在這裡',
 			'app.title' => 'freepiv',
 			'navigation.backToFirst' => '回到第一頁',
-			'navigation.activity' => '動態',
 			'navigation.home' => '首頁',
 			'navigation.search' => '搜尋',
 			'navigation.newest' => '最新',
@@ -2521,9 +2519,9 @@ extension on TranslationsZhHantTw {
 			'user.meta.novelPages' => ({required Object count}) => '${count} 頁',
 			'user.error.missingUser' => '缺少使用者 ID 或使用者詳細資訊。',
 			'newest.audience.following' => '關注',
+			'newest.audience.mypixiv' => '好P友',
 			_ => null,
 		} ?? switch (path) {
-			'newest.audience.mypixiv' => '好P友',
 			'newest.audience.everyone' => '所有人',
 			'newest.workType.illustManga' => '插畫&漫畫',
 			'newest.workType.illust' => '插畫',
@@ -2812,7 +2810,7 @@ extension on TranslationsZhHantTw {
 			'fanbox.runtimeHelp' => '在微軟網站選擇 Evergreen Runtime；線上安裝失敗時可使用獨立安裝程式。其他應用程式功能不受影響。',
 			'fanbox.runtimeRecheck' => '重新偵測',
 			'pixivision.title' => 'pixivision',
-			'pixivision.searchHint' => '搜尋專題文章',
+			'pixivision.searchHint' => '搜尋 pixivision',
 			'pixivision.latest' => '最新',
 			'pixivision.ranking' => '月榜',
 			'pixivision.recommended' => '推薦',
@@ -2898,7 +2896,7 @@ extension on TranslationsZhHantTw {
 			'fanboxPage.groupFeed' => '動態',
 			'fanboxPage.groupDiscover' => '發現',
 			'fanboxPage.groupMine' => '我的',
-			'fanboxPage.searchPlaceholder' => '在 FANBOX 中搜尋',
+			'fanboxPage.searchPlaceholder' => '搜尋 FANBOX',
 			'fanboxPage.openCreator' => ({required Object id}) => '開啟創作者 @${id}',
 			'fanboxPage.searchCreators' => ({required Object query}) => '搜尋創作者「${query}」',
 			'fanboxPage.searchTags' => ({required Object query}) => '搜尋標籤「${query}」',

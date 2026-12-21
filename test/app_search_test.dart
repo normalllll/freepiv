@@ -133,7 +133,7 @@ void main() {
     await _mount(tester);
     final caption = tester.widget<FrostCaptionSearch>(find.byType(FrostCaptionSearch));
     expect(caption.hint, isNull);
-    expect(caption.placeholder, 'Search illustrations, novels, users');
+    expect(caption.placeholder, 'Search Pixiv');
     await _finish(tester);
   });
 }

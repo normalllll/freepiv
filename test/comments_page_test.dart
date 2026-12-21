@@ -323,6 +323,111 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 6));
   });
 
+  group('a draft taken away by a navigation', () {
+    Future<void> away(WidgetTester tester) async {
+      GoRouter.of(tester.element(find.byType(WorkCommentsPage))).go('/elsewhere');
+      await settlePilot(tester);
+    }
+
+    Future<void> back(WidgetTester tester) async {
+      GoRouter.of(tester.element(find.textContaining('opened /elsewhere'))).go('/');
+      await settlePilot(tester);
+    }
+
+    testWidgets('comes back with the comment it answers, and is never sent on its own', (tester) async {
+      final server = _Server();
+      final source = _Comments(() async => CommentPageResult(comments: [_comment(1, 'Parent')]), send: server.send);
+      await _mount(tester, source);
+      await _reply(tester, 'Parent');
+      await _type(tester, 'Half written');
+      await away(tester);
+      await back(tester);
+      expect(_draft(tester), 'Half written');
+      expect(_composer(tester).replyLabel, t.illust.comments.replyingTo(name: _comment(1, 'Parent').user.name));
+      expect(source.sent, isEmpty);
+    });
+
+    testWidgets('a comment sent as the page went does not come back as a draft', (tester) async {
+      final server = _Server();
+      final source = _Comments(() async => CommentPageResult(comments: [_comment(1, 'Parent')]), send: server.send);
+      await _mount(tester, source);
+      await _type(tester, 'On its way');
+      await _tapSend(tester);
+      await away(tester);
+      server.succeed('On its way');
+      await settlePilot(tester);
+      await back(tester);
+      expect(_draft(tester), isEmpty);
+      expect(source.sent, [('On its way', null)]);
+    });
+
+    testWidgets('a comment still sending comes back waiting for its send, is not sent twice, and clears when it lands', (tester) async {
+      final server = _Server();
+      final source = _Comments(() async => CommentPageResult(comments: [_comment(1, 'Parent')]), send: server.send);
+      await _mount(tester, source);
+      await _reply(tester, 'Parent');
+      await _type(tester, 'On its way');
+      await _tapSend(tester);
+      await away(tester);
+      await back(tester);
+      expect(_draft(tester), 'On its way');
+      expect(_composer(tester).sending, isTrue);
+      expect(_composer(tester).onSend, isNull, reason: 'it is being sent already');
+      server.succeed('On its way');
+      await settlePilot(tester);
+      expect(_draft(tester), isEmpty);
+      expect(_composer(tester).replyLabel, isNull);
+      expect(source.sent, [('On its way', 1)]);
+    });
+
+    testWidgets('a comment whose send fails while it is back stays to be sent again', (tester) async {
+      final server = _Server();
+      final source = _Comments(() async => CommentPageResult(comments: [_comment(1, 'Parent')]), send: server.send);
+      await _mount(tester, source);
+      await _type(tester, 'On its way');
+      await _tapSend(tester);
+      await away(tester);
+      await back(tester);
+      server.fail();
+      await settlePilot(tester);
+      expect(_draft(tester), 'On its way');
+      expect(_composer(tester).onSend, isNotNull);
+      await _tapSend(tester);
+      expect(source.sent, [('On its way', null), ('On its way', null)]);
+    });
+
+    testWidgets('Back while the comment sends leaves without asking, and the comment lands', (tester) async {
+      final server = _Server();
+      final source = _Comments(() async => CommentPageResult(comments: [_comment(1, 'Parent')]), send: server.send);
+      await _mount(tester, source);
+      await away(tester);
+      unawaited(GoRouter.of(tester.element(find.textContaining('opened /elsewhere'))).push('/'));
+      await settlePilot(tester);
+      await _type(tester, 'On its way');
+      await _tapSend(tester);
+      await tester.binding.handlePopRoute();
+      await settlePilot(tester);
+      expect(find.text(t.illust.comments.discardDraftTitle), findsNothing);
+      expect(find.byType(WorkCommentsPage), findsNothing);
+      server.succeed('On its way');
+      await settlePilot(tester);
+      unawaited(GoRouter.of(tester.element(find.textContaining('opened /elsewhere'))).push('/'));
+      await settlePilot(tester);
+      expect(_draft(tester), isEmpty);
+    });
+
+    testWidgets('a draft discarded on purpose does not come back', (tester) async {
+      await _mount(tester, _Comments(() async => CommentPageResult(comments: [_comment(1, 'Parent')])));
+      await _type(tester, 'Never mind');
+      await tester.binding.handlePopRoute();
+      await settlePilot(tester);
+      await tester.tap(find.text(t.illust.comments.discardDraft).last);
+      await settlePilot(tester);
+      if (find.byType(WorkCommentsPage).evaluate().isNotEmpty) await away(tester);
+      await back(tester);
+      expect(_draft(tester), isEmpty);
+    });
+  });
   group('requests that outlast what they started from', () {
     ProviderContainer container(WidgetTester tester) => ProviderScope.containerOf(tester.element(find.byType(FrostApp)));
     int? shown(WidgetTester tester) => commentCountOf(container(tester).read(commentCountChangesProvider), (CommentWorkType.illust, 1), 10);

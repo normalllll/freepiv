@@ -36,8 +36,12 @@ class _Api implements PixivApi {
   Object? failure;
   int detailReads = 0;
 
+  /// While set, saving waits for it.
+  Completer<void>? gate;
+
   @override
   Future<String> postUserProfileEdit({required UserProfileEdit edit}) async {
+    await gate?.future;
     if (failure case final failure?) throw failure;
     this.edit = edit;
     return '';
@@ -339,6 +343,21 @@ void main() {
       final stored = AppSettings.accounts.active!.session.user.profileImageUrls;
       expect(stored.px170X170, _newAvatarUrl);
       expect(AppSettings.accounts.active!.id, pixivAccountNotifier.value!.user.id);
+    });
+
+    testWidgets('a save that ends after another account took over reads no image with that account and leaves its account alone', (tester) async {
+      await _open(tester);
+      await _chooseAndCrop(tester);
+      _api.gate = Completer<void>();
+      await tester.tap(find.text(t.profileEdit.save));
+      await tester.pump();
+      pixivAccountNotifier.value = sampleSecondAccount;
+      _api.gate!.complete();
+      await _later(tester);
+      expect(_api.detailReads, 0, reason: 'the image is not read with the next account');
+      expect(pixivAccountNotifier.value!.user.id, sampleSecondAccount.user.id);
+      expect(pixivAccountNotifier.value!.user.profileImageUrls.px170X170, isNot(_newAvatarUrl));
+      await tester.pumpAndSettle(const Duration(seconds: 6));
     });
 
     testWidgets('Pixiv\'s complaint about the image shows on the field', (tester) async {

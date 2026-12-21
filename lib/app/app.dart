@@ -147,7 +147,7 @@ List<FrostFontWarmUpSample> _fontSamples(BuildContext context) {
     const FrostFontWarmUpSample(locale: Locale('en', 'US'), text: '★ ☆ ♥ ✓ × … — () [] {} / : @ #'),
     FrostFontWarmUpSample(
       locale: Localizations.localeOf(context),
-      text: [t.navigation.home, t.navigation.search, t.navigation.settings, t.navigation.activity, t.navigation.me].join(' '),
+      text: [t.navigation.home, t.navigation.search, t.navigation.settings, t.navigation.newest, t.navigation.me].join(' '),
     ),
   ];
 }

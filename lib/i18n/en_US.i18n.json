@@ -29,7 +29,7 @@
     "addIntro": "Sign in with another Pixiv account in the browser. The current account stays signed in."
   },
   "appSearch": {
-    "placeholder": "Search illustrations, novels, users",
+    "placeholder": "Search Pixiv",
     "allHistory": "All history",
     "allTrendingTags": "All trending tags",
     "searchIllust": "Search illustrations & manga for “$query”",
@@ -148,7 +148,6 @@
   },
   "navigation": {
     "backToFirst": "Back to first page",
-    "activity": "Activity",
     "home": "Home",
     "search": "Search",
     "newest": "Newest",
@@ -949,7 +948,7 @@
   },
   "pixivision": {
     "title": "pixivision",
-    "searchHint": "Search articles",
+    "searchHint": "Search pixivision",
     "latest": "Latest",
     "ranking": "Monthly ranking",
     "recommended": "Recommended",

@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:freepiv/app/drafts.dart';
 import 'package:freepiv/app/frost_config.dart';
+import 'package:freepiv/app/router/leave_guards.dart';
 import 'package:freepiv/app/refresh/app_refresh.dart';
 import 'package:freepiv/core/utils/text_format.dart';
 import 'package:freepiv/features/downloads/presentation/download_flight.dart';
@@ -510,8 +512,12 @@ class _Replying extends Notifier<_ReplyTarget?> {
   /// The post whose comment is being answered.
   final String postId;
 
+  /// A comment answered in another FANBOX session is not answered in this one.
   @override
-  _ReplyTarget? build() => null;
+  _ReplyTarget? build() {
+    ref.watch(fanboxSessionLifeProvider);
+    return null;
+  }
 
   void to(_ReplyTarget? target) => state = target;
 }
@@ -633,47 +639,155 @@ class _CommentComposer extends ConsumerStatefulWidget {
   ConsumerState<_CommentComposer> createState() => _CommentComposerState();
 }
 
-class _CommentComposerState extends ConsumerState<_CommentComposer> {
+/// A comment not yet sent, with the comment it answers.
+typedef _FanboxCommentDraft = ({String text, _ReplyTarget? replyTo});
+
+class _CommentComposerState extends ConsumerState<_CommentComposer> implements AppLeaveGuard {
   final _draft = TextEditingController();
   final _input = FocusNode();
+
+  /// The comment being answered, as last built.
+  _ReplyTarget? _target;
+
+  /// The draft was discarded on purpose; nothing is kept for later.
+  bool _discarded = false;
+  bool _allowPop = false;
+  bool _sending = false;
+
+  /// The FANBOX session the draft is written in. Its drafts and sends stay
+  /// with it: signing in again, as anyone, starts the input bar afresh.
+  late FanboxSessionLife _life = ref.read(fanboxSessionLifeProvider);
+  late final _session = ref.listenManual(fanboxSessionLifeProvider, (_, next) => _startSession(next));
+  late final Object _draftKey = (#fanboxComment, widget.postId);
+
+  /// The send of a draft this input bar shows, its own or one an earlier
+  /// one started; null once it has ended.
+  DraftSubmission<_FanboxCommentDraft>? _submission;
+
+  bool get _hasDraft => _draft.text.trim().isNotEmpty;
+
+  _ReplyTarget? get _replying => ref.read(_replyingTo(widget.postId));
+
+  /// Whether [draft] is what the input bar shows now.
+  bool _shows(_FanboxCommentDraft draft) => draft.text.trim() == _draft.text.trim() && draft.replyTo == _target;
+
+  /// The draft shown is being sent: it is not sent again, and leaving does
+  /// not lose it.
+  bool get _sendingShown => _submission != null && _submission!.pending && _shows(_submission!.draft);
 
   @override
   void initState() {
     super.initState();
+    _session;
+    // A draft this post held when a navigation took it away comes back.
+    if (_life.drafts.take<_FanboxCommentDraft>(_draftKey) case final kept?) {
+      _draft.text = kept.draft.text;
+      if (kept.draft.replyTo case final target?) {
+        final life = _life;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && life == _life) ref.read(_replyingTo(widget.postId).notifier).to(target);
+        });
+      }
+      if (kept.submission case final submission?) _follow(submission);
+    }
     _draft.addListener(() => setState(() {}));
+    AppLeaveGuards.add(this);
   }
 
   @override
   void dispose() {
+    AppLeaveGuards.remove(this);
+    _session.close();
+    _submission?.removeListener(_submissionEnded);
+    if (_hasDraft && !_discarded) {
+      _life.drafts.keep<_FanboxCommentDraft>(_draftKey, (text: _draft.text, replyTo: _target), submission: _sendingShown ? _submission : null);
+    }
     _draft.dispose();
     _input.dispose();
     super.dispose();
   }
 
-  bool _sending = false;
+  /// Another FANBOX session began: what was written, answered or sent in the
+  /// last one is not this one's.
+  void _startSession(FanboxSessionLife next) {
+    _submission?.removeListener(_submissionEnded);
+    _submission = null;
+    _life = next;
+    _target = null;
+    _discarded = false;
+    _allowPop = false;
+    _sending = false;
+    _draft.clear();
+    if (mounted) setState(() {});
+  }
+
+  void _follow(DraftSubmission<_FanboxCommentDraft> submission) {
+    _submission?.removeListener(_submissionEnded);
+    _submission = submission..addListener(_submissionEnded);
+  }
+
+  /// A draft sent while shown here is done with; one that failed stays.
+  void _submissionEnded() {
+    final submission = _submission!..removeListener(_submissionEnded);
+    _submission = null;
+    if (!mounted) return;
+    if (submission.succeeded && _shows(submission.draft)) {
+      _draft.clear();
+      ref.read(_replyingTo(widget.postId).notifier).to(null);
+    }
+    setState(() {});
+  }
+
+  @override
+  bool get guardsLeave => _hasDraft && !_allowPop && !_sendingShown;
+
+  /// Asks whether to discard the draft.
+  @override
+  Future<bool> askLeave() async {
+    final t = context.t;
+    final discard = await showFrostConfirm(
+      context: context,
+      title: t.illust.comments.discardDraftTitle,
+      message: t.illust.comments.discardDraftMessage,
+      confirmLabel: t.illust.comments.discardDraft,
+      cancelLabel: t.illust.comments.continueEditing,
+    );
+    return mounted && discard;
+  }
+
+  @override
+  void leave() => setState(() {
+    _discarded = true;
+    _allowPop = true;
+  });
 
   /// Sends the draft to the comment being answered. The draft and the target
-  /// may change while it goes: only a composer still holding what was sent is
-  /// cleared, so newer text and another target stay.
+  /// may change while it goes: only an input bar still holding what was sent
+  /// is cleared, so newer text and another target stay.
   Future<void> _send() async {
     final text = _draft.text.trim();
-    if (text.isEmpty || _sending) return;
-    _sending = true;
-    // Taken now: the page may close while the comment goes.
+    if (text.isEmpty || _sending || _sendingShown) return;
+    // Taken now: the post may close, or the session change, while it goes.
+    final life = _life;
     final postId = widget.postId;
-    final reply = ref.read(_replyingTo(postId));
+    final reply = _replying;
     final scope = 'comments:$postId';
     final api = ref.read(fanboxApiProvider.future);
-    final success = await ref.read(fanboxOperationProvider(scope).notifier).run(() async {
+    final submission = life.drafts.submit<_FanboxCommentDraft>(_draftKey, (text: text, replyTo: reply));
+    _follow(submission);
+    _sending = true;
+    final operation = ref.read(fanboxOperationProvider(scope).notifier);
+    final success = await operation.run(() async {
       await (await api).addComment(postId: postId, body: text, rootCommentId: reply?.rootId, parentCommentId: reply?.parentId);
     });
-    _sending = false;
-    if (!mounted) return;
     if (success) {
-      if (ref.read(_replyingTo(postId)) == reply && _draft.text.trim() == text) {
-        _draft.clear();
-        ref.read(_replyingTo(postId).notifier).to(null);
-      }
+      submission.succeed();
+    } else {
+      submission.fail();
+    }
+    if (!mounted || life != _life) return;
+    _sending = false;
+    if (success) {
       ref.invalidate(fanboxCommentsProvider(postId));
     } else {
       FrostToast.error(fanboxError(context, ref.read(fanboxOperationProvider(scope)).error ?? StateError('')));
@@ -684,27 +798,47 @@ class _CommentComposerState extends ConsumerState<_CommentComposer> {
   Widget build(BuildContext context) {
     final t = context.t;
     final comments = ref.watch(fanboxCommentsProvider(widget.postId));
-    if (!(comments.value?.canComment ?? false)) return const SizedBox.shrink();
+    // Watched before anything else, so a target restored while the comments
+    // load is still there when they arrive.
     final reply = ref.watch(_replyingTo(widget.postId));
+    if (!(comments.value?.canComment ?? false)) return const SizedBox.shrink();
     ref.listen(_replyingTo(widget.postId), (_, next) {
       if (next != null) _input.requestFocus();
     });
-    final sending = ref.watch(fanboxOperationProvider('comments:${widget.postId}')).isLoading;
-    return SafeArea(
-      top: false,
-      child: FrostContentColumn(
-        maxWidth: FrostMetrics.readingMaxWidth,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: FrostGap.related),
-          child: AppComposerBar(
-            controller: _draft,
-            focusNode: _input,
-            placeholder: t.fanbox.commentHint,
-            sendLabel: t.fanbox.send,
-            sending: sending,
-            onSend: _draft.text.trim().isNotEmpty && !sending ? () => unawaited(_send()) : null,
-            replyLabel: reply == null ? null : '${t.fanbox.reply} ${reply.name}',
-            onCancelReply: () => ref.read(_replyingTo(widget.postId).notifier).to(null),
+    final sending = ref.watch(fanboxOperationProvider('comments:${widget.postId}')).isLoading || _sendingShown;
+    _target = reply;
+    // Leaving with a draft asks first, as on a work's comments page; leaving
+    // while it is being sent keeps it until the send ends.
+    return PopScope(
+      canPop: !guardsLeave,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop || !guardsLeave) return;
+        unawaited(
+          askLeave().then((agreed) {
+            if (!agreed || !mounted) return;
+            leave();
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) unawaited(Navigator.of(context).maybePop());
+            });
+          }),
+        );
+      },
+      child: SafeArea(
+        top: false,
+        child: FrostContentColumn(
+          maxWidth: FrostMetrics.readingMaxWidth,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: FrostGap.related),
+            child: AppComposerBar(
+              controller: _draft,
+              focusNode: _input,
+              placeholder: t.fanbox.commentHint,
+              sendLabel: t.fanbox.send,
+              sending: sending,
+              onSend: _draft.text.trim().isNotEmpty && !sending ? () => unawaited(_send()) : null,
+              replyLabel: reply == null ? null : '${t.fanbox.reply} ${reply.name}',
+              onCancelReply: () => ref.read(_replyingTo(widget.postId).notifier).to(null),
+            ),
           ),
         ),
       ),

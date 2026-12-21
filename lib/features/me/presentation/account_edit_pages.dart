@@ -4,7 +4,9 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:freepiv/app/drafts.dart';
 import 'package:freepiv/app/frost_config.dart';
+import 'package:freepiv/app/router/leave_guards.dart';
 import 'package:freepiv/core/services/pixiv_service.dart';
 import 'package:freepiv/features/me/logic/account_edit_logic.dart';
 import 'package:freepiv/features/me/logic/profile_image_logic.dart';
@@ -20,14 +22,33 @@ import 'package:freepiv/ui/compositions/page_error.dart';
 import 'package:freepiv/ui/custom/avatar_cropper.dart';
 import 'package:frost_ui/frost_ui.dart';
 
+/// Asks whether to discard an account form's changes.
+Future<bool> _confirmDiscardEdits(BuildContext context) {
+  final t = context.t.profileEdit;
+  return showFrostConfirm(context: context, title: t.discardTitle, message: t.discardMessage, confirmLabel: t.discard, cancelLabel: t.keepEditing);
+}
+
 /// The chrome of an account form: its title and Save, and a question before
 /// leaving with changes unsaved.
 class _AccountForm extends StatefulWidget {
-  const _AccountForm({required this.title, required this.dirty, required this.busy, required this.onSave, required this.fields, this.blocked = false});
+  const _AccountForm({
+    required this.title,
+    required this.dirty,
+    required this.busy,
+    required this.discarded,
+    required this.onDiscard,
+    required this.onSave,
+    required this.fields,
+    this.blocked = false,
+  });
 
   final String title;
   final bool dirty;
   final bool busy;
+
+  /// The changes were discarded on purpose; the page may go.
+  final bool discarded;
+  final VoidCallback onDiscard;
 
   /// The page takes no input and cannot be left while this is true.
   final bool blocked;
@@ -41,31 +62,27 @@ class _AccountForm extends StatefulWidget {
 class _AccountFormState extends State<_AccountForm> {
   static const _saveMinWidth = 72.0;
 
-  bool _discarded = false;
-
   bool get _canSave => widget.dirty && !widget.busy && !widget.blocked;
 
   Future<void> _confirmLeave() async {
-    final t = context.t.profileEdit;
-    final discard = await showFrostConfirm(
-      context: context,
-      title: t.discardTitle,
-      message: t.discardMessage,
-      confirmLabel: t.discard,
-      cancelLabel: t.keepEditing,
-    );
+    final discard = await _confirmDiscardEdits(context);
     if (!mounted || !discard) return;
-    setState(() => _discarded = true);
+    widget.onDiscard();
+    // Only the editor itself closes: a page opened above it meanwhile stays.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(Navigator.of(context).maybePop());
+      if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) unawaited(Navigator.of(context).maybePop());
     });
   }
 
+  /// Leaving during a save asks nothing: the save goes on, and the changes
+  /// come back with the page should it fail.
+  bool get _asksToLeave => !widget.blocked && widget.dirty && !widget.busy && !widget.discarded;
+
   @override
   Widget build(BuildContext context) => PopScope(
-    canPop: !widget.blocked && (!widget.dirty || _discarded),
+    canPop: !widget.blocked && !_asksToLeave,
     onPopInvokedWithResult: (didPop, _) {
-      if (!didPop && !widget.blocked && widget.dirty) unawaited(_confirmLeave());
+      if (!didPop && _asksToLeave) unawaited(_confirmLeave());
     },
     child: ExcludeFocus(
       excluding: widget.blocked,
@@ -203,7 +220,23 @@ enum _AvatarStep {
   working,
 }
 
-class _ProfileFormState extends ConsumerState<_ProfileForm> {
+/// A profile edit not yet saved: the fields changed, null where unchanged.
+/// It goes back over the profile as next loaded, so a field changed
+/// elsewhere meanwhile keeps its new value unless it was edited here too.
+typedef _ProfileChanges = ({
+  String? name,
+  String? website,
+  String? twitter,
+  String? bio,
+  _Gender? gender,
+  String? birthday,
+  int? address,
+  String? country,
+  int? job,
+  Uint8List? avatar,
+});
+
+class _ProfileFormState extends ConsumerState<_ProfileForm> implements AppLeaveGuard {
   final _form = FrostFormController();
   late final String? _account = pixivAccountNotifier.value?.user.id;
   late final _name = TextEditingController(text: widget.detail.user.name);
@@ -217,8 +250,20 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
   late int _job = widget.detail.profile.jobId;
 
   String? _nameError;
-  bool _busy = false;
   bool _saved = false;
+
+  /// The changes were discarded on purpose; nothing is kept for later.
+  bool _discarded = false;
+
+  late final AppDrafts _drafts = ref.read(appDraftsProvider);
+  late final Object _draftKey = (#profileEdit, widget.userId);
+
+  /// The save of the changes shown, this page's own or one an earlier page
+  /// started; null once it has ended. The fields take no edits meanwhile, so
+  /// what is shown is what is being saved.
+  DraftSubmission<_ProfileChanges>? _submission;
+
+  bool get _busy => _submission?.pending ?? false;
 
   /// The cropped JPEG that replaces the profile image on saving.
   Uint8List? _avatar;
@@ -243,7 +288,83 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    // Edits this page held when a navigation took it away come back.
+    if (_drafts.take<_ProfileChanges>(_draftKey) case final kept?) {
+      final changes = kept.draft;
+      if (changes.name case final name?) _name.text = name;
+      if (changes.website case final website?) _website.text = website;
+      if (changes.twitter case final twitter?) _twitter.text = twitter;
+      if (changes.bio case final bio?) _bio.text = bio;
+      if (changes.gender case final gender?) _gender = gender;
+      if (changes.birthday case final birthday?) _birthday = birthday;
+      if (changes.address case final address?) _address = address;
+      if (changes.country case final country?) _country = country;
+      if (changes.job case final job?) _job = job;
+      _avatar = changes.avatar;
+      if (kept.submission case final submission?) _follow(submission);
+    }
+    AppLeaveGuards.add(this);
+  }
+
+  /// The fields that differ from the profile as loaded.
+  _ProfileChanges _changes() {
+    final user = widget.detail.user;
+    final profile = widget.detail.profile;
+    T? changed<T>(T value, T loaded) => value == loaded ? null : value;
+    return (
+      name: changed(_name.text, user.name),
+      website: changed(_website.text, profile.webpage ?? ''),
+      twitter: changed(_twitter.text, profile.twitterAccount ?? ''),
+      bio: changed(_bio.text, user.comment ?? ''),
+      gender: changed(_gender, _Gender.of(profile.gender)),
+      birthday: changed(_birthday, profile.birth),
+      address: changed(_address, profile.addressId),
+      country: changed(_country, profile.countryCode),
+      job: changed(_job, profile.jobId),
+      avatar: _avatar,
+    );
+  }
+
+  void _follow(DraftSubmission<_ProfileChanges> submission) {
+    _submission?.removeListener(_submissionEnded);
+    _submission = submission..addListener(_submissionEnded);
+  }
+
+  /// Saved changes close the page; changes that failed stay for another try.
+  void _submissionEnded() {
+    final submission = _submission!..removeListener(_submissionEnded);
+    _submission = null;
+    if (!mounted) return;
+    // Only the editor itself closes, and only while it is the page shown: a
+    // page opened above it meanwhile stays, and the editor under it stays
+    // editable, measured against the account as read again after the save.
+    final closes = submission.succeeded && (ModalRoute.of(context)?.isCurrent ?? false);
+    setState(() => _saved = closes);
+    if (!closes) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(Navigator.of(context).maybePop());
+    });
+  }
+
+  @override
+  bool get guardsLeave => _dirty && !_busy && !_discarded;
+
+  @override
+  Future<bool> askLeave() async {
+    final discard = await _confirmDiscardEdits(context);
+    return mounted && discard;
+  }
+
+  @override
+  void leave() => setState(() => _discarded = true);
+
+  @override
   void dispose() {
+    AppLeaveGuards.remove(this);
+    _submission?.removeListener(_submissionEnded);
+    if (_dirty && !_discarded) _drafts.keep(_draftKey, _changes(), submission: _submission);
     _form.dispose();
     _name.dispose();
     _website.dispose();
@@ -335,9 +456,9 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
   /// The profile image Pixiv holds now, as the account stores it. Pixiv gives
   /// one size, which serves for each of the account's. Null when it cannot be
   /// read: the old one stays until the account is next signed in.
-  Future<LocalUserProfileImageUrls?> _currentAvatarUrls() async {
+  static Future<LocalUserProfileImageUrls?> _currentAvatarUrls(int userId) async {
     try {
-      final url = (await pixivApi.getUserDetail(userId: widget.userId)).user.profileImageUrls.medium;
+      final url = (await pixivApi.getUserDetail(userId: userId)).user.profileImageUrls.medium;
       return url.isEmpty ? null : LocalUserProfileImageUrls(px16X16: url, px50X50: url, px170X170: url);
     } catch (_) {
       return null;
@@ -361,11 +482,21 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
       setState(() => _nameError = t.nameRequired);
       return false;
     }
+    if (_busy) return false;
     final avatar = _avatar;
+    // Taken now: the save goes on, and is reported, should the page go.
+    final userId = widget.userId;
+    final account = _account;
+    final container = ProviderScope.containerOf(context, listen: false);
+    // Closed with the account's scope, should another account, or the same
+    // one signed in again, take over meanwhile.
+    final scope = container.listen(appDraftsProvider, (_, _) {});
+    bool sameAccount() => !scope.closed && pixivAccountNotifier.value?.user.id == account;
+    final submission = _drafts.submit(_draftKey, _changes());
     setState(() {
       _nameError = null;
       _avatarError = null;
-      _busy = true;
+      _follow(submission);
     });
     try {
       await pixivApi.postUserProfileEdit(
@@ -382,10 +513,15 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
           profileImage: avatar == null ? null : ProfileImageUpload(bytes: avatar, fileName: profileImageFileName, mime: profileImageMime),
         ),
       );
-      final avatarUrls = avatar == null ? null : await _currentAvatarUrls();
-      if (!mounted || pixivAccountNotifier.value?.user.id != _account) return false;
-      ref.invalidate(editableUserDetailProvider(widget.userId));
-      ref.invalidate(userDetailProvider(UserDetailArgs(userId: widget.userId)));
+      // Read with the account that saved, never with one that took over since.
+      final avatarUrls = avatar == null || !sameAccount() ? null : await _currentAvatarUrls(userId);
+      // Closes whichever page shows these changes now, and forgets them if
+      // they are kept.
+      submission.succeed();
+      if (!sameAccount()) return false;
+      container
+        ..invalidate(editableUserDetailProvider(userId))
+        ..invalidate(userDetailProvider(UserDetailArgs(userId: userId)));
       // The account card and settings read the stored account, not the profile.
       // From the API's copy: it holds the access token as last refreshed.
       if (pixivApi.account() case final account?) {
@@ -396,24 +532,19 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
         );
       }
       FrostToast.success(t.saved);
-      setState(() => _saved = true);
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) unawaited(Navigator.of(context).maybePop());
-      });
       return true;
     } catch (error) {
-      if (mounted && pixivAccountNotifier.value?.user.id == _account) {
-        final complaint = await _avatarComplaint(error);
-        if (!mounted) return false;
-        if (complaint != null) {
-          setState(() => _avatarError = complaint);
-        } else {
-          toastErrorWithCause(t.failed, error);
-        }
+      submission.fail();
+      if (!sameAccount()) return false;
+      final complaint = mounted ? await _avatarComplaint(error) : null;
+      if (complaint != null && mounted) {
+        setState(() => _avatarError = complaint);
+      } else {
+        toastErrorWithCause(t.failed, error);
       }
       return false;
     } finally {
-      if (mounted) setState(() => _busy = false);
+      scope.close();
     }
   }
 
@@ -425,6 +556,8 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
       title: t.title,
       dirty: _dirty,
       busy: _busy,
+      discarded: _discarded,
+      onDiscard: () => setState(() => _discarded = true),
       blocked: _avatarStep == _AvatarStep.working,
       onSave: () => unawaited(_form.submit()),
       fields: FrostForm(
@@ -521,7 +654,11 @@ class _WorkspaceForm extends ConsumerStatefulWidget {
   ConsumerState<_WorkspaceForm> createState() => _WorkspaceFormState();
 }
 
-class _WorkspaceFormState extends ConsumerState<_WorkspaceForm> {
+/// A workspace edit not yet saved: one entry per field, null where
+/// unchanged.
+typedef _WorkspaceChanges = List<String?>;
+
+class _WorkspaceFormState extends ConsumerState<_WorkspaceForm> implements AppLeaveGuard {
   final _form = FrostFormController();
   late final String? _account = pixivAccountNotifier.value?.user.id;
   late final _pc = TextEditingController(text: widget.workspace.pc);
@@ -537,7 +674,8 @@ class _WorkspaceFormState extends ConsumerState<_WorkspaceForm> {
   late final _chair = TextEditingController(text: widget.workspace.chair);
   late final _comment = TextEditingController(text: widget.workspace.comment);
 
-  late final _fields = [
+  /// Each field with the value it has in the workspace as last loaded.
+  List<(TextEditingController, String)> get _fields => [
     (_pc, widget.workspace.pc),
     (_monitor, widget.workspace.monitor),
     (_tool, widget.workspace.tool),
@@ -552,13 +690,78 @@ class _WorkspaceFormState extends ConsumerState<_WorkspaceForm> {
     (_comment, widget.workspace.comment),
   ];
 
-  bool _busy = false;
   bool _saved = false;
+
+  /// The changes were discarded on purpose; nothing is kept for later.
+  bool _discarded = false;
+
+  late final AppDrafts _drafts = ref.read(appDraftsProvider);
+  late final Object _draftKey = (#workspaceEdit, widget.userId);
+
+  /// The save of the changes shown, this page's own or one an earlier page
+  /// started; null once it has ended. The fields take no edits meanwhile, so
+  /// what is shown is what is being saved.
+  DraftSubmission<_WorkspaceChanges>? _submission;
+
+  bool get _busy => _submission?.pending ?? false;
 
   bool get _dirty => !_saved && _fields.any((field) => field.$1.text != field.$2);
 
   @override
+  void initState() {
+    super.initState();
+    // Edits this page held when a navigation took it away come back over the
+    // workspace as loaded now, field by field.
+    if (_drafts.take<_WorkspaceChanges>(_draftKey) case final kept? when kept.draft.length == _fields.length) {
+      for (final (index, field) in _fields.indexed) {
+        if (kept.draft[index] case final text?) field.$1.text = text;
+      }
+      if (kept.submission case final submission?) _follow(submission);
+    }
+    AppLeaveGuards.add(this);
+  }
+
+  /// The fields that differ from the workspace as loaded.
+  _WorkspaceChanges _changes() => [for (final (controller, loaded) in _fields) controller.text == loaded ? null : controller.text];
+
+  void _follow(DraftSubmission<_WorkspaceChanges> submission) {
+    _submission?.removeListener(_submissionEnded);
+    _submission = submission..addListener(_submissionEnded);
+  }
+
+  /// Saved changes close the page; changes that failed stay for another try.
+  void _submissionEnded() {
+    final submission = _submission!..removeListener(_submissionEnded);
+    _submission = null;
+    if (!mounted) return;
+    // Only the editor itself closes, and only while it is the page shown: a
+    // page opened above it meanwhile stays, and the editor under it stays
+    // editable, measured against the account as read again after the save.
+    final closes = submission.succeeded && (ModalRoute.of(context)?.isCurrent ?? false);
+    setState(() => _saved = closes);
+    if (!closes) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(Navigator.of(context).maybePop());
+    });
+  }
+
+  @override
+  bool get guardsLeave => _dirty && !_busy && !_discarded;
+
+  @override
+  Future<bool> askLeave() async {
+    final discard = await _confirmDiscardEdits(context);
+    return mounted && discard;
+  }
+
+  @override
+  void leave() => setState(() => _discarded = true);
+
+  @override
   void dispose() {
+    AppLeaveGuards.remove(this);
+    _submission?.removeListener(_submissionEnded);
+    if (_dirty && !_discarded) _drafts.keep(_draftKey, _changes(), submission: _submission);
     _form.dispose();
     for (final field in _fields) {
       field.$1.dispose();
@@ -567,8 +770,18 @@ class _WorkspaceFormState extends ConsumerState<_WorkspaceForm> {
   }
 
   Future<bool> _save() async {
+    if (_busy) return false;
     final t = context.t.profileEdit;
-    setState(() => _busy = true);
+    // Taken now: the save goes on, and is reported, should the page go.
+    final userId = widget.userId;
+    final account = _account;
+    final container = ProviderScope.containerOf(context, listen: false);
+    // Closed with the account's scope, should another account, or the same
+    // one signed in again, take over meanwhile.
+    final scope = container.listen(appDraftsProvider, (_, _) {});
+    bool sameAccount() => !scope.closed && pixivAccountNotifier.value?.user.id == account;
+    final submission = _drafts.submit(_draftKey, _changes());
+    setState(() => _follow(submission));
     try {
       await pixivApi.postUserWorkspaceEdit(
         edit: UserWorkspaceEdit(
@@ -586,20 +799,21 @@ class _WorkspaceFormState extends ConsumerState<_WorkspaceForm> {
           comment: _comment.text,
         ),
       );
-      if (!mounted || pixivAccountNotifier.value?.user.id != _account) return false;
-      ref.invalidate(editableUserDetailProvider(widget.userId));
-      ref.invalidate(userDetailProvider(UserDetailArgs(userId: widget.userId)));
+      // Closes whichever page shows these changes now, and forgets them if
+      // they are kept.
+      submission.succeed();
+      if (!sameAccount()) return false;
+      container
+        ..invalidate(editableUserDetailProvider(userId))
+        ..invalidate(userDetailProvider(UserDetailArgs(userId: userId)));
       FrostToast.success(t.saved);
-      setState(() => _saved = true);
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) unawaited(Navigator.of(context).maybePop());
-      });
       return true;
     } catch (error) {
-      if (mounted && pixivAccountNotifier.value?.user.id == _account) toastErrorWithCause(t.failed, error);
+      submission.fail();
+      if (sameAccount()) toastErrorWithCause(t.failed, error);
       return false;
     } finally {
-      if (mounted) setState(() => _busy = false);
+      scope.close();
     }
   }
 
@@ -611,6 +825,8 @@ class _WorkspaceFormState extends ConsumerState<_WorkspaceForm> {
       title: t.title,
       dirty: _dirty,
       busy: _busy,
+      discarded: _discarded,
+      onDiscard: () => setState(() => _discarded = true),
       onSave: () => unawaited(_form.submit()),
       fields: FrostForm(
         controller: _form,

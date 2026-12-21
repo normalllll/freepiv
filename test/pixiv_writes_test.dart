@@ -29,6 +29,7 @@ import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/enums.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/responses.dart';
 import 'package:freepiv/ui/compositions/bookmark_options.dart';
 import 'package:frost_ui/frost_ui.dart';
+import 'package:go_router/go_router.dart';
 
 import 'support/pilot_harness.dart';
 
@@ -627,6 +628,206 @@ void main() {
         await tester.pumpAndSettle(const Duration(seconds: 6));
       });
     }
+
+    group('taken away by a navigation', () {
+      GoRouter router(WidgetTester tester) => GoRouter.of(tester.element(find.byType(FrostForm)));
+
+      Future<void> leaveAndReturn(WidgetTester tester) async {
+        router(tester).go('/elsewhere');
+        await settlePilot(tester);
+        expect(find.byType(FrostForm), findsNothing);
+        GoRouter.of(tester.element(find.textContaining('opened /elsewhere'))).go('/');
+        await settlePilot(tester);
+      }
+
+      for (final (name, page) in [('profile', const ProfileEditPage()), ('workspace', const WorkspaceEditPage())]) {
+        testWidgets('$name: unsaved edits come back when the page opens again', (tester) async {
+          await mountPilotPage(tester, page);
+          final original = tester.widget<EditableText>(_field(1)).controller.text;
+          await tester.enterText(_field(0), 'Edited');
+          await settlePilot(tester, frames: 2);
+          await leaveAndReturn(tester);
+          expect(tester.widget<EditableText>(_field(0)).controller.text, 'Edited');
+          expect(tester.widget<EditableText>(_field(1)).controller.text, original);
+          expect(_api.writes, isEmpty, reason: 'nothing is sent from a draft');
+        });
+
+        testWidgets('$name: a save that fails after the page went leaves the edits for next time, and nothing is sent again', (tester) async {
+          await mountPilotPage(tester, page);
+          await tester.enterText(_field(0), 'Edited');
+          await settlePilot(tester, frames: 2);
+          _api
+            ..gate = Completer<void>()
+            ..failure = StateError('offline');
+          await tester.tap(find.text(t.profileEdit.save));
+          await tester.pump();
+          await leaveAndReturn(tester);
+          _api.gate!.complete();
+          await settlePilot(tester);
+          expect(tester.takeException(), isNull);
+          expect(tester.widget<EditableText>(_field(0)).controller.text, 'Edited');
+          expect(_api.writes, isEmpty);
+          await tester.pumpAndSettle(const Duration(seconds: 6));
+        });
+
+        testWidgets('$name: a save that succeeds after the page went leaves no draft behind', (tester) async {
+          await mountPilotPage(tester, page);
+          final original = tester.widget<EditableText>(_field(0)).controller.text;
+          await tester.enterText(_field(0), 'Edited');
+          await settlePilot(tester, frames: 2);
+          _api.gate = Completer<void>();
+          await tester.tap(find.text(t.profileEdit.save));
+          await tester.pump();
+          router(tester).go('/elsewhere');
+          await settlePilot(tester);
+          _api.gate!.complete();
+          await settlePilot(tester);
+          expect(tester.takeException(), isNull);
+          expect(_api.writes, [name]);
+          GoRouter.of(tester.element(find.textContaining('opened /elsewhere'))).go('/');
+          await settlePilot(tester);
+          expect(tester.widget<EditableText>(_field(0)).controller.text, original, reason: 'the page reads the account again, without a stale draft');
+          await tester.pumpAndSettle(const Duration(seconds: 6));
+        });
+
+        testWidgets('$name: Back during a save leaves without asking, and the save still settles the edits', (tester) async {
+          await mountPilotPage(tester, page);
+          final original = tester.widget<EditableText>(_field(0)).controller.text;
+          router(tester).go('/elsewhere');
+          await settlePilot(tester);
+          unawaited(GoRouter.of(tester.element(find.textContaining('opened /elsewhere'))).push('/'));
+          await settlePilot(tester);
+          await tester.enterText(_field(0), 'Edited');
+          await settlePilot(tester, frames: 2);
+          _api.gate = Completer<void>();
+          await tester.tap(find.text(t.profileEdit.save));
+          await tester.pump();
+          await tester.binding.handlePopRoute();
+          await settlePilot(tester);
+          expect(find.text(t.profileEdit.discardTitle), findsNothing, reason: 'no discard question over a save under way');
+          expect(find.byType(FrostForm), findsNothing);
+          _api.gate!.complete();
+          await settlePilot(tester);
+          expect(tester.takeException(), isNull);
+          expect(_api.writes, [name]);
+          unawaited(GoRouter.of(tester.element(find.textContaining('opened /elsewhere'))).push('/'));
+          await settlePilot(tester);
+          expect(tester.widget<EditableText>(_field(0)).controller.text, original, reason: 'saved edits leave no draft');
+          await tester.pumpAndSettle(const Duration(seconds: 6));
+        });
+
+        testWidgets('$name: a save that ends while another page is open above the editor leaves that page open', (tester) async {
+          await mountPilotPage(tester, page);
+          router(tester).go('/elsewhere');
+          await settlePilot(tester);
+          unawaited(GoRouter.of(tester.element(find.textContaining('opened /elsewhere'))).push('/'));
+          await settlePilot(tester);
+          await tester.enterText(_field(0), 'Edited');
+          await settlePilot(tester, frames: 2);
+          _api.gate = Completer<void>();
+          await tester.tap(find.text(t.profileEdit.save));
+          await tester.pump();
+          unawaited(router(tester).push('/above'));
+          await settlePilot(tester);
+          _api.gate!.complete();
+          await settlePilot(tester);
+          expect(_api.writes, [name]);
+          expect(find.text('opened /above'), findsOneWidget, reason: 'the page above stays');
+          // Back on the editor, it still edits and saves.
+          await tester.binding.handlePopRoute();
+          await settlePilot(tester);
+          expect(find.byType(FrostForm), findsOneWidget);
+          await tester.enterText(_field(0), 'Again');
+          await settlePilot(tester, frames: 2);
+          expect(_saveButton(tester).onPressed, isNotNull);
+          await tester.tap(find.text(t.profileEdit.save));
+          await settlePilot(tester);
+          expect(_api.writes, [name, name]);
+          expect(name == 'profile' ? _api.profile!.userName : _api.workspace!.pc, 'Again');
+          await tester.pumpAndSettle(const Duration(seconds: 6));
+        });
+
+        testWidgets('$name: edits whose save is under way come back waiting for it, are not saved twice, and end with it', (tester) async {
+          await mountPilotPage(tester, page);
+          final original = tester.widget<EditableText>(_field(0)).controller.text;
+          await tester.enterText(_field(0), 'Edited');
+          await settlePilot(tester, frames: 2);
+          _api.gate = Completer<void>();
+          await tester.tap(find.text(t.profileEdit.save));
+          await tester.pump();
+          await leaveAndReturn(tester);
+          expect(tester.widget<EditableText>(_field(0)).controller.text, 'Edited');
+          expect(_saveButton(tester).onPressed, isNull, reason: 'the edits are being saved already');
+          expect(_busyFields(tester), isTrue);
+          _api.gate!.complete();
+          await settlePilot(tester);
+          expect(tester.takeException(), isNull);
+          expect(_api.writes, [name], reason: 'saved once');
+          expect(_saveButton(tester).onPressed, isNull, reason: 'nothing left to save');
+          await leaveAndReturn(tester);
+          expect(tester.widget<EditableText>(_field(0)).controller.text, original, reason: 'no draft of what was saved');
+          await tester.pumpAndSettle(const Duration(seconds: 6));
+        });
+
+        testWidgets('$name: a save that fails while its edits are back on the page leaves them to edit and save again', (tester) async {
+          await mountPilotPage(tester, page);
+          await tester.enterText(_field(0), 'Edited');
+          await settlePilot(tester, frames: 2);
+          _api
+            ..gate = Completer<void>()
+            ..failure = StateError('offline');
+          await tester.tap(find.text(t.profileEdit.save));
+          await tester.pump();
+          await leaveAndReturn(tester);
+          _api.gate!.complete();
+          await settlePilot(tester);
+          expect(tester.widget<EditableText>(_field(0)).controller.text, 'Edited');
+          expect(_saveButton(tester).onPressed, isNotNull);
+          expect(_busyFields(tester), isFalse);
+          _api
+            ..gate = null
+            ..failure = null;
+          await tester.enterText(_field(0), 'Newer');
+          await settlePilot(tester, frames: 2);
+          await tester.tap(find.text(t.profileEdit.save));
+          await settlePilot(tester);
+          expect(_api.writes, [name]);
+          expect(name == 'profile' ? _api.profile!.userName : _api.workspace!.pc, 'Newer');
+          await tester.pumpAndSettle(const Duration(seconds: 6));
+        });
+      }
+
+      testWidgets('profile: edits come back over the profile as loaded again, field by field', (tester) async {
+        var detail = sampleUserDetail;
+        await mountPilotPage(
+          tester,
+          const ProfileEditPage(),
+          overrides: {editableUserDetailProvider: editableUserDetailProvider.overrideWith((ref, userId) async => detail)},
+        );
+        await tester.enterText(_field(0), 'Edited');
+        await settlePilot(tester, frames: 2);
+        router(tester).go('/elsewhere');
+        await settlePilot(tester);
+        final user = sampleUserDetail.user;
+        detail = UserDetailResult(
+          user: UserInfo(
+            id: user.id,
+            name: user.name,
+            account: user.account,
+            profileImageUrls: user.profileImageUrls,
+            comment: 'Bio from elsewhere',
+            isFollowed: false,
+          ),
+          profile: sampleUserDetail.profile,
+          profilePublicity: sampleUserDetail.profilePublicity,
+          workspace: sampleUserDetail.workspace,
+        );
+        GoRouter.of(tester.element(find.textContaining('opened /elsewhere'))).go('/');
+        await settlePilot(tester);
+        expect(tester.widget<EditableText>(_field(0)).controller.text, 'Edited');
+        expect(tester.widget<EditableText>(_field(3)).controller.text, 'Bio from elsewhere', reason: 'a field not edited here shows what was saved elsewhere');
+      });
+    });
     testWidgets('a failed read offers a retry', (tester) async {
       await mountPilotPage(
         tester,
@@ -713,3 +914,10 @@ class _EmptyFollowing extends UserFollowingListSource {
   @override
   Future<UserPageResult> loadFirstPage() async => const UserPageResult(userPreviews: []);
 }
+
+FrostButton _saveButton(WidgetTester tester) =>
+    tester.widget<FrostButton>(find.byWidgetPredicate((widget) => widget is FrostButton && widget.label == t.profileEdit.save).first);
+
+/// Whether the form's fields take no input, as while a save is under way.
+bool _busyFields(WidgetTester tester) =>
+    tester.widgetList<AbsorbPointer>(find.ancestor(of: find.byType(FrostForm), matching: find.byType(AbsorbPointer))).any((absorb) => absorb.absorbing);

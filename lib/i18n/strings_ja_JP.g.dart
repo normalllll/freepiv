@@ -153,7 +153,7 @@ class _Translations$appSearch$ja_JP extends Translations$appSearch$en_US {
 	final TranslationsJaJp _root; // ignore: unused_field
 
 	// Translations
-	@override String get placeholder => 'イラスト・小説・ユーザーを検索';
+	@override String get placeholder => 'Pixiv を検索';
 	@override String get allHistory => 'すべての履歴';
 	@override String get allTrendingTags => 'すべての人気タグ';
 	@override String searchIllust({required Object query}) => '「${query}」をイラスト・マンガで検索';
@@ -307,7 +307,6 @@ class _Translations$navigation$ja_JP extends Translations$navigation$en_US {
 
 	// Translations
 	@override String get backToFirst => '最初のページに戻る';
-	@override String get activity => '新着';
 	@override String get home => 'ホーム';
 	@override String get search => '検索';
 	@override String get newest => '最新';
@@ -749,7 +748,7 @@ class _Translations$pixivision$ja_JP extends Translations$pixivision$en_US {
 
 	// Translations
 	@override String get title => 'pixivision';
-	@override String get searchHint => '記事を検索';
+	@override String get searchHint => 'pixivision を検索';
 	@override String get latest => '新着';
 	@override String get ranking => '月間ランキング';
 	@override String get recommended => 'おすすめ';
@@ -2030,7 +2029,7 @@ extension on TranslationsJaJp {
 			'accounts.switchFailed' => 'アカウントを切り替えられませんでした',
 			'accounts.addTitle' => 'アカウントを追加',
 			'accounts.addIntro' => 'ブラウザで別の pixiv アカウントにログインします。現在のアカウントはログインしたままです。',
-			'appSearch.placeholder' => 'イラスト・小説・ユーザーを検索',
+			'appSearch.placeholder' => 'Pixiv を検索',
 			'appSearch.allHistory' => 'すべての履歴',
 			'appSearch.allTrendingTags' => 'すべての人気タグ',
 			'appSearch.searchIllust' => ({required Object query}) => '「${query}」をイラスト・マンガで検索',
@@ -2139,7 +2138,6 @@ extension on TranslationsJaJp {
 			'discover.emptyHistory' => '検索履歴がここに表示されます',
 			'app.title' => 'freepiv',
 			'navigation.backToFirst' => '最初のページに戻る',
-			'navigation.activity' => '新着',
 			'navigation.home' => 'ホーム',
 			'navigation.search' => '検索',
 			'navigation.newest' => '最新',
@@ -2521,9 +2519,9 @@ extension on TranslationsJaJp {
 			'user.meta.novelPages' => ({required Object count}) => '${count} ページ',
 			'user.error.missingUser' => 'ユーザー ID またはユーザー詳細がありません。',
 			'newest.audience.following' => 'フォロー中',
+			'newest.audience.mypixiv' => 'マイピク',
 			_ => null,
 		} ?? switch (path) {
-			'newest.audience.mypixiv' => 'マイピク',
 			'newest.audience.everyone' => 'みんな',
 			'newest.workType.illustManga' => 'イラスト・マンガ',
 			'newest.workType.illust' => 'イラスト',
@@ -2812,7 +2810,7 @@ extension on TranslationsJaJp {
 			'fanbox.runtimeHelp' => 'Microsoft のサイトで Evergreen Runtime を選択してください。オンラインインストールに失敗した場合はスタンドアロン版を利用できます。他のアプリ機能には影響しません。',
 			'fanbox.runtimeRecheck' => '再確認',
 			'pixivision.title' => 'pixivision',
-			'pixivision.searchHint' => '記事を検索',
+			'pixivision.searchHint' => 'pixivision を検索',
 			'pixivision.latest' => '新着',
 			'pixivision.ranking' => '月間ランキング',
 			'pixivision.recommended' => 'おすすめ',

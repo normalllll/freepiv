@@ -7,7 +7,9 @@ import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:freepiv/core/downloads/download_file_system.dart';
 import 'package:freepiv/core/downloads/download_manager.dart';
 import 'package:freepiv/core/downloads/download_models.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:freepiv/app/drafts.dart';
 import 'package:freepiv/core/services/app_settings.dart';
 import 'package:freepiv/core/services/app_settings_providers.dart';
 import 'package:freepiv/i18n/strings.g.dart';
@@ -22,8 +24,12 @@ class FanboxSignedOut implements Exception {}
 
 @riverpod
 class FanboxOperation extends _$FanboxOperation {
+  /// An operation of another FANBOX session neither holds this one up nor
+  /// reports here.
   @override
-  Future<void> build(String scope) async {}
+  Future<void> build(String scope) async {
+    ref.watch(fanboxSessionLifeProvider);
+  }
   Future<bool> run(Future<void> Function() operation) async {
     if (state.isLoading) return false;
     state = const AsyncLoading();
@@ -75,6 +81,20 @@ class FanboxSession extends _$FanboxSession {
     });
   }
 }
+
+/// One FANBOX session, from signing in to signing out or switching: what is
+/// tied to the session rather than to the Pixiv account, such as drafts and
+/// operations under way, lives as long as it does. Signing in to FANBOX
+/// again, as anyone, starts a new one.
+class FanboxSessionLife {
+  /// Drafts written in this session.
+  final drafts = AppDrafts();
+}
+
+final fanboxSessionLifeProvider = Provider<FanboxSessionLife>((ref) {
+  ref.watch(fanboxSessionProvider.select((session) => session.value));
+  return FanboxSessionLife();
+});
 
 FanboxApi _createApi(String session, AppProxySettings proxy) =>
     FanboxApi(session: session, proxy: proxy.activeUrl, language: LocaleSettings.currentLocale.languageTag, acceptInvalidCerts: false);

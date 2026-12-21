@@ -155,7 +155,7 @@ class Translations$appSearch$en_US {
 	final Translations _root; // ignore: unused_field
 
 	// Translations
-	String get placeholder => 'Search illustrations, novels, users';
+	String get placeholder => 'Search Pixiv';
 	String get allHistory => 'All history';
 	String get allTrendingTags => 'All trending tags';
 	String searchIllust({required Object query}) => 'Search illustrations & manga for “${query}”';
@@ -309,7 +309,6 @@ class Translations$navigation$en_US {
 
 	// Translations
 	String get backToFirst => 'Back to first page';
-	String get activity => 'Activity';
 	String get home => 'Home';
 	String get search => 'Search';
 	String get newest => 'Newest';
@@ -751,7 +750,7 @@ class Translations$pixivision$en_US {
 
 	// Translations
 	String get title => 'pixivision';
-	String get searchHint => 'Search articles';
+	String get searchHint => 'Search pixivision';
 	String get latest => 'Latest';
 	String get ranking => 'Monthly ranking';
 	String get recommended => 'Recommended';
@@ -2032,7 +2031,7 @@ extension on Translations {
 			'accounts.switchFailed' => 'Could not switch account',
 			'accounts.addTitle' => 'Add account',
 			'accounts.addIntro' => 'Sign in with another Pixiv account in the browser. The current account stays signed in.',
-			'appSearch.placeholder' => 'Search illustrations, novels, users',
+			'appSearch.placeholder' => 'Search Pixiv',
 			'appSearch.allHistory' => 'All history',
 			'appSearch.allTrendingTags' => 'All trending tags',
 			'appSearch.searchIllust' => ({required Object query}) => 'Search illustrations & manga for “${query}”',
@@ -2141,7 +2140,6 @@ extension on Translations {
 			'discover.emptyHistory' => 'Your searches will appear here',
 			'app.title' => 'freepiv',
 			'navigation.backToFirst' => 'Back to first page',
-			'navigation.activity' => 'Activity',
 			'navigation.home' => 'Home',
 			'navigation.search' => 'Search',
 			'navigation.newest' => 'Newest',
@@ -2523,9 +2521,9 @@ extension on Translations {
 			'user.meta.novelPages' => ({required Object count}) => '${count} pages',
 			'user.error.missingUser' => 'User id or user detail is missing.',
 			'newest.audience.following' => 'Following',
+			'newest.audience.mypixiv' => 'MyPixiv',
 			_ => null,
 		} ?? switch (path) {
-			'newest.audience.mypixiv' => 'MyPixiv',
 			'newest.audience.everyone' => 'Everyone',
 			'newest.workType.illustManga' => 'Illust & Manga',
 			'newest.workType.illust' => 'Illust',
@@ -2814,7 +2812,7 @@ extension on Translations {
 			'fanbox.runtimeHelp' => 'Choose Evergreen Runtime on the Microsoft website. If the online installer fails, use the standalone installer. Other app features remain available.',
 			'fanbox.runtimeRecheck' => 'Check again',
 			'pixivision.title' => 'pixivision',
-			'pixivision.searchHint' => 'Search articles',
+			'pixivision.searchHint' => 'Search pixivision',
 			'pixivision.latest' => 'Latest',
 			'pixivision.ranking' => 'Monthly ranking',
 			'pixivision.recommended' => 'Recommended',

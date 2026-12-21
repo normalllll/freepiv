@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +8,7 @@ import 'package:freepiv/app/immersive_pages.dart';
 import 'package:freepiv/app/refresh/app_refresh.dart';
 import 'package:freepiv/app/router/app_navigation.dart';
 import 'package:freepiv/app/router/app_route.dart';
+import 'package:freepiv/app/router/leave_guards.dart';
 import 'package:freepiv/core/services/app_settings_providers.dart';
 import 'package:freepiv/features/downloads/presentation/download_entry.dart';
 import 'package:freepiv/features/search/presentation/app_search.dart';
@@ -55,12 +58,15 @@ class RouterShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final translations = context.t;
     final path = location.path;
-    final atDestinationRoot = (routeDepth == 0 && isMobileNavigationPath(path)) || atSecondaryRoot;
+    final sidebar = FrostAutoScaffold.usesHorizontalLayoutOf(context);
+    // A secondary destination chosen in the sidebar is a root only beside the
+    // sidebar that lists it; under the bottom bar it covers the destination it
+    // was chosen over, and Back returns there.
+    final atDestinationRoot = (routeDepth == 0 && isMobileNavigationPath(path)) || (sidebar && atSecondaryRoot);
     // The login page is where signed-out navigation ends up; there is no page
     // to go back to from it.
     final canGoBack = !atDestinationRoot && AppRoute.match(path) != AppRoute.login;
     final downloads = ref.watch(downloadActivityProvider);
-    final sidebar = FrostAutoScaffold.usesHorizontalLayoutOf(context);
     // The bottom bar has no download entry over the page; Me, which lists
     // Downloads, carries its count and progress instead.
     final primary = [
@@ -120,7 +126,13 @@ class RouterShell extends ConsumerWidget {
         titleBarSearch: const AppTitleBarSearch(),
         titleBarSearchPlacement: FrostCaptionSearchPlacement.end,
         routeDepth: routeDepth,
-        backToFirst: FrostShellBackToFirst(label: translations.navigation.backToFirst, icon: PivIcons.home, onPressed: onBackToFirst),
+        // The shell clears the stack itself, past each page's own PopScope: the
+        // pages that guard their work are asked first.
+        backToFirst: FrostShellBackToFirst(
+          label: translations.navigation.backToFirst,
+          icon: PivIcons.home,
+          onPressed: () => unawaited(_leaveThen(onBackToFirst)),
+        ),
         taskEntry: appDownloadTaskEntry(sidebar: sidebar, hidden: immersivePageCount.value > 0),
         child: AppSearchPlacementProbe(child: child),
       ),
@@ -221,7 +233,12 @@ String? fallbackPathFor(String path) {
 }
 
 FrostIconData _secondaryIcon(AppRoute route) => switch (route) {
-  AppRoute.fanbox => PivIcons.heart,
+  AppRoute.fanbox => PivIcons.inbox,
   AppRoute.settings => PivIcons.settings,
   _ => PivIcons.more,
 };
+
+/// Runs [navigate] once every page that would lose work agrees to go.
+Future<void> _leaveThen(VoidCallback navigate) async {
+  if (await AppLeaveGuards.confirm()) navigate();
+}

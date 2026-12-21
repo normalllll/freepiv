@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:freepiv/app/app.dart';
+import 'package:freepiv/app/frost_config.dart';
 import 'package:freepiv/app/refresh/app_refresh.dart';
 import 'package:freepiv/app/router/app_navigation.dart';
 import 'package:freepiv/app/router/app_route.dart';
@@ -16,9 +18,13 @@ import 'package:freepiv/features/fanbox/browse_page.dart';
 import 'package:freepiv/features/home/presentation/home_page.dart';
 import 'package:freepiv/features/illust/presentation/illust_detail_page.dart';
 import 'package:freepiv/features/settings/presentation/settings_page.dart';
+import 'package:freepiv/features/user_detail/logic/user_detail_logic.dart';
 import 'package:freepiv/features/user_detail/presentation/user_detail_page.dart';
+import 'package:freepiv/i18n/strings.g.dart';
 import 'package:freepiv/ui/compositions/avatar_flight.dart';
 import 'package:frost_ui/frost_ui.dart';
+
+import 'support/pilot_harness.dart';
 
 /// The app itself, with its router, shell wiring and sample data.
 Future<void> _mount(WidgetTester tester, {String at = '/', Size size = const Size(1147, 717)}) async {
@@ -59,6 +65,10 @@ FrostShell _shell(WidgetTester tester) => tester.widget<FrostShell>(find.byType(
 
 /// A phone: the bottom bar layout.
 const _phone = Size(390, 844);
+
+/// A narrow window under the bottom bar, where a secondary page needs its own
+/// way back.
+const _narrow = Size(395, 793);
 
 /// The route of a secondary destination's root page.
 ModalRoute<Object?> _secondaryRoute(WidgetTester tester, AppRoute route) {
@@ -149,7 +159,7 @@ void main() {
   testWidgets('the sidebar lists every destination; the bottom bar keeps FANBOX and settings in the secondary group', (tester) async {
     await _mount(tester);
     final shell = _shell(tester);
-    expect(shell.destinations.map((destination) => destination.label), ['Home', 'Activity', 'Me', 'FANBOX', 'Settings']);
+    expect(shell.destinations.map((destination) => destination.label), ['Home', 'Newest', 'Me', 'FANBOX', 'Settings']);
     expect(shell.secondary, isNull);
     expect(appSecondaryRoutes, [AppRoute.fanbox, AppRoute.settings]);
     expect(shell.atDestinationRoot, isTrue);
@@ -159,7 +169,7 @@ void main() {
 
     tester.view.physicalSize = _phone;
     await _frames(tester);
-    expect(_shell(tester).destinations.map((destination) => destination.label), ['Home', 'Activity', 'Me']);
+    expect(_shell(tester).destinations.map((destination) => destination.label), ['Home', 'Newest', 'Me']);
     expect(_shell(tester).secondary!.destinations.map((destination) => destination.label), ['FANBOX', 'Settings']);
   });
 
@@ -361,6 +371,241 @@ void main() {
     expect(AppRouter.currentUri.path, AppRoute.me.path);
   });
 
+  group('a secondary destination chosen in the sidebar, then narrowed to the bottom bar', () {
+    Future<void> resize(WidgetTester tester, Size size) async {
+      tester.view.physicalSize = size;
+      await _frames(tester);
+    }
+
+    Future<void> tapSidebar(WidgetTester tester, AppRoute route) async {
+      final label = appRouteNavigationLabel(t, route);
+      await tester.tap(find.byWidgetPredicate((widget) => widget is FrostNavItem && widget.label == label).hitTestable().first);
+      await _frames(tester);
+    }
+
+    Finder back(WidgetTester tester) => find.byType(FrostCompactBackButton).hitTestable();
+
+    for (final route in appSecondaryRoutes) {
+      testWidgets('${route.path} gets Back, and Back, Escape and widening unwind predictably', (tester) async {
+        await _mount(tester);
+        await tapSidebar(tester, route);
+        expect(AppRouter.currentUri.path, route.path);
+        expect(_shell(tester).canGoBack, isFalse, reason: 'beside the sidebar it is a destination root');
+
+        // Narrow and wide again, more than once: the page stays and the root rule follows the layout.
+        for (final size in [_narrow, const Size(1147, 717), _narrow]) {
+          await resize(tester, size);
+          expect(AppRouter.currentUri.path, route.path);
+          expect(_shell(tester).canGoBack, size == _narrow, reason: 'at ${size.width} wide');
+        }
+        expect(back(tester), findsOneWidget, reason: 'the page has a way out');
+        await tester.tap(back(tester));
+        await _frames(tester);
+        expect(AppRouter.currentUri.path, AppRoute.home.path);
+
+        await resize(tester, const Size(1147, 717));
+        await tapSidebar(tester, route);
+        await resize(tester, _narrow);
+        await _escape(tester);
+        expect(AppRouter.currentUri.path, AppRoute.home.path, reason: 'Escape leaves it too');
+        expect(_shell(tester).selectedIndex, 0);
+      });
+    }
+  });
+
+  testWidgets('an author\'s location opens the section it names, bookmarks included', (tester) async {
+    await _mount(tester);
+    for (final (tab, kind) in [
+      (AppUserTab.novel, UserContentTabKind.novel),
+      (AppUserTab.bookmarks, UserContentTabKind.bookmarks),
+      (AppUserTab.illust, UserContentTabKind.illust),
+    ]) {
+      await _push(tester, AppLocations.user(sampleAccount.user.id, tab: tab));
+      expect(tester.widget<UserDetailContent>(find.byType(UserDetailContent)).initialTab, kind);
+      await _escape(tester);
+    }
+  });
+
+  group('names and scopes', () {
+    testWidgets('Newest is one name in the navigation and on its page', (tester) async {
+      await _mount(tester);
+      final index = appRouteDestinations.indexWhere((destination) => destination.route == AppRoute.newest);
+      expect(_shell(tester).destinations[index].label, t.navigation.newest);
+      await tester.tap(find.byWidgetPredicate((widget) => widget is FrostNavItem && widget.label == t.navigation.newest).hitTestable().first);
+      await _frames(tester);
+      expect(AppRouter.currentUri.path, AppRoute.newest.path);
+      expect(find.descendant(of: find.byType(FrostPageHeader), matching: find.text(t.navigation.newest)), findsWidgets);
+    });
+
+    testWidgets('FANBOX in the navigation does not wear the bookmark heart', (tester) async {
+      await _mount(tester);
+      final fanbox = _shell(tester).destinations[_sidebarIndex(AppRoute.fanbox)];
+      expect(fanbox.label, t.fanbox.title);
+      expect(fanbox.icon, isNot(PivIcons.heart));
+      expect(fanbox.icon, isNot(PivIcons.heartFilled));
+    });
+
+    testWidgets('the Pixiv search shows its whole placeholder in a desktop window', (tester) async {
+      await _mount(tester);
+      expect(_clipped(tester, find.text(t.appSearch.placeholder)), isFalse);
+    });
+
+    for (final size in [_narrow, const Size(305, 793)]) {
+      testWidgets('FANBOX at ${size.width.toInt()} wide gives its row to its name and section, and Search opens its field over the row', (tester) async {
+        await _mount(tester, size: size);
+        await _push(tester, AppRoute.fanbox.path);
+        final header = find.descendant(of: find.byType(FanboxBrowsePage), matching: find.byType(FrostPageHeader));
+        expect(find.descendant(of: header, matching: find.textContaining('${t.fanbox.title} · ')), findsOneWidget);
+        expect(find.byType(FrostSearchInput), findsNothing, reason: 'no field shares the row with the title');
+        // Search sits in the row, or under More where the whole title needs the room.
+        final inRow = find.descendant(of: header, matching: find.bySemanticsLabel(t.fanboxPage.searchPlaceholder)).hitTestable();
+        if (inRow.evaluate().isEmpty) {
+          await tester.tap(
+            find.descendant(of: header, matching: find.bySemanticsLabel(RegExp(FrostScope.labelsOf(tester.element(header)).more))).hitTestable().first,
+          );
+          await _frames(tester);
+          await tester.tap(find.text(t.fanboxPage.searchPlaceholder).hitTestable().last);
+        } else {
+          await tester.tap(inRow.first);
+        }
+        await _frames(tester);
+        final input = find.byType(FrostSearchInput);
+        expect(input, findsOneWidget);
+        expect(tester.widget<EditableText>(find.descendant(of: input, matching: find.byType(EditableText))).focusNode.hasFocus, isTrue);
+        expect(find.text(FrostScope.labelsOf(tester.element(input)).cancel), findsOneWidget, reason: 'the field covers the row');
+        await tester.enterText(find.descendant(of: input, matching: find.byType(EditableText)), 'harbour');
+        await tester.testTextInput.receiveAction(TextInputAction.search);
+        await _frames(tester);
+        expect(find.byType(FrostSearchInput), findsNothing, reason: 'the row comes back once searched');
+        expect(find.descendant(of: find.byType(FrostPageHeader), matching: find.textContaining('harbour')), findsOneWidget);
+        expectNoLayoutErrors(tester);
+      });
+    }
+
+    testWidgets('FANBOX beside the sidebar keeps its search field in the row', (tester) async {
+      await _mount(tester);
+      await _push(tester, AppRoute.fanbox.path);
+      expect(find.descendant(of: find.byType(FanboxBrowsePage), matching: find.byType(FrostSearchInput)), findsOneWidget);
+    });
+
+    for (final (route, local) in [(AppRoute.pixivision, () => t.pixivision.searchHint), (AppRoute.fanbox, () => t.fanboxPage.searchPlaceholder)]) {
+      testWidgets('on ${route.path} the Pixiv search and the page\'s own search name different scopes', (tester) async {
+        await _mount(tester);
+        await _push(tester, route.path);
+        final global = tester.widget<FrostCaptionSearch>(find.byType(FrostCaptionSearch)).placeholder;
+        final inputs = tester.widgetList<FrostSearchInput>(find.byType(FrostSearchInput)).map((input) => input.placeholder).toList();
+        expect(global, t.appSearch.placeholder);
+        expect(inputs, contains(local()));
+        expect(local(), isNot(global));
+        expect(global, contains('Pixiv'));
+        expect(local(), contains(route == AppRoute.fanbox ? 'FANBOX' : 'pixivision'));
+      });
+    }
+  });
+
+  group('leaving pages with unsaved work', () {
+    Finder field(int index) => find.descendant(of: find.byType(FrostTextField).at(index), matching: find.byType(EditableText));
+    String name(WidgetTester tester) => tester.widget<EditableText>(field(0)).controller.text;
+
+    Future<void> tapNav(WidgetTester tester, String label) async {
+      await tester.tap(find.byWidgetPredicate((widget) => widget is FrostNavItem && widget.label == label).hitTestable().first);
+      await _frames(tester);
+    }
+
+    Future<void> openProfile(WidgetTester tester) async {
+      await tapNav(tester, t.navigation.me);
+      await tester.tap(find.text(t.me.editProfile).hitTestable());
+      await _frames(tester);
+      expect(AppRouter.currentUri.path, AppRoute.meProfileEdit.path);
+    }
+
+    Future<void> edit(WidgetTester tester, String text) async {
+      await tester.enterText(field(0), text);
+      await _frames(tester);
+    }
+
+    testWidgets('a sidebar switch takes the editor away; opening it again brings the edits back until they are discarded', (tester) async {
+      await _mount(tester);
+      await openProfile(tester);
+      final original = name(tester);
+      await edit(tester, 'Edited name');
+
+      await tapNav(tester, t.navigation.home);
+      expect(AppRouter.currentUri.path, AppRoute.home.path, reason: 'the shell removed the editor');
+      await openProfile(tester);
+      expect(name(tester), 'Edited name', reason: 'the draft came back');
+
+      // Ordinary Back asks: keeping edits stays, discarding leaves and forgets them.
+      await _escape(tester);
+      expect(find.text(t.profileEdit.discardTitle), findsOneWidget);
+      await tester.tap(find.text(t.profileEdit.keepEditing));
+      await _frames(tester);
+      expect(AppRouter.currentUri.path, AppRoute.meProfileEdit.path);
+      await _escape(tester);
+      await tester.tap(find.text(t.profileEdit.discard));
+      await _frames(tester);
+      expect(AppRouter.currentUri.path, AppRoute.me.path);
+      await tester.tap(find.text(t.me.editProfile).hitTestable());
+      await _frames(tester);
+      expect(name(tester), original);
+    });
+
+    testWidgets('back to the first page asks first: cancel keeps the editor, confirm leaves once', (tester) async {
+      await _mount(tester, size: _narrow);
+      await tester.tap(find.text(t.navigation.me).hitTestable().last);
+      await _frames(tester);
+      await _push(tester, AppRoute.meFollowing.path);
+      await _push(tester, AppRoute.meProfileEdit.path);
+      final original = name(tester);
+      await edit(tester, 'Edited name');
+      final backToFirst = find.byWidgetPredicate((widget) => widget is FrostButton && widget.label == t.navigation.backToFirst).hitTestable();
+
+      await tester.tap(backToFirst);
+      await _frames(tester);
+      expect(find.text(t.profileEdit.discardTitle), findsOneWidget);
+      await tester.tap(find.text(t.profileEdit.keepEditing));
+      await _frames(tester);
+      expect(AppRouter.currentUri.path, AppRoute.meProfileEdit.path);
+      expect(AppRouter.rightNavigatorDepth, 2);
+      expect(name(tester), 'Edited name');
+      expect(_shell(tester).selectedIndex, appRouteDestinations.indexWhere((destination) => destination.route == AppRoute.me));
+
+      await tester.tap(backToFirst);
+      await _frames(tester);
+      await tester.tap(find.text(t.profileEdit.discard));
+      await _frames(tester);
+      expect(find.text(t.profileEdit.discardTitle), findsNothing, reason: 'asked once');
+      expect(AppRouter.currentUri.path, AppRoute.me.path);
+      expect(AppRouter.rightNavigatorDepth, 0);
+      await _push(tester, AppRoute.meProfileEdit.path);
+      expect(name(tester), original, reason: 'discarded edits do not come back');
+    });
+
+    testWidgets('a clean editor goes back to the first page without a question', (tester) async {
+      await _mount(tester, size: _narrow);
+      await _push(tester, AppRoute.meFollowing.path);
+      await _push(tester, AppRoute.meProfileEdit.path);
+      await tester.tap(find.byWidgetPredicate((widget) => widget is FrostButton && widget.label == t.navigation.backToFirst).hitTestable());
+      await _frames(tester);
+      expect(find.text(t.profileEdit.discardTitle), findsNothing);
+      expect(AppRouter.rightNavigatorDepth, 0);
+    });
+
+    testWidgets('a draft stays with its account', (tester) async {
+      await _mount(tester);
+      await openProfile(tester);
+      final original = name(tester);
+      await edit(tester, 'Edited name');
+      await tapNav(tester, t.navigation.home);
+
+      pixivAccountNotifier.value = sampleAccount.copyWith(user: sampleAccount.user.copyWith(id: '2000'));
+      await _frames(tester);
+      await _go(tester, AppRoute.me.path);
+      await _push(tester, AppRoute.meProfileEdit.path);
+      expect(name(tester), original, reason: 'another account never sees it');
+    });
+  });
+
   testWidgets('secondary navigation preserves the source page and its state', (tester) async {
     await _mount(tester);
     final home = find.byType(HomePage);
@@ -467,4 +712,10 @@ void main() {
     await tester.pump();
     expect(refreshed, ['top']);
   });
+}
+
+/// Whether the one line of text under [finder] is cut short of its width.
+bool _clipped(WidgetTester tester, Finder finder) {
+  final paragraph = tester.renderObject<RenderParagraph>(find.descendant(of: finder, matching: find.byType(RichText), matchRoot: true).first);
+  return paragraph.getMaxIntrinsicWidth(double.infinity) > paragraph.size.width + 0.5;
 }

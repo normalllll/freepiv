@@ -17,7 +17,7 @@ void main() {
       expect(AppLocations.novelReader(7), '/novel/7/read');
       expect(AppLocations.novelComments(7), '/novel/7/comments');
       expect(AppLocations.user(3), '/user/3');
-      expect(AppLocations.user(3, bookmarks: true), '/user/3?tab=bookmarks');
+      expect(AppLocations.user(3, tab: AppUserTab.bookmarks), '/user/3?tab=bookmarks');
       expect(AppLocations.search(AppSearchKind.illust, 'miku'), '/search/illust?q=miku');
       expect(AppLocations.search(AppSearchKind.novel, 'a b'), '/search/novel?q=a+b');
       expect(AppLocations.search(AppSearchKind.user, 'x'), '/search/user?q=x');
@@ -47,7 +47,7 @@ void main() {
         AppLocations.novel(1): AppRoute.novelDetail,
         AppLocations.novelReader(1): AppRoute.novelReader,
         AppLocations.novelComments(1): AppRoute.novelComments,
-        AppLocations.user(1, bookmarks: true): AppRoute.userDetail,
+        AppLocations.user(1, tab: AppUserTab.bookmarks): AppRoute.userDetail,
         AppLocations.search(AppSearchKind.user, 'q'): AppRoute.searchUserResult,
         AppLocations.tagSearch('q'): AppRoute.tagSearch,
         AppLocations.ranking(): AppRoute.ranking,

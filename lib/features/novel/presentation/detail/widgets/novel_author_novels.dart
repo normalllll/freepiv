@@ -29,7 +29,7 @@ class NovelAuthorNovels extends ConsumerWidget {
       onRetry: () => unawaited(ref.read(provider.notifier).reload()),
       failed: t.illust.works.failed,
       skeleton: const AppNovelRowsSkeleton(count: shown, showAuthor: false, tall: true),
-      action: FrostButton.quiet(label: t.home.seeMore, onPressed: () => unawaited(GoRouter.of(context).push(AppLocations.user(novel.user.id)))),
+      action: FrostButton.quiet(label: t.home.seeMore, onPressed: () => unawaited(GoRouter.of(context).push(AppLocations.user(novel.user.id, tab: AppUserTab.novel)))),
       builder: (page) {
         final others = page.novels.where((other) => other.id != novel.id).take(shown).toList();
         if (others.isEmpty) return FrostText(t.illust.works.empty, role: FrostTextRole.footnote, tone: FrostTextTone.secondary);

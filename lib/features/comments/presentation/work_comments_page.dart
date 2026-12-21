@@ -3,7 +3,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:freepiv/app/drafts.dart';
 import 'package:freepiv/app/frost_config.dart';
+import 'package:freepiv/app/router/leave_guards.dart';
 import 'package:freepiv/app/refresh/app_refresh.dart';
 import 'package:freepiv/core/core.dart';
 import 'package:freepiv/features/comments/domain/pixiv_comment_assets.dart';
@@ -33,7 +35,10 @@ class WorkCommentsPage extends ConsumerStatefulWidget {
   ConsumerState<WorkCommentsPage> createState() => _WorkCommentsPageState();
 }
 
-class _WorkCommentsPageState extends ConsumerState<WorkCommentsPage> {
+/// A comment not yet sent, with the comment it answers.
+typedef _CommentDraft = ({String text, Comment? replyTo});
+
+class _WorkCommentsPageState extends ConsumerState<WorkCommentsPage> implements AppLeaveGuard {
   late final _keep = ref.listenManual(workCommentsSourceProvider((widget.workType, widget.workId)), (_, _) {});
   WorkCommentsListSource get _source => _keep.read();
   final _replies = <int, CommentRepliesListSource>{};
@@ -51,15 +56,37 @@ class _WorkCommentsPageState extends ConsumerState<WorkCommentsPage> {
   bool _sending = false;
   bool _allowPop = false;
 
+  /// The draft was discarded on purpose; nothing is kept for later.
+  bool _discarded = false;
+
+  /// The send of a draft this page shows, its own or one a page before it
+  /// started; null once it has ended.
+  DraftSubmission<_CommentDraft>? _submission;
+
+  late final AppDrafts _drafts = ref.read(appDraftsProvider);
+  late final Object _draftKey = (#workComments, widget.workType, widget.workId);
+
   @override
   void initState() {
     super.initState();
     _keep;
+    // A draft this page held when a navigation took it away comes back.
+    if (_drafts.take<_CommentDraft>(_draftKey) case final kept?) {
+      _draft.text = kept.draft.text;
+      _replyingTo = kept.draft.replyTo;
+      if (kept.submission case final submission?) _follow(submission);
+    }
     _draft.addListener(() => setState(() {}));
+    AppLeaveGuards.add(this);
   }
 
   @override
   void dispose() {
+    AppLeaveGuards.remove(this);
+    _submission?.removeListener(_submissionEnded);
+    if (_hasDraft && !_discarded) {
+      _drafts.keep<_CommentDraft>(_draftKey, (text: _draft.text, replyTo: _replyingTo), submission: _sendingShown ? _submission : null);
+    }
     _keep.close();
     for (final source in _replies.values) {
       source.dispose();
@@ -70,6 +97,31 @@ class _WorkCommentsPageState extends ConsumerState<WorkCommentsPage> {
   }
 
   bool get _hasDraft => _draft.text.trim().isNotEmpty;
+
+  /// Whether [draft] is what the page shows now.
+  bool _shows(_CommentDraft draft) => draft.text.trim() == _draft.text.trim() && draft.replyTo?.id == _replyingTo?.id;
+
+  /// The draft shown is being sent: it is not sent again, and leaving does
+  /// not lose it.
+  bool get _sendingShown => _submission != null && _submission!.pending && _shows(_submission!.draft);
+
+  void _follow(DraftSubmission<_CommentDraft> submission) {
+    _submission?.removeListener(_submissionEnded);
+    _submission = submission..addListener(_submissionEnded);
+  }
+
+  /// A draft sent while shown here is done with; one that failed stays.
+  void _submissionEnded() {
+    final submission = _submission!..removeListener(_submissionEnded);
+    _submission = null;
+    if (!mounted) return;
+    setState(() {
+      if (submission.succeeded && _shows(submission.draft)) {
+        _draft.clear();
+        _replyingTo = null;
+      }
+    });
+  }
 
   bool _hasThread(Comment comment) => comment.hasReplies || _repliedTo.contains(comment.id);
 
@@ -86,7 +138,12 @@ class _WorkCommentsPageState extends ConsumerState<WorkCommentsPage> {
     CommentWorkType.novel => ref.invalidate(novelCommentsProvider(widget.workId)),
   };
 
-  Future<void> _confirmDiscard() async {
+  @override
+  bool get guardsLeave => _hasDraft && !_allowPop && !_sendingShown;
+
+  /// Asks whether to discard the draft.
+  @override
+  Future<bool> askLeave() async {
     final t = context.t;
     final discard = await showFrostConfirm(
       context: context,
@@ -95,8 +152,18 @@ class _WorkCommentsPageState extends ConsumerState<WorkCommentsPage> {
       confirmLabel: t.illust.comments.discardDraft,
       cancelLabel: t.illust.comments.continueEditing,
     );
-    if (!mounted || !discard) return;
-    setState(() => _allowPop = true);
+    return mounted && discard;
+  }
+
+  @override
+  void leave() => setState(() {
+    _discarded = true;
+    _allowPop = true;
+  });
+
+  Future<void> _confirmDiscard() async {
+    if (!await askLeave() || !mounted) return;
+    leave();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(Navigator.of(context).maybePop());
     });
@@ -106,8 +173,10 @@ class _WorkCommentsPageState extends ConsumerState<WorkCommentsPage> {
   /// reply target may change while it goes: only a composer still holding
   /// what was sent is cleared, so newer text and another target stay.
   Future<void> _send({String? text, int? stampId}) async {
-    if (_sending) return;
+    if (_sending || (text != null && _sendingShown)) return;
     final parent = _replyingTo;
+    final submission = text == null ? null : _drafts.submit<_CommentDraft>(_draftKey, (text: text, replyTo: parent));
+    if (submission != null) _follow(submission);
     final source = _source;
     // What the count needs is taken now: it changes even when the page has
     // closed meanwhile.
@@ -118,6 +187,7 @@ class _WorkCommentsPageState extends ConsumerState<WorkCommentsPage> {
       added = await source.addComment(comment: text ?? '', stampId: stampId, parentCommentId: parent?.id);
     } catch (error) {
       // The draft stays for another try.
+      submission?.fail();
       if (mounted) {
         setState(() => _sending = false);
         toastErrorWithCause(t.illust.comments.sendFailed, error);
@@ -125,6 +195,8 @@ class _WorkCommentsPageState extends ConsumerState<WorkCommentsPage> {
       return;
     }
     recount(1);
+    // The draft is done with wherever it is shown or kept now.
+    submission?.succeed();
     if (!mounted) return;
     if (parent != null) {
       // A first reply gives its comment a thread, open with the reply in it;
@@ -133,13 +205,8 @@ class _WorkCommentsPageState extends ConsumerState<WorkCommentsPage> {
       final replies = _repliesOf(parent)..prependReply(added);
       if (!replies.initialized && !replies.busy) unawaited(replies.refresh(true));
     }
-    final sameTarget = _replyingTo?.id == parent?.id;
-    if (stampId == null && sameTarget && _draft.text.trim() == text) _draft.clear();
     _syncDetail();
-    setState(() {
-      _sending = false;
-      if (sameTarget && !_hasDraft) _replyingTo = null;
-    });
+    setState(() => _sending = false);
   }
 
   Future<void> _delete(Comment comment, CommentRepliesListSource? replies) async {
@@ -227,9 +294,10 @@ class _WorkCommentsPageState extends ConsumerState<WorkCommentsPage> {
     final me = int.tryParse(pixivAccountNotifier.value?.user.id ?? '');
     final canPost = widget.workType.supportsPosting;
     return PopScope(
-      canPop: !_hasDraft || _allowPop,
+      // Leaving while the draft is being sent keeps it until the send ends.
+      canPop: !guardsLeave,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _hasDraft) unawaited(_confirmDiscard());
+        if (!didPop && guardsLeave) unawaited(_confirmDiscard());
       },
       child: FutureBuilder(
         future: pixivCommentAssets,
@@ -308,8 +376,8 @@ class _WorkCommentsPageState extends ConsumerState<WorkCommentsPage> {
                             null => t.illust.comments.inputHint,
                           },
                           sendLabel: t.common.send,
-                          sending: _sending,
-                          onSend: _hasDraft && !_sending ? () => unawaited(_send(text: _draft.text.trim())) : null,
+                          sending: _sending || _sendingShown,
+                          onSend: _hasDraft && !_sending && !_sendingShown ? () => unawaited(_send(text: _draft.text.trim())) : null,
                           replyLabel: switch (_replyingTo) {
                             final parent? => t.illust.comments.replyingTo(name: parent.user.name),
                             null => null,

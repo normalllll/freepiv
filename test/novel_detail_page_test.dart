@@ -482,6 +482,16 @@ void main() {
     expect(labels, isNot(contains(t.novel.detail.startReading)));
   });
 
+  testWidgets('More under the author\'s other novels opens the author on their novels', (tester) async {
+    await _mount(tester, novel: _novel);
+    final more = find.descendant(of: find.byType(NovelAuthorNovels), matching: find.text(t.home.seeMore));
+    await tester.scrollUntilVisible(more, 300, scrollable: find.byType(Scrollable).first);
+    await tester.tap(more);
+    await settlePilot(tester);
+    expect(openedLocations, [AppLocations.user(_novel.user.id, tab: AppUserTab.novel)]);
+    expect(openedLocations.single, endsWith('?tab=novel'));
+  });
+
   testWidgets('a failed text leaves the details on the page, with reading off and a retry', (tester) async {
     final text = _Text([Exception('text unavailable'), _text]);
     await _mount(tester, novel: _novel, overrides: {novelTextProvider: novelTextProvider.overrideWith2((_) => text)});

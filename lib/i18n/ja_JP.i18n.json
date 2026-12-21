@@ -29,7 +29,7 @@
     "addIntro": "ブラウザで別の pixiv アカウントにログインします。現在のアカウントはログインしたままです。"
   },
   "appSearch": {
-    "placeholder": "イラスト・小説・ユーザーを検索",
+    "placeholder": "Pixiv を検索",
     "allHistory": "すべての履歴",
     "allTrendingTags": "すべての人気タグ",
     "searchIllust": "「$query」をイラスト・マンガで検索",
@@ -148,7 +148,6 @@
   },
   "navigation": {
     "backToFirst": "最初のページに戻る",
-    "activity": "新着",
     "home": "ホーム",
     "search": "検索",
     "newest": "最新",
@@ -949,7 +948,7 @@
   },
   "pixivision": {
     "title": "pixivision",
-    "searchHint": "記事を検索",
+    "searchHint": "pixivision を検索",
     "latest": "新着",
     "ranking": "月間ランキング",
     "recommended": "おすすめ",

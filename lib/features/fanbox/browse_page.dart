@@ -42,14 +42,32 @@ class _FanboxBrowsePageState extends ConsumerState<FanboxBrowsePage> {
   late final _search = TextEditingController(text: widget.location.query);
   final _searchFocus = FocusNode();
   final _header = FrostPageHeaderSearchController();
+
+  /// On a compact page the title keeps the row and Search is an action, in
+  /// the row or, where the whole title needs the room, under More: choosing
+  /// it brings the field over the row until it is dismissed.
+  bool _searching = false;
+
   @override
   void initState() {
     super.initState();
     // The choices under the search follow the typed text.
     _search.addListener(_typed);
+    _header.addListener(_searchCollapsed);
   }
 
   void _typed() => setState(() {});
+
+  void _searchCollapsed() {
+    if (!_header.expanded && _searching) setState(() => _searching = false);
+  }
+
+  void _startSearch() {
+    setState(() => _searching = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _searchFocus.requestFocus();
+    });
+  }
 
   @override
   void didUpdateWidget(FanboxBrowsePage oldWidget) {
@@ -99,6 +117,7 @@ class _FanboxBrowsePageState extends ConsumerState<FanboxBrowsePage> {
     final t = context.t;
     final session = ref.watch(fanboxSessionProvider);
     final signedIn = session.asData?.value != null;
+    final compact = FrostSizeClass.of(context) == FrostSizeClass.compact;
     final query = _search.text.trim();
     final groups = {FanboxGroup.feed: t.fanboxPage.groupFeed, FanboxGroup.discover: t.fanboxPage.groupDiscover, FanboxGroup.personal: t.fanboxPage.groupMine};
     final header = FrostPageHeader(
@@ -118,7 +137,7 @@ class _FanboxBrowsePageState extends ConsumerState<FanboxBrowsePage> {
           ],
         ),
       ],
-      middle: signedIn
+      middle: signedIn && (!compact || _searching)
           ? FrostSearchInput.suggesting(
               controller: _search,
               focusNode: _searchFocus,
@@ -150,6 +169,8 @@ class _FanboxBrowsePageState extends ConsumerState<FanboxBrowsePage> {
             )
           : null,
       actions: [
+        if (signedIn && compact && !_searching)
+          FrostToolbarItem.action(icon: PivIcons.search, label: t.fanboxPage.searchPlaceholder, showsLabel: false, onPressed: _startSearch),
         FrostToolbarItem.menu(
           label: FrostScope.labelsOf(context).more,
           icon: PivIcons.more,

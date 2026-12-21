@@ -95,7 +95,7 @@ String appRouteLabel(Translations translations, AppRoute route) {
     AppRoute.home => translations.navigation.home,
     AppRoute.discover => translations.common.discover,
     AppRoute.searchIllustResult || AppRoute.searchNovelResult || AppRoute.searchUserResult || AppRoute.tagSearch => translations.navigation.search,
-    AppRoute.newest => translations.navigation.activity,
+    AppRoute.newest => translations.navigation.newest,
     AppRoute.fanbox ||
     AppRoute.fanboxBrowse ||
     AppRoute.fanboxTag ||

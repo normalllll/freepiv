@@ -120,9 +120,11 @@ abstract final class AppRouteQuery {
   static const focus = 'focus';
   static const on = '1';
 
-  /// The [tab] value that opens an author's public bookmarks.
-  static const bookmarksTab = 'bookmarks';
 }
+
+/// The section an author's page opens on; its name is the [AppRouteQuery.tab]
+/// value, and illustrations need none.
+enum AppUserTab { illust, novel, bookmarks }
 
 /// What a search result page lists.
 enum AppSearchKind { illust, novel, user }
@@ -152,9 +154,11 @@ abstract final class AppLocations {
     AppSeriesKind.novel => AppRoute.novelSeries._location(parameters: {AppRouteParam.id: id}),
   };
 
-  /// An author's page, on their public bookmarks when [bookmarks] is set.
-  static String user(Object id, {bool bookmarks = false}) =>
-      AppRoute.userDetail._location(parameters: {AppRouteParam.id: id}, query: {AppRouteQuery.tab: bookmarks ? AppRouteQuery.bookmarksTab : null});
+  /// An author's page, opened on [tab].
+  static String user(Object id, {AppUserTab tab = AppUserTab.illust}) => AppRoute.userDetail._location(
+    parameters: {AppRouteParam.id: id},
+    query: {AppRouteQuery.tab: tab == AppUserTab.illust ? null : tab.name},
+  );
 
   /// The authors related to the author [id].
   static String userRelated(Object id) => AppRoute.userRelated._location(parameters: {AppRouteParam.id: id});
