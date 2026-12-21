@@ -56,15 +56,31 @@ enum _Kind { all, uncategorized, named }
 
 /// Every bookmark tag of [userId]'s [restrict] bookmarks of illustrations and
 /// manga, or of novels when [novel] is set, read page by page to the last.
-Future<List<BookmarkTag>> readBookmarkTags({required int userId, required Restrict restrict, required bool novel}) async {
-  var page = await pixivApi.getBookmarkTagPage(
+/// Every page is read with one client, [api] or the one current when it
+/// starts, and while [alive] holds: a read that outlives its account stops
+/// rather than going on as the next one.
+Future<List<BookmarkTag>> readBookmarkTags({
+  required int userId,
+  required Restrict restrict,
+  required bool novel,
+  PixivApi? api,
+  bool Function()? alive,
+}) async {
+  final client = api ?? pixivApi;
+  void check() {
+    if (alive != null && !alive()) throw StateError('The account changed while its bookmark tags were read.');
+  }
+
+  var page = await client.getBookmarkTagPage(
     userId: userId,
     options: BookmarkTagOptions(restrict: restrict, isNovel: novel),
   );
+  check();
   final tags = [...page.bookmarkTags];
   final read = <String>{};
   for (var next = page.nextUrl; next != null && next.isNotEmpty && read.add(next); next = page.nextUrl) {
-    page = await pixivApi.getNextBookmarkTagPage(url: next);
+    page = await client.getNextBookmarkTagPage(url: next);
+    check();
     tags.addAll(page.bookmarkTags);
   }
   return tags;

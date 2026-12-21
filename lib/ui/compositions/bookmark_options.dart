@@ -92,6 +92,11 @@ class _BookmarkOptionsDialogState extends ConsumerState<_BookmarkOptionsDialog> 
   Restrict? _restrict;
   Set<String>? _chosen;
 
+  /// The options [_restrict] and [_chosen] were taken from. Until the user
+  /// edits them they follow each newer reading.
+  WorkBookmarkOptions? _shown;
+  bool _edited = false;
+
   WorkBookmarkKey get _key => (accountId: _account, workId: widget.workId, novel: widget.novel);
 
   IllustBookmarkProvider get _bookmark =>
@@ -108,12 +113,14 @@ class _BookmarkOptionsDialogState extends ConsumerState<_BookmarkOptionsDialog> 
     _input.clear();
     if (tag.isEmpty) return;
     setState(() {
+      _edited = true;
       if (!_typed.contains(tag)) _typed.add(tag);
       _chosen?.add(tag);
     });
   }
 
   void _toggle(String tag) => setState(() {
+    _edited = true;
     final chosen = _chosen!;
     if (!chosen.remove(tag)) chosen.add(tag);
   });
@@ -149,11 +156,13 @@ class _BookmarkOptionsDialogState extends ConsumerState<_BookmarkOptionsDialog> 
     final options = ref.watch(workBookmarkOptionsProvider(_key));
     final bookmark = ref.watch(_bookmark);
     final loaded = options.value;
-    if (loaded != null) {
-      _restrict ??= loaded.restrict;
-      _chosen ??= {...loaded.chosen};
+    if (loaded != null && !identical(loaded, _shown) && !_edited) {
+      _shown = loaded;
+      _restrict = loaded.restrict;
+      _chosen = {...loaded.chosen};
     }
-    final ready = loaded != null && !bookmark.updating;
+    // Saving waits for a reading in progress, which follows a change to the work.
+    final ready = loaded != null && !options.isLoading && !bookmark.updating;
     return FrostDialog(
       title: t.bookmarkOptions.title,
       leadingAction: bookmark.isBookmarked
@@ -182,7 +191,13 @@ class _BookmarkOptionsDialogState extends ConsumerState<_BookmarkOptionsDialog> 
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: FrostGap.group,
       children: [
-        AppRestrictPicker(value: restrict, onChanged: (value) => setState(() => _restrict = value)),
+        AppRestrictPicker(
+          value: restrict,
+          onChanged: (value) => setState(() {
+            _edited = true;
+            _restrict = value;
+          }),
+        ),
         FrostTextField(controller: _input, label: t.tags, placeholder: t.addTag, textInputAction: TextInputAction.done, onSubmitted: (_) => _addTyped()),
         if (tags.isEmpty)
           FrostText(t.noTags, role: FrostTextRole.footnote, tone: FrostTextTone.secondary)

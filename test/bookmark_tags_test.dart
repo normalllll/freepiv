@@ -96,17 +96,23 @@ void main() {
         nextUrl: 'x',
       );
       api.tagPages['x'] = const BookmarkTagPageResult(bookmarkTags: [BookmarkTag(name: 'second', count: 1)]);
+      // The options are read for the account that is current.
+      pixivAccountNotifier.value = sampleAccount;
+      addTearDown(() => pixivAccountNotifier.value = null);
       final container = ProviderContainer();
       addTearDown(container.dispose);
-      final options = await container.read(workBookmarkOptionsProvider((accountId: '1', workId: 7, novel: false)).future);
+      final options = await container.read(workBookmarkOptionsProvider((accountId: sampleAccount.user.id, workId: 7, novel: false)).future);
       expect(options.tags, ['first', 'second']);
       expect(api.asked.where((call) => call == 'next x'), hasLength(2), reason: 'a second page for each of public and private');
     });
 
     test('and the bookmark options keep working when the tags cannot be read', () async {
+      // The options are read for the account that is current.
+      pixivAccountNotifier.value = sampleAccount;
+      addTearDown(() => pixivAccountNotifier.value = null);
       final container = ProviderContainer();
       addTearDown(container.dispose);
-      final options = await container.read(workBookmarkOptionsProvider((accountId: '1', workId: 7, novel: false)).future);
+      final options = await container.read(workBookmarkOptionsProvider((accountId: sampleAccount.user.id, workId: 7, novel: false)).future);
       expect(options.tags, isEmpty, reason: 'the read failed and was left out');
     });
   });

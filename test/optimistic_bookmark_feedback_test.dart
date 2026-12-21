@@ -1,28 +1,27 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:freepiv/shared/logic/illust_bookmark_logic.dart';
 import 'package:freepiv/shared/logic/optimistic_mutation.dart';
 
+typedef _Toggle = ({bool on, bool updating});
+
 void main() {
-  test('slow bookmark failure shows the optimistic state then rolls it back', () async {
-    var state = const IllustBookmarkState(illustId: 42, isBookmarked: false, isNovel: false);
+  test('a slow failure shows the optimistic state, then rolls it back', () async {
+    _Toggle state = (on: false, updating: false);
     final pending = Completer<void>();
-    final mutation = runOptimisticMutation<IllustBookmarkState>(
+    final mutation = runOptimisticMutation<_Toggle>(
       previous: state,
-      optimistic: state.copyWith(isBookmarked: true, updating: true),
+      optimistic: (on: true, updating: true),
       read: () => state,
       write: (next) => state = next,
       mutate: () => pending.future,
-      settle: (current) => current.copyWith(updating: false),
-      rollback: (previous) => previous.copyWith(updating: false),
+      settle: (current) => (on: current.on, updating: false),
+      rollback: (previous) => (on: previous.on, updating: false),
     );
 
-    expect(state.isBookmarked, isTrue);
-    expect(state.updating, isTrue);
+    expect(state, (on: true, updating: true));
     pending.completeError(StateError('fixture failure'));
     await expectLater(mutation, throwsStateError);
-    expect(state.isBookmarked, isFalse);
-    expect(state.updating, isFalse);
+    expect(state, (on: false, updating: false));
   });
 }

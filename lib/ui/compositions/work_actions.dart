@@ -9,8 +9,9 @@ import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/enums.dart' show Res
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/models.dart';
 import 'package:frost_ui/frost_ui.dart';
 
-/// A work's bookmark state and its toggle (public, optimistic, rolled back
-/// on failure with a toast), for the control [builder] draws.
+/// A work's bookmark state and its toggle ([WorkBookmarks.toggle]: shown at
+/// once, rolled back on failure with a toast), for the control [builder]
+/// draws.
 class AppBookmarkBuilder extends ConsumerWidget {
   const AppBookmarkBuilder({required this.workId, required this.initiallyBookmarked, required this.builder, this.novel = false, super.key});
 

@@ -28,6 +28,7 @@ import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/api.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/enums.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/responses.dart';
 import 'package:freepiv/ui/compositions/bookmark_options.dart';
+import 'package:freepiv/ui/compositions/work_actions.dart';
 import 'package:frost_ui/frost_ui.dart';
 import 'package:go_router/go_router.dart';
 
@@ -193,6 +194,38 @@ void main() {
       expect(_api.bookmark!.restrict, Restrict.private);
       expect(_api.bookmark!.tags, unorderedEquals(['landscape', 'girl', 'typed']));
       expect(find.byType(FrostDialog), findsNothing, reason: 'closed once saved');
+    });
+
+    testWidgets('after a private save, a card heart built later from the old model shows it bookmarked and removes it', (tester) async {
+      final heartShown = ValueNotifier(false);
+      addTearDown(heartShown.dispose);
+      await mountPilotPage(
+        tester,
+        ValueListenableBuilder(
+          valueListenable: heartShown,
+          builder: (context, shown, _) => Column(
+            children: [
+              const AppBookmarkOptionsButton(workId: 7, initiallyBookmarked: false),
+              if (shown) const AppCardBookmarkButton(workId: 7, initiallyBookmarked: false),
+            ],
+          ),
+        ),
+      );
+      await tester.tap(find.byType(AppBookmarkOptionsButton));
+      await settlePilot(tester);
+      await tester.tap(find.text(t.privacy.private));
+      await settlePilot(tester, frames: 3);
+      await tester.tap(find.text(t.bookmarkOptions.save));
+      await settlePilot(tester);
+      // Every control of the work has closed; a new card comes from the old model.
+      heartShown.value = true;
+      await settlePilot(tester);
+      final heart = find.descendant(of: find.byType(AppCardBookmarkButton), matching: find.byType(FrostButton));
+      expect(tester.widget<FrostButton>(heart).selected, isTrue);
+      await tester.tap(heart);
+      await settlePilot(tester);
+      expect(_api.writes, ['bookmark add 7', 'bookmark delete 7'], reason: 'the heart removes the private bookmark, it does not add a public one');
+      expect(tester.widget<FrostButton>(heart).selected, isFalse);
     });
 
     testWidgets('a failure says why and leaves the dialog open', (tester) async {
