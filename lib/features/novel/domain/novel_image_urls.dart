@@ -20,7 +20,7 @@ String novelCoverUrl(Novel novel, WebviewNovel? webviewNovel) {
 /// in the text, keyed by the marker's payload.
 Map<String, String> novelEmbeddedImageUrls(WebviewNovel webviewNovel) => {
   for (final image in webviewNovel.images)
-    if (_bestNovelImageUrl(image) case final url? when _isImageUrl(url)) image.novelImageId: url,
+    if (novelViewerImageUrl(image) case final url? when _isImageUrl(url)) image.novelImageId: url,
   ...novelEmbeddedWorkUrls(webviewNovel),
 };
 
@@ -52,7 +52,7 @@ List<String> novelExtraImageUrls(Novel novel, WebviewNovel? webviewNovel) {
   }
 
   for (final image in webviewNovel.images) {
-    addUrl(_bestNovelImageUrl(image));
+    addUrl(novelViewerImageUrl(image));
   }
 
   novelEmbeddedWorkUrls(webviewNovel).values.forEach(addUrl);
@@ -60,24 +60,25 @@ List<String> novelExtraImageUrls(Novel novel, WebviewNovel? webviewNovel) {
   return urls;
 }
 
-String? _bestNovelImageUrl(WebviewNovelImage image) {
-  final urls = image.urls;
-
-  return urls.original ?? urls.size1200X1200 ?? urls.size480Mw ?? urls.size240Mw ?? urls.size128X128;
-}
-
 bool _isImageUrl(String value) {
   final uri = Uri.tryParse(value);
   return uri != null && (uri.scheme == 'http' || uri.scheme == 'https') && uri.host.isNotEmpty;
 }
 
+/// Whether an uploaded image can be shown at all. Every choice below falls
+/// back through the same four variants (240mw, 480mw, 1200x1200, original),
+/// so an image that shows in one place shows, opens and is listed in all of
+/// them: the text, the strip, the illustrations panel and the viewer.
+bool novelImageAvailable(WebviewNovelImage image) => novelViewerImageUrl(image) != null;
+
 /// Image inside the text, by the preview quality: medium is 480mw and large
-/// 1200x1200, each falling back to the other and then to the original.
+/// 1200x1200, each falling back to the other, then to the original and the
+/// small picture.
 String? novelTextImageUrl(WebviewNovelImage image, PreviewImageQuality quality) {
   final urls = image.urls;
   return _firstImageUrl(switch (quality) {
-    PreviewImageQuality.medium => [urls.size480Mw, urls.size1200X1200, urls.original],
-    PreviewImageQuality.large => [urls.size1200X1200, urls.size480Mw, urls.original],
+    PreviewImageQuality.medium => [urls.size480Mw, urls.size1200X1200, urls.original, urls.size240Mw],
+    PreviewImageQuality.large => [urls.size1200X1200, urls.size480Mw, urls.original, urls.size240Mw],
   });
 }
 
@@ -97,16 +98,16 @@ String? novelImageSizeKey(WebviewNovelImage image) {
 /// Embedded Pixiv work inside the text: medium, then the original.
 String? novelEmbeddedWorkImageUrl(WebviewNovelEmbeddedWork work) => _firstImageUrl([work.imageMedium, work.imageOriginal]);
 
-/// Full-screen viewer: the original, then 1200x1200.
+/// Full-screen viewer and download: the largest there is.
 String? novelViewerImageUrl(WebviewNovelImage image) {
   final urls = image.urls;
-  return _firstImageUrl([urls.original, urls.size1200X1200]);
+  return _firstImageUrl([urls.original, urls.size1200X1200, urls.size480Mw, urls.size240Mw]);
 }
 
-/// Detail page illustration strip: 240mw, then 480mw.
+/// Detail page illustration strip and thumbnails: the smallest there is.
 String? novelStripImageUrl(WebviewNovelImage image) {
   final urls = image.urls;
-  return _firstImageUrl([urls.size240Mw, urls.size480Mw]);
+  return _firstImageUrl([urls.size240Mw, urls.size480Mw, urls.size1200X1200, urls.original]);
 }
 
 String? _firstImageUrl(List<String?> candidates) {

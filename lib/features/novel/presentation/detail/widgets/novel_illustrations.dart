@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:freepiv/app/frost_config.dart';
 import 'package:freepiv/app/router/app_route.dart';
 import 'package:freepiv/core/media/image_size_store.dart';
 import 'package:freepiv/core/media/logic.dart';
@@ -37,11 +38,13 @@ class NovelIllustrations extends ConsumerWidget {
     final phone = FrostSizeClass.of(context) == FrostSizeClass.compact;
     final stripHeight = phone ? phoneHeight : height;
     final uploaded = [for (final picture in pictures) ?picture.viewerUrl];
-    void open(NovelPicture picture) {
+    // By position, not by address: two uploads may share one.
+    void open(int index) {
+      final picture = pictures[index];
       if (picture.illustId case final id?) {
         unawaited(GoRouter.of(context).push(AppLocations.illust(id)));
       } else {
-        openNovelImages(context, novel, uploaded, uploaded.indexOf(picture.viewerUrl!));
+        openNovelImages(context, novel, uploaded, pictures.take(index).where((picture) => !picture.isWork).length);
       }
     }
 
@@ -56,14 +59,8 @@ class NovelIllustrations extends ConsumerWidget {
             scrollDirection: Axis.horizontal,
             itemCount: pictures.length,
             separatorBuilder: (context, index) => const SizedBox(width: FrostGap.related),
-            itemBuilder: (context, index) => _Tile(
-              key: ValueKey(pictures[index].thumbnailUrl),
-              novel: novel,
-              picture: pictures[index],
-              number: index + 1,
-              height: stripHeight,
-              onPressed: () => open(pictures[index]),
-            ),
+            itemBuilder: (context, index) =>
+                _Tile(key: ValueKey(index), novel: novel, picture: pictures[index], number: index + 1, height: stripHeight, onPressed: () => open(index)),
           ),
         ),
       ],
@@ -107,14 +104,20 @@ class _TileState extends ConsumerState<_Tile> {
     final sizes = ref.watch(imageSizeStoreProvider);
     final ratio = _ratio(sizes);
     final url = widget.picture.thumbnailUrl;
+    final t = context.t.novel.reader;
     return SizedBox(
       width: widget.height * ratio,
       height: widget.height,
       child: FrostContextMenuRegion(
-        entries: contentImageMenu(context, ref.read(rustMediaTransportProvider), url: widget.picture.viewerUrl ?? url, title: widget.novel.title),
+        entries: widget.picture.isWork
+            ? [FrostMenuAction(t.openLinkedWork, leading: const FrostGlyph.icon(PivIcons.link), onSelected: widget.onPressed)]
+            : contentImageMenu(context, ref.read(rustMediaTransportProvider), url: widget.picture.viewerUrl ?? url, title: widget.novel.title),
         child: FrostMediaCard(
           aspectRatio: ratio,
-          semanticLabel: context.t.novel.reader.illustrationAt(number: widget.number),
+          // A linked Pixiv work opens its page; the viewer lists only the
+          // novel's own images.
+          bottomStart: widget.picture.isWork ? FrostBadge(label: t.linkedWork, icon: PivIcons.link, tone: FrostBadgeTone.onMedia) : null,
+          semanticLabel: widget.picture.isWork ? t.linkedWorkAt(number: widget.number) : t.illustrationAt(number: widget.number),
           media: AppPixivImage(url: url, aspectRatio: ratio, radius: 0, onImageSize: (size) => _loaded(sizes, size)),
           onPressed: widget.onPressed,
         ),

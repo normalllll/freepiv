@@ -216,7 +216,7 @@ Novel _make({
 
 /// The text with chapters, two uploaded pictures of known proportions and one
 /// embedded work, in that order.
-WebviewNovel _illustrated({String? language, String cover = ''}) => WebviewNovel(
+WebviewNovel _illustrated({String? language, String cover = '', bool sharedAddress = false}) => WebviewNovel(
   id: '7',
   title: 'A novel',
   userId: '2',
@@ -245,9 +245,9 @@ WebviewNovel _illustrated({String? language, String cover = ''}) => WebviewNovel
       WebviewNovelImage(
         novelImageId: '${index + 1}',
         urls: WebviewNovelImageUrls(
-          size240Mw: sampleImageUrl(10 + index, width: width, height: height),
-          size480Mw: sampleImageUrl(10 + index, width: 480, height: height * 2),
-          original: sampleImageUrl(10 + index, width: 1200, height: height * 5),
+          size240Mw: sampleImageUrl(10 + (sharedAddress ? 0 : index), width: width, height: sharedAddress ? 135 : height),
+          size480Mw: sampleImageUrl(10 + (sharedAddress ? 0 : index), width: 480, height: (sharedAddress ? 135 : height) * 2),
+          original: sampleImageUrl(10 + (sharedAddress ? 0 : index), width: 1200, height: (sharedAddress ? 135 : height) * 5),
         ),
       ),
   ],
@@ -851,6 +851,37 @@ void main() {
       await tester.tap(tiles().at(1));
       await settlePilot(tester);
       expect(openedLocations.last, AppLocations.illust(9001));
+    });
+
+    testWidgets('a linked work is marked as one, and two uploads that share an address each open at their own place', (tester) async {
+      final shared = _illustrated(sharedAddress: true);
+      await _mount(
+        tester,
+        novel: _novel,
+        overrides: {
+          novelTextProvider: novelTextProvider.overrideWith2((_) => _Text([shared])),
+        },
+      );
+      expect(tiles(), findsNWidgets(3));
+      expect(
+        find.descendant(of: tiles().at(1), matching: find.byWidgetPredicate((widget) => widget is FrostBadge && widget.label == t.novel.reader.linkedWork)),
+        findsOneWidget,
+        reason: 'the work shows it is a link to a work',
+      );
+      expect(
+        find.descendant(of: find.byType(NovelIllustrations), matching: find.byType(FrostBadge)),
+        findsOneWidget,
+        reason: 'the uploaded images carry no mark',
+      );
+      expect(tester.widget<FrostMediaCard>(tiles().at(1)).semanticLabel, t.novel.reader.linkedWorkAt(number: 2));
+      expect(tester.widget<FrostMediaCard>(tiles().at(2)).semanticLabel, t.novel.reader.illustrationAt(number: 3));
+
+      await tester.tap(tiles().at(2));
+      await settlePilot(tester);
+      final viewer = openedExtras.last as OriginalImageViewerArgs;
+      expect(viewer.pages, hasLength(2));
+      expect(viewer.pages[0].url, viewer.pages[1].url, reason: 'one address for both');
+      expect(viewer.initialIndex, 1, reason: 'the second upload, though its address is the first one\'s');
     });
 
     testWidgets('a novel without pictures has no strip', (tester) async {

@@ -1952,6 +1952,9 @@ class Translations$novel$reader$zh_Hant_TW extends Translations$novel$reader$en_
 	@override String get illustrations => '插圖';
 	@override String get closeSidebar => '關閉';
 	@override String illustrationAt({required Object number}) => '插圖 ${number}';
+	@override String get linkedWork => '作品';
+	@override String linkedWorkAt({required Object number}) => '關聯作品 ${number}';
+	@override String get openLinkedWork => '開啟作品';
 	@override String get openIllustration => '檢視圖片';
 	@override String get theme => '主題';
 	@override String get themeApp => '跟隨應用';
@@ -2687,6 +2690,9 @@ extension on TranslationsZhHantTw {
 			'novel.reader.illustrations' => '插圖',
 			'novel.reader.closeSidebar' => '關閉',
 			'novel.reader.illustrationAt' => ({required Object number}) => '插圖 ${number}',
+			'novel.reader.linkedWork' => '作品',
+			'novel.reader.linkedWorkAt' => ({required Object number}) => '關聯作品 ${number}',
+			'novel.reader.openLinkedWork' => '開啟作品',
 			'novel.reader.openIllustration' => '檢視圖片',
 			'novel.reader.theme' => '主題',
 			'novel.reader.themeApp' => '跟隨應用',

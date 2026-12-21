@@ -1954,6 +1954,9 @@ class Translations$novel$reader$en_US {
 	String get illustrations => 'Illustrations';
 	String get closeSidebar => 'Close';
 	String illustrationAt({required Object number}) => 'Illustration ${number}';
+	String get linkedWork => 'Work';
+	String linkedWorkAt({required Object number}) => 'Linked work ${number}';
+	String get openLinkedWork => 'Open work';
 	String get openIllustration => 'Open picture';
 	String get theme => 'Theme';
 	String get themeApp => 'App';
@@ -2689,6 +2692,9 @@ extension on Translations {
 			'novel.reader.illustrations' => 'Illustrations',
 			'novel.reader.closeSidebar' => 'Close',
 			'novel.reader.illustrationAt' => ({required Object number}) => 'Illustration ${number}',
+			'novel.reader.linkedWork' => 'Work',
+			'novel.reader.linkedWorkAt' => ({required Object number}) => 'Linked work ${number}',
+			'novel.reader.openLinkedWork' => 'Open work',
 			'novel.reader.openIllustration' => 'Open picture',
 			'novel.reader.theme' => 'Theme',
 			'novel.reader.themeApp' => 'App',

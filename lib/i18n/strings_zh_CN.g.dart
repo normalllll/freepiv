@@ -1952,6 +1952,9 @@ class Translations$novel$reader$zh_CN extends Translations$novel$reader$en_US {
 	@override String get illustrations => '插图';
 	@override String get closeSidebar => '关闭';
 	@override String illustrationAt({required Object number}) => '插图 ${number}';
+	@override String get linkedWork => '作品';
+	@override String linkedWorkAt({required Object number}) => '关联作品 ${number}';
+	@override String get openLinkedWork => '打开作品';
 	@override String get openIllustration => '查看图片';
 	@override String get theme => '主题';
 	@override String get themeApp => '跟随应用';
@@ -2687,6 +2690,9 @@ extension on TranslationsZhCn {
 			'novel.reader.illustrations' => '插图',
 			'novel.reader.closeSidebar' => '关闭',
 			'novel.reader.illustrationAt' => ({required Object number}) => '插图 ${number}',
+			'novel.reader.linkedWork' => '作品',
+			'novel.reader.linkedWorkAt' => ({required Object number}) => '关联作品 ${number}',
+			'novel.reader.openLinkedWork' => '打开作品',
 			'novel.reader.openIllustration' => '查看图片',
 			'novel.reader.theme' => '主题',
 			'novel.reader.themeApp' => '跟随应用',

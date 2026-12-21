@@ -303,20 +303,32 @@ class _Illustrations extends StatelessWidget {
                   behavior: HitTestBehavior.opaque,
                   onDoubleTap: () => onOpen(item),
                   child: Semantics(
-                    label: t.illustrationAt(number: index + 1),
+                    label: item.isWork ? t.linkedWorkAt(number: index + 1) : t.illustrationAt(number: index + 1),
                     image: true,
                     child: AppPixivImage(url: item.url ?? '', radius: FrostRadius.md, fit: BoxFit.cover),
                   ),
                 ),
               ),
               if (index == nearest) const Positioned.fill(child: IgnorePointer(child: ReaderThumbnailOutline())),
+              // A linked Pixiv work, not an image of the novel's own: the
+              // viewer lists only those, and this one opens its work page.
+              if (item.isWork)
+                PositionedDirectional(
+                  bottom: 4,
+                  start: 4,
+                  child: IgnorePointer(
+                    child: ExcludeSemantics(
+                      child: FrostBadge(label: t.linkedWork, icon: PivIcons.link, tone: FrostBadgeTone.onMedia),
+                    ),
+                  ),
+                ),
               PositionedDirectional(
                 top: 4,
                 end: 4,
                 child: FrostButton.iconOnMedia(
                   key: ValueKey('reader-illustration-open-${item.block}'),
-                  icon: PivIcons.externalLink,
-                  label: t.openIllustration,
+                  icon: item.isWork ? PivIcons.link : PivIcons.externalLink,
+                  label: item.isWork ? t.openLinkedWork : t.openIllustration,
                   size: FrostControlSize.compact,
                   onPressed: () => onOpen(item),
                 ),

@@ -19,6 +19,7 @@ class ReaderBottomPanel extends StatelessWidget {
     required this.appearance,
     this.onContents,
     this.onIllustrations,
+    this.pictureBlocks = const [],
     this.autoScrolling,
     this.onToggleAutoScroll,
     super.key,
@@ -36,6 +37,10 @@ class ReaderBottomPanel extends StatelessWidget {
   final VoidCallback? onContents;
   final VoidCallback? onIllustrations;
 
+  /// Where each of the novel's pictures first appears, as the illustrations
+  /// panel lists them: the count and the marks on the progress track.
+  final List<int> pictureBlocks;
+
   /// Whether auto scroll runs; null when the mode has none (paged).
   final bool? autoScrolling;
   final VoidCallback? onToggleAutoScroll;
@@ -48,7 +53,7 @@ class ReaderBottomPanel extends StatelessWidget {
     final compact = FrostSizeClass.of(context) == FrostSizeClass.compact;
     final total = model.totalLength;
     final ready = enabled && total > 0;
-    final images = model.imageBlocks.length;
+    final images = pictureBlocks.length;
     final running = autoScrolling;
     return FrostSurface(
       role: FrostSurfaceRole.chrome,
@@ -100,7 +105,7 @@ class ReaderBottomPanel extends StatelessWidget {
                   repaint: controller,
                   progress: () => controller.progress,
                   chapterMarks: [for (final chapter in chapters) total == 0 ? 0 : chapter.startOffset / total],
-                  imageMarks: [for (final block in model.imageBlocks) total == 0 ? 0 : model.offsetOf(block) / total],
+                  imageMarks: [for (final block in pictureBlocks) total == 0 ? 0 : model.offsetOf(block) / total],
                   semanticLabel: t.readingProgress,
                   valueLabel: (value) => t.progressValue(percent: (value * 100).round()),
                   bubbleLabel: (value) =>

@@ -1952,6 +1952,9 @@ class _Translations$novel$reader$ja_JP extends Translations$novel$reader$en_US {
 	@override String get illustrations => '挿絵';
 	@override String get closeSidebar => '閉じる';
 	@override String illustrationAt({required Object number}) => '挿絵 ${number}';
+	@override String get linkedWork => '作品';
+	@override String linkedWorkAt({required Object number}) => 'リンク作品 ${number}';
+	@override String get openLinkedWork => '作品を開く';
 	@override String get openIllustration => '画像を開く';
 	@override String get theme => 'テーマ';
 	@override String get themeApp => 'アプリ';
@@ -2687,6 +2690,9 @@ extension on TranslationsJaJp {
 			'novel.reader.illustrations' => '挿絵',
 			'novel.reader.closeSidebar' => '閉じる',
 			'novel.reader.illustrationAt' => ({required Object number}) => '挿絵 ${number}',
+			'novel.reader.linkedWork' => '作品',
+			'novel.reader.linkedWorkAt' => ({required Object number}) => 'リンク作品 ${number}',
+			'novel.reader.openLinkedWork' => '作品を開く',
 			'novel.reader.openIllustration' => '画像を開く',
 			'novel.reader.theme' => 'テーマ',
 			'novel.reader.themeApp' => 'アプリ',

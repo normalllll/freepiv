@@ -83,23 +83,24 @@ void _imageUrlTests() {
   const d = 'https://i.pximg.net/d.jpg';
 
   group('novel image url choice', () {
-    test('text: medium is 480mw, then 1200x1200, then original', () {
+    test('text: medium is 480mw, then 1200x1200, the original, and 240mw', () {
       const medium = PreviewImageQuality.medium;
       expect(novelTextImageUrl(_image(s1200: a, s480: b, original: c), medium), b);
       expect(novelTextImageUrl(_image(s1200: a, original: c), medium), a);
       expect(novelTextImageUrl(_image(original: c, s240: d), medium), c);
+      expect(novelTextImageUrl(_image(s240: d), medium), d);
     });
-    test('text: large is 1200x1200, then 480mw, then original', () {
+    test('text: large is 1200x1200, then 480mw, the original, and 240mw', () {
       const large = PreviewImageQuality.large;
       expect(novelTextImageUrl(_image(s1200: a, s480: b, original: c), large), a);
       expect(novelTextImageUrl(_image(s480: b, original: c), large), b);
       expect(novelTextImageUrl(_image(original: c, s240: d), large), c);
-      expect(novelTextImageUrl(_image(s240: d), large), isNull);
+      expect(novelTextImageUrl(_image(s240: d), large), d);
     });
-    test('text placeholder is the small picture: 240mw, then 480mw', () {
+    test('text placeholder is the smallest picture there is', () {
       expect(novelTextPlaceholderUrl(_image(s240: d, s480: b, s1200: a)), d);
       expect(novelTextPlaceholderUrl(_image(s480: b, s1200: a)), b);
-      expect(novelTextPlaceholderUrl(_image(s1200: a)), isNull);
+      expect(novelTextPlaceholderUrl(_image(s1200: a, original: c)), a);
     });
     test('the size key does not follow the quality setting or the variants a picture has', () {
       final full = _image(s240: d, s480: b, s1200: a, original: c);
@@ -111,13 +112,16 @@ void _imageUrlTests() {
       expect(novelEmbeddedWorkImageUrl(_work('1-1', medium: a, original: b)), a);
       expect(novelEmbeddedWorkImageUrl(_work('1-1', original: b)), b);
     });
-    test('viewer: original, then 1200x1200', () {
+    test('viewer: the largest there is', () {
       expect(novelViewerImageUrl(_image(original: a, s1200: b)), a);
       expect(novelViewerImageUrl(_image(s1200: b, s480: c)), b);
+      expect(novelViewerImageUrl(_image(s480: c, s240: d)), c);
+      expect(novelViewerImageUrl(_image(s240: d)), d);
     });
-    test('strip: 240mw, then 480mw', () {
+    test('strip: the smallest there is', () {
       expect(novelStripImageUrl(_image(s240: a, s480: b)), a);
       expect(novelStripImageUrl(_image(s480: b, original: c)), b);
+      expect(novelStripImageUrl(_image(original: c)), c);
     });
     test('blank and non-http candidates are skipped', () {
       expect(novelTextImageUrl(_image(s1200: '  ', s480: 'not a url', original: a), PreviewImageQuality.large), a);
@@ -126,7 +130,7 @@ void _imageUrlTests() {
     });
     test('no usable candidate gives null', () {
       expect(novelTextImageUrl(_image(), PreviewImageQuality.medium), isNull);
-      expect(novelViewerImageUrl(_image(s240: a)), isNull);
+      expect(novelViewerImageUrl(_image(s240: 'x')), isNull);
       expect(novelStripImageUrl(_image(s1200: ' ', original: 'x')), isNull);
       expect(novelEmbeddedWorkImageUrl(_work('1-1')), isNull);
     });

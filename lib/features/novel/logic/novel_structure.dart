@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freepiv/features/novel/domain/novel_image_urls.dart';
+import 'package:freepiv/features/novel/domain/novel_pictures.dart';
 import 'package:freepiv/features/novel/domain/novel_text.dart';
 import 'package:freepiv/features/novel/domain/reader_model.dart';
 import 'package:freepiv/features/novel/logic/novel_detail_logic.dart';
@@ -44,24 +45,17 @@ final novelStructureProvider = Provider.autoDispose.family<NovelStructure?, int>
   final webview = ref.watch(novelTextProvider(novelId)).value;
   if (webview == null) return null;
   final model = ReaderModel(parseWebviewNovel(webview));
-  final pictures = <NovelPicture>[];
-  for (final index in model.imageBlocks) {
-    switch (model.blocks[index]) {
-      case NovelUploadedImage(:final image?):
-        if (novelStripImageUrl(image) case final thumbnail?) {
-          pictures.add(
-            NovelPicture.uploaded(
-              thumbnailUrl: thumbnail,
-              viewerUrl: novelViewerImageUrl(image) ?? thumbnail,
-              sizeKey: novelImageSizeKey(image) ?? thumbnail,
-            ),
-          );
-        }
-      case NovelEmbeddedWork(:final work?, :final illustId):
-        if (novelEmbeddedWorkImageUrl(work) case final thumbnail?) pictures.add(NovelPicture.work(thumbnailUrl: thumbnail, illustId: illustId));
-      default:
-    }
-  }
+  final pictures = [
+    for (final entry in novelPictureEntries(model))
+      switch (entry) {
+        NovelUploadedPicture(:final image) => NovelPicture.uploaded(
+          thumbnailUrl: novelStripImageUrl(image)!,
+          viewerUrl: novelViewerImageUrl(image)!,
+          sizeKey: novelImageSizeKey(image)!,
+        ),
+        NovelLinkedWork(:final work) => NovelPicture.work(thumbnailUrl: novelEmbeddedWorkImageUrl(work)!, illustId: work.illustId),
+      },
+  ];
   return NovelStructure(
     chapters: model.blocks.whereType<NovelChapterTitle>().length,
     pictures: pictures,

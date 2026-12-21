@@ -18,6 +18,7 @@ import 'package:freepiv/core/platform/reader_volume_keys.dart';
 import 'package:freepiv/features/downloads/presentation/content_image_entries.dart';
 import 'package:freepiv/features/downloads/presentation/download_source_scope.dart';
 import 'package:freepiv/features/novel/domain/novel_image_urls.dart';
+import 'package:freepiv/features/novel/domain/novel_pictures.dart';
 import 'package:freepiv/features/novel/domain/novel_text.dart';
 import 'package:freepiv/features/novel/domain/reader_model.dart';
 import 'package:freepiv/features/novel/logic/novel_detail_logic.dart';
@@ -406,20 +407,22 @@ class NovelReaderContentState extends ConsumerState<NovelReaderContent> with Wid
     if (!_sidebarDocked) _closeSidebar(hideBars: true);
   }
 
+  /// The novel's pictures ([novelPictureEntries]), as the detail lists them.
+  late final List<NovelPictureEntry> _pictures = novelPictureEntries(_model);
+
   List<ReaderIllustration> _illustrationsOf() {
     final sizes = ref.read(imageSizeStoreProvider);
     return [
-      for (final block in _model.imageBlocks)
-        switch (_model.blocks[block]) {
-          NovelUploadedImage(:final image) => _illustration(
+      for (final entry in _pictures)
+        switch (entry) {
+          NovelUploadedPicture(:final block, :final image) => _illustration(
             block,
-            image == null ? null : novelStripImageUrl(image),
+            novelStripImageUrl(image),
             sizes,
             isWork: false,
-            sizeKey: image == null ? null : novelImageSizeKey(image),
+            sizeKey: novelImageSizeKey(image),
           ),
-          NovelEmbeddedWork(:final work) => _illustration(block, work == null ? null : novelEmbeddedWorkImageUrl(work), sizes, isWork: true),
-          _ => _illustration(block, null, sizes, isWork: false),
+          NovelLinkedWork(:final block, :final work) => _illustration(block, novelEmbeddedWorkImageUrl(work), sizes, isWork: true),
         },
     ];
   }
@@ -430,20 +433,31 @@ class NovelReaderContentState extends ConsumerState<NovelReaderContent> with Wid
     return ReaderIllustration(block: block, offset: _model.offsetOf(block), url: url, aspectRatio: size.width / size.height, isWork: isWork);
   }
 
-  /// The uploaded illustrations' own pictures, in the order of the text.
-  List<({int block, OriginalImagePage page})> get _viewerPages => [
-    for (final block in _model.imageBlocks)
-      if (_model.blocks[block] case NovelUploadedImage(:final image?))
-        if (novelTextImageUrl(image, ref.read(previewImageQualityProvider)) case final url?)
-          (
-            block: block,
-            page: OriginalImagePage(
-              url: novelViewerImageUrl(image) ?? url,
-              previewUrl: url,
-              downloadOrigin: DownloadOrigin.ofImageUrl(Uri.parse(novelViewerImageUrl(image) ?? url)),
-            ),
-          ),
+  /// The uploaded pictures in the viewer, in the order of [_pictures].
+  List<OriginalImagePage> get _viewerPages => [
+    for (final entry in _pictures.whereType<NovelUploadedPicture>())
+      if (novelViewerImageUrl(entry.image) case final url?)
+        OriginalImagePage(
+          url: url,
+          // The picture the text shows, so opening it does not change its sharpness.
+          previewUrl: novelTextImageUrl(entry.image, ref.read(previewImageQualityProvider)) ?? url,
+          downloadOrigin: DownloadOrigin.ofImageUrl(Uri.parse(url)),
+        ),
   ];
+
+  /// Opens the viewer on every uploaded picture, at the one [block] shows;
+  /// the same from the text and from the illustrations panel.
+  void _openUploaded(int block) {
+    final index = novelUploadedPictureIndex(_pictures, _model, block);
+    final pages = _viewerPages;
+    if (index == null || index >= pages.length) return;
+    unawaited(
+      GoRouter.of(context).push(
+        AppRoute.originalImageViewer.path,
+        extra: OriginalImageViewerArgs(title: _novel.title, source: DownloadSourceScope.of(context), pages: pages, initialIndex: index),
+      ),
+    );
+  }
 
   /// An illustration's own picture: all uploaded pictures in the viewer,
   /// starting at it; an embedded work opens its page.
@@ -457,20 +471,7 @@ class NovelReaderContentState extends ConsumerState<NovelReaderContent> with Wid
       unawaited(router.push(AppLocations.illust(block.illustId)));
       return;
     }
-    final pages = _viewerPages;
-    final index = pages.indexWhere((page) => page.block == item.block);
-    if (index < 0) return;
-    unawaited(
-      router.push(
-        AppRoute.originalImageViewer.path,
-        extra: OriginalImageViewerArgs(
-          title: _novel.title,
-          source: DownloadSourceScope.of(context),
-          pages: [for (final page in pages) page.page],
-          initialIndex: index,
-        ),
-      ),
-    );
+    _openUploaded(item.block);
   }
 
   /// Moves to the start of the 1-based `[newpage]` section [page].
@@ -758,7 +759,7 @@ class NovelReaderContentState extends ConsumerState<NovelReaderContent> with Wid
     }
     final image = block is NovelUploadedImage ? block.image : null;
     final url = image == null ? null : novelTextImageUrl(image, ref.read(previewImageQualityProvider));
-    final viewerUrl = image == null ? null : novelViewerImageUrl(image) ?? url;
+    final viewerUrl = image == null ? null : novelViewerImageUrl(image);
     final child = url == null
         ? Align(
             alignment: AlignmentDirectional.centerStart,
@@ -772,19 +773,7 @@ class NovelReaderContentState extends ConsumerState<NovelReaderContent> with Wid
               label: t.novel.detail.images,
               child: FrostClickSurface(
                 shape: FrostClickShape.rounded(BorderRadius.circular(FrostRadius.lg)),
-                onPressed: () {
-                  final shown = viewerUrl ?? url;
-                  unawaited(
-                    GoRouter.of(context).push(
-                      AppRoute.originalImageViewer.path,
-                      extra: OriginalImageViewerArgs(
-                        title: _novel.title,
-                        source: DownloadSourceScope.of(context),
-                        pages: [OriginalImagePage(url: shown, previewUrl: url, downloadOrigin: DownloadOrigin.ofImageUrl(Uri.parse(shown)))],
-                      ),
-                    ),
-                  );
-                },
+                onPressed: () => _openUploaded(index),
                 child: AppPixivImage(
                   url: url,
                   placeholderUrl: novelTextPlaceholderUrl(image!),
@@ -1072,6 +1061,7 @@ class NovelReaderContentState extends ConsumerState<NovelReaderContent> with Wid
         onJumpToFraction: _jumpToProgress,
         onContents: () => _openSidebar(ReaderSidebarTab.contents),
         onIllustrations: () => _openSidebar(ReaderSidebarTab.illustrations),
+        pictureBlocks: [for (final entry in _pictures) entry.block],
         appearance: _appearanceButton,
         autoScrolling: _paged ? null : _autoScrolling,
         onToggleAutoScroll: _toggleAutoScroll,
