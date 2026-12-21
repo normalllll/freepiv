@@ -329,7 +329,7 @@ class _DownloadEntryPanelState extends ConsumerState<DownloadEntryPanel> {
       ],
     );
     final bulk = [
-      if (activity.failed > 0)
+      if (ref.read(downloadManagerProvider).hasRetryableFailures(items.expand((item) => item.tasks)))
         FrostButton.quiet(
           label: t.downloadEntry.retryFailed,
           state: _state(#retryFailed),
@@ -404,14 +404,14 @@ class _DownloadEntryPanelState extends ConsumerState<DownloadEntryPanel> {
                             actions: [
                               // Failed files can be retried while the rest of
                               // their item still downloads.
-                              if (item.tasks.any((task) => task.needsRetry && !isGeneratedDownload(task.origin)))
+                              if (item.tasks.any((task) => task.needsRetry && ref.read(downloadManagerProvider).canRetry(task)))
                                 FrostTaskAction(
                                   label: t.common.retry,
                                   icon: PivIcons.refreshCw,
                                   // A retry still running is not asked again.
                                   onPressed: () => unawaited(
                                     _run(item.key, (manager) async {
-                                      for (final task in item.tasks.where((task) => task.needsRetry && !isGeneratedDownload(task.origin))) {
+                                      for (final task in item.tasks.where((task) => task.needsRetry && manager.canRetry(task))) {
                                         await manager.retry(task.id);
                                       }
                                     }),

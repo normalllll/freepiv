@@ -96,7 +96,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> with SingleTicker
     final tasks = ref.watch(downloadTasksProvider);
     final items = downloadItemsOf(tasks.value ?? const [], collecting: ref.watch(fanboxDownloadsProvider).values);
     _place(items);
-    final failed = items.any((item) => item.failed > 0);
+    final retryable = downloadManager.hasRetryableFailures(items.expand((item) => item.tasks));
     final completed = items.any((item) => item.state == DownloadItemState.completed);
     return AppSectionedPage(
       controller: _tabs,
@@ -117,7 +117,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> with SingleTicker
               FrostMenuAction(
                 labels.retryFailed,
                 leading: const FrostGlyph.icon(PivIcons.refreshCw),
-                enabled: failed,
+                enabled: retryable,
                 onSelected: () => unawaited(runDownloadAction(downloadManager.retryFailed)),
               ),
               FrostMenuAction(
@@ -361,8 +361,11 @@ class DownloadItemCard extends ConsumerWidget {
         DownloadItemState.completed => [labels.saved],
       },
     ].join(' · ');
+    final cancellable = item.state == DownloadItemState.collecting || item.tasks.any(downloadManager.canCancel);
     final primary = switch (item.state) {
-      DownloadItemState.active || DownloadItemState.collecting => FrostTaskAction(
+      // Cancel only while something can still be stopped: a file being
+      // written is past it.
+      DownloadItemState.collecting || DownloadItemState.active when cancellable => FrostTaskAction(
         label: labels.cancel,
         icon: PivIcons.close,
         onPressed: () {
@@ -370,12 +373,19 @@ class DownloadItemCard extends ConsumerWidget {
           unawaited(runDownloadAction(() => cancelDownloadItem(item)));
         },
       ),
-      DownloadItemState.failed || DownloadItemState.cancelled => FrostTaskAction(
+      DownloadItemState.failed || DownloadItemState.cancelled when item.tasks.any(downloadManager.canRetry) => FrostTaskAction(
         label: t.common.retry,
         icon: PivIcons.refreshCw,
         onPressed: () => unawaited(runDownloadAction(() => retryDownloadItem(item))),
       ),
-      DownloadItemState.completed => null,
+      // A file the app made can only be made again from its work.
+      DownloadItemState.failed || DownloadItemState.cancelled when source is! StandaloneSource => FrostTaskAction(
+        label: labels.openWork,
+        icon: PivIcons.images,
+        onPressed: () => openDownloadSource(router, source),
+      ),
+      DownloadItemState.failed || DownloadItemState.cancelled => null,
+      DownloadItemState.collecting || DownloadItemState.active || DownloadItemState.completed => null,
     };
     final saved = isDesktopPlatform ? item.tasks.map(_savedPath).nonNulls.firstOrNull : null;
     final actions = <({String label, FrostIconData icon, VoidCallback onPressed})>[
@@ -566,8 +576,8 @@ class DownloadFileRow extends StatelessWidget {
       _ when task.isCompleted => FrostTaskStatus.completed,
       _ => FrostTaskStatus.running,
     };
-    final retryable = (task.needsRetry || task.status == DownloadStatus.cancelled) && !isGeneratedDownload(task.origin);
-    final cancellable = task.status == DownloadStatus.queued || task.status == DownloadStatus.running;
+    final retryable = downloadManager.canRetry(task);
+    final cancellable = (task.status == DownloadStatus.queued || task.status == DownloadStatus.running) && downloadManager.canCancel(task);
     final saved = isDesktopPlatform && task.isCompleted ? _savedPath(task) : null;
     return FrostTaskRow(
       title: task.filename,

@@ -16,6 +16,9 @@ import 'package:freepiv/core/services/pixiv_service.dart';
 import 'package:freepiv/features/account/account_actions.dart';
 import 'package:freepiv/features/me/logic/profile_image_logic.dart';
 import 'package:freepiv/dev/sample_data.dart';
+import 'package:freepiv/dev/sample_images.dart';
+import 'package:freepiv/core/downloads/download_models.dart';
+import 'package:freepiv/features/downloads/presentation/download_entry.dart' show downloadTasksProvider;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:freepiv/app/theme/appearance_logic.dart';
@@ -455,6 +458,14 @@ void main() {
           // as a large file on a slow disk would, so the wait can be seen.
           _profileImageReadDelay = Duration(milliseconds: _num(request['value'] ?? 0).toInt());
           return jsonEncode(_state());
+        case 'generatedDownloads':
+          // Downloads lists only a failed and a cancelled GIF that this run
+          // cannot make again, to see their cards; false goes back to the
+          // usual sample downloads.
+          _showGeneratedDownloads(request['value'] == 'true');
+          ProviderScope.containerOf(_appContext()).invalidate(downloadTasksProvider);
+          await _frame();
+          return jsonEncode(_state());
         default:
           throw UnsupportedError('${request['command']}');
       }
@@ -482,6 +493,47 @@ void main() {
 }
 
 final _errors = <String>[];
+
+/// The usual sample downloads, kept while the generatedDownloads hook shows
+/// its own.
+List<DownloadTaskSnapshot>? _usualDownloads;
+
+void _showGeneratedDownloads(bool show) {
+  if (show) {
+    _usualDownloads ??= [...sampleDownloadTasks];
+    sampleDownloadTasks
+      ..clear()
+      ..addAll([_generatedTask(1, DownloadStatus.failed), _generatedTask(2, DownloadStatus.cancelled)]);
+  } else if (_usualDownloads case final usual?) {
+    sampleDownloadTasks
+      ..clear()
+      ..addAll(usual);
+    _usualDownloads = null;
+  }
+}
+
+/// A sample animation's GIF that failed or was cancelled; no remake is
+/// registered for it in this run.
+DownloadTaskSnapshot _generatedTask(int index, DownloadStatus status) {
+  final created = DateTime(2026, 11, 7, 11, index);
+  return DownloadTaskSnapshot(
+    id: 'image_ugoira/9100$index.gif',
+    origin: ContentFile(generatedDownloadAddress('ugoira', '9100$index.gif')),
+    source: ArtworkSource(illustId: 91000 + index, title: 'Sample animation $index', thumbnailUrl: sampleImageUrl(index, width: 360, height: 360)),
+    title: 'Sample animation $index',
+    filename: '9100$index.gif',
+    status: status,
+    saveState: SaveState.none,
+    receivedBytes: 0,
+    totalBytes: 0,
+    progress: 0,
+    localPath: null,
+    error: status == DownloadStatus.failed ? 'Failed to compose GIF from 24 ugoira frames.' : null,
+    log: null,
+    createdAt: created,
+    updatedAt: created,
+  );
+}
 
 /// Set by the profileImageReadDelay hook.
 var _profileImageReadDelay = Duration.zero;

@@ -150,15 +150,15 @@ List<DownloadItem> downloadListOrder(Iterable<DownloadItem> items) {
 /// Cancels every unfinished file of [item]; collecting is stopped by the
 /// caller, which owns it.
 Future<void> cancelDownloadItem(DownloadItem item) async {
-  for (final task in item.tasks.where(isActiveDownloadTask)) {
+  for (final task in item.tasks.where(downloadManager.canCancel)) {
     await downloadManager.cancel(task.id);
   }
 }
 
-/// Retries every failed or cancelled file of [item].
+/// Retries every failed or cancelled file of [item] that can be retried.
 Future<void> retryDownloadItem(DownloadItem item) async {
   for (final task in item.tasks) {
-    if (task.needsRetry || task.status == DownloadStatus.cancelled) await downloadManager.retry(task.id);
+    if (downloadManager.canRetry(task)) await downloadManager.retry(task.id);
   }
 }
 

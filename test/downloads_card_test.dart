@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:freepiv/core/downloads/download_manager.dart';
 import 'package:freepiv/core/downloads/download_models.dart';
 import 'package:freepiv/features/downloads/presentation/download_entry.dart';
 import 'package:freepiv/features/downloads/presentation/downloads_page.dart';
@@ -52,6 +53,24 @@ Future<void> _mount(
     overrides: {downloadTasksProvider: downloadTasksProvider.overrideWith((ref) => Stream.value(tasks))},
   );
   debugDefaultTargetPlatformOverride = null;
+}
+
+/// A manager that can or cannot make generated files again, and records
+/// retries.
+class _Remaking implements DownloadManager {
+  _Remaking({required this.remakable});
+
+  final bool remakable;
+  final retried = <String>[];
+
+  @override
+  bool canRemake(String jobId) => remakable;
+
+  @override
+  Future<void> retry(String jobId) async => retried.add(jobId);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 Set<String> _buttons(WidgetTester tester) => {
@@ -135,5 +154,88 @@ void main() {
     expect(find.text('${t.settings.downloads.saved} · 1'), findsOneWidget);
     expect(find.byType(DownloadFileRow), findsOneWidget, reason: 'the saved file waits under its row');
     expect(find.descendant(of: find.byType(DownloadItemFilesView), matching: find.byType(FrostSurface)), findsNothing);
+  });
+
+  group('a GIF the app made', () {
+    DownloadTaskSnapshot gif(DownloadStatus status, {SaveState saveState = SaveState.none}) => DownloadTaskSnapshot(
+      id: 'image_ugoira/1.gif',
+      origin: ContentFile(generatedDownloadAddress('ugoira', '1.gif')),
+      source: const ArtworkSource(illustId: 1, title: 'Work 1', subtitle: 'Artist'),
+      title: 'Work 1',
+      filename: '1.gif',
+      status: status,
+      saveState: saveState,
+      receivedBytes: 0,
+      totalBytes: 0,
+      progress: 0,
+      localPath: null,
+      error: null,
+      log: null,
+      createdAt: DateTime(2026, 11, 7, 10),
+      updatedAt: DateTime(2026, 11, 7, 10),
+    );
+
+    /// Whether the header's More menu offers Retry failed.
+    bool retryFailedEnabled(WidgetTester tester) {
+      final more = tester.widget<FrostPageHeader>(find.byType(FrostPageHeader)).actions.last as dynamic;
+      final entries = (more.entries as List<FrostMenuEntry>).whereType<FrostMenuAction>();
+      return entries.firstWhere((entry) => entry.label == t.settings.downloads.retryFailed).enabled;
+    }
+
+    for (final (label, tasks, enabled) in [
+      ('only GIFs that cannot be made again', [gif(DownloadStatus.failed)], false),
+      (
+        'such a GIF and a failed download',
+        [gif(DownloadStatus.failed), _task('a.png', status: DownloadStatus.failed, saveState: SaveState.none, progress: 0)],
+        true,
+      ),
+    ]) {
+      testWidgets('Retry failed with $label is ${enabled ? 'offered' : 'not offered'}', (tester) async {
+        downloadManagerOverride = _Remaking(remakable: false);
+        addTearDown(() => downloadManagerOverride = null);
+        await _mount(tester, tasks);
+        expect(retryFailedEnabled(tester), enabled);
+      });
+    }
+
+    for (final status in [DownloadStatus.failed, DownloadStatus.cancelled]) {
+      testWidgets('${status.name}: Retry makes it again where this run can', (tester) async {
+        final manager = _Remaking(remakable: true);
+        downloadManagerOverride = manager;
+        addTearDown(() => downloadManagerOverride = null);
+        await _mount(tester, [gif(status)]);
+        expect(_buttons(tester), contains(t.common.retry));
+        await tester.tap(find.byWidgetPredicate((widget) => widget is FrostButton && widget.label == t.common.retry));
+        await settlePilot(tester);
+        expect(manager.retried, ['image_ugoira/1.gif']);
+      });
+
+      testWidgets('${status.name}: without a way to make it again the card leads to its work, not a refused Retry', (tester) async {
+        final manager = _Remaking(remakable: false);
+        downloadManagerOverride = manager;
+        addTearDown(() => downloadManagerOverride = null);
+        await _mount(tester, [gif(status)]);
+        final buttons = _buttons(tester);
+        expect(buttons, isNot(contains(t.common.retry)));
+        expect(buttons, contains(t.settings.downloads.openWork));
+      });
+    }
+
+    for (final (label, tasks, offered) in [
+      ('a GIF being written', [gif(DownloadStatus.downloaded, saveState: SaveState.saving)], false),
+      (
+        'a GIF being written beside a file still downloading',
+        [gif(DownloadStatus.downloaded, saveState: SaveState.saving), _task('a.png', status: DownloadStatus.running, saveState: SaveState.none, progress: .5)],
+        true,
+      ),
+      ('a GIF made and waiting to be written', [gif(DownloadStatus.running)], true),
+    ]) {
+      testWidgets('$label: Cancel is ${offered ? 'offered' : 'not offered'}, on the card and as a swipe', (tester) async {
+        await _mount(tester, tasks);
+        expect(_buttons(tester).contains(t.settings.downloads.cancel), offered);
+        final swipe = tester.widget<FrostSwipeActions>(find.descendant(of: find.byType(DownloadItemCard), matching: find.byType(FrostSwipeActions)).first);
+        expect(swipe.trailing.map((action) => action.label).contains(t.settings.downloads.cancel), offered);
+      });
+    }
   });
 }

@@ -26,11 +26,12 @@ DownloadTaskSnapshot _task(
   DownloadStatus status = DownloadStatus.downloaded,
   SaveState saveState = SaveState.saved,
   double progress = 1,
+  bool generated = false,
 }) {
   final created = DateTime(2026, 10, 5, 12, 0, _clock++);
   return DownloadTaskSnapshot(
     id: filename,
-    origin: ContentFile(Uri.parse('https://example.com/$filename')),
+    origin: ContentFile(generated ? generatedDownloadAddress('ugoira', filename) : Uri.parse('https://example.com/$filename')),
     source: source,
     title: filename,
     filename: filename,
@@ -54,6 +55,9 @@ class _SlowFailingManager implements DownloadManager {
   final List<DownloadTaskSnapshot> tasks;
   final gate = Completer<void>();
   final retried = <String>[];
+
+  @override
+  bool canRemake(String jobId) => false;
 
   @override
   Future<List<DownloadTaskSnapshot>> listTasks({int? illustId, DownloadStatus? status, SaveState? saveState}) async => tasks;
@@ -205,6 +209,25 @@ void main() {
       expect(button.badgeTone, FrostCountBadgeTone.negative);
       expect(appDestinationIndexForPath(AppRoute.downloads.path), isNull);
     });
+
+    for (final (label, tasks, offered) in [
+      ('only a GIF that cannot be made again', [_task('g.gif', status: DownloadStatus.failed, saveState: SaveState.none, progress: 0, generated: true)], false),
+      (
+        'such a GIF and a failed download',
+        [
+          _task('g.gif', status: DownloadStatus.failed, saveState: SaveState.none, progress: 0, generated: true),
+          _task('f.png', status: DownloadStatus.failed, saveState: SaveState.none, progress: 0),
+        ],
+        true,
+      ),
+    ]) {
+      testWidgets('the panel offers Retry failed only for what it can retry: $label', (tester) async {
+        await mount(tester, tasks, manager: _SlowFailingManager(tasks));
+        await tester.tap(find.byType(FrostShellTaskButton));
+        await tester.pumpAndSettle();
+        expect(find.widgetWithText(FrostButton, t.downloadEntry.retryFailed), offered ? findsWidgets : findsNothing);
+      });
+    }
 
     testWidgets('Retry failed in the panel runs once at a time and says when it fails', (tester) async {
       final failed = _task('f.png', status: DownloadStatus.failed, saveState: SaveState.none, progress: 0);

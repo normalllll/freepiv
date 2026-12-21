@@ -199,3 +199,15 @@ class UgoiraPlayback extends ChangeNotifier {
     super.dispose();
   }
 }
+
+/// Makes the GIF of the animation [illustId] again for a download retry,
+/// through a playback of its own that is released when it is done, so a
+/// retry holds nothing of the work until it is asked for.
+Future<Uint8List> remakeUgoiraGif(int illustId, void Function(double progress) onProgress) async {
+  final playback = UgoiraPlayback(illustId)..exportProgress = onProgress;
+  try {
+    return await playback.gif();
+  } finally {
+    playback.dispose();
+  }
+}

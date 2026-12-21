@@ -45,6 +45,27 @@ final class DefaultDownloadManager implements DownloadManager {
   bool _ownsStore = false;
   bool _disposed = false;
   final _jobs = <String, DownloadJob>{};
+
+  /// How to make each generated file again, for a retry in this run.
+  final _remakes = <String, GenerateDownloadBytes>{};
+
+  /// The attempt making each generated file now. Cancelling or deleting the
+  /// task ends it, and a later attempt replaces it; an attempt that is no
+  /// longer the current one writes nothing about its task.
+  final _attempts = <String, int>{};
+  var _lastAttempt = 0;
+
+  /// Generated files being written out now, which can no longer be stopped.
+  final _writing = <String, Future<void>>{};
+
+  int _beginAttempt(String jobId) => _attempts[jobId] = ++_lastAttempt;
+
+  bool _isAttempt(String jobId, int attempt) => !_disposed && _attempts[jobId] == attempt;
+
+  void _endAttempt(String jobId, int attempt) {
+    if (_attempts[jobId] == attempt) _attempts.remove(jobId);
+  }
+
   final _saves = <String, Future<void>>{};
   // Saves run one at a time, apart from the engine's events.
   Future<void> _saveTail = Future<void>.value();
@@ -291,7 +312,8 @@ final class DefaultDownloadManager implements DownloadManager {
     required DownloadSource source,
     required Uri sourceUrl,
     required String filename,
-    required Future<Uint8List> Function(void Function(double progress) onProgress) generate,
+    required GenerateDownloadBytes generate,
+    GenerateDownloadBytes? remake,
     String? title,
     String? thumbnailUrl,
   }) async {
@@ -311,18 +333,49 @@ final class DefaultDownloadManager implements DownloadManager {
       title: title,
       thumbnailUrl: thumbnailUrl,
     );
-    if (await _activeTaskForJob(job) != null) {
-      throw const DownloadAlreadyQueued();
+    // Claimed before anything is awaited, so two saves of one file cannot
+    // both find it free; released again if the task cannot be set up.
+    if (_attempts.containsKey(job.id)) throw const DownloadAlreadyQueued();
+    final attempt = _beginAttempt(job.id);
+    try {
+      if (await _activeTaskForJob(job) != null) throw const DownloadAlreadyQueued();
+      _jobs[job.id] = job;
+      if (remake != null) _remakes[job.id] = remake;
+      await _activeStore.upsertJob(job);
+    } catch (_) {
+      _endAttempt(job.id, attempt);
+      rethrow;
     }
+    // Cancelled or deleted while the task was being recorded: it is not made.
+    if (!_isAttempt(job.id, attempt)) {
+      if (await _activeStore.getTask(job.id) case final task? when task.status == DownloadStatus.queued) {
+        await _activeStore.updateStatus(job.id, DownloadStatus.cancelled);
+      }
+      throw const DownloadCancelled();
+    }
+    return _generate(job, generate, sourceUrl: sourceUrl, attempt: attempt);
+  }
 
-    _jobs[job.id] = job;
-    await _activeStore.upsertJob(job);
-    await _activeStore.updateStatus(job.id, DownloadStatus.running);
+  @override
+  bool canRemake(String jobId) => _remakes.containsKey(jobId);
+
+  /// Makes [job]'s file with [generate] as [attempt] and saves it. The task
+  /// can be cancelled or deleted until its file is being written: then
+  /// nothing is saved and [DownloadCancelled] is thrown. An attempt that is no
+  /// longer current (cancelled, deleted or replaced) changes nothing about
+  /// the task.
+  Future<DownloadedFile> _generate(DownloadJob job, GenerateDownloadBytes generate, {required Uri sourceUrl, required int attempt}) async {
+    bool current() => _isAttempt(job.id, attempt);
+    if (current()) await _activeStore.updateStatus(job.id, DownloadStatus.running);
     final Uint8List bytes;
     try {
-      bytes = await generate((progress) => unawaited(_activeStore.updateProgress(job.id, progress: progress.clamp(0, 1).toDouble())));
+      bytes = await generate((progress) {
+        if (current()) unawaited(_activeStore.updateProgress(job.id, progress: progress.clamp(0, 1).toDouble()));
+      });
       await validateDownloadedBytes(bytes, validation: job.validation);
     } catch (error, stackTrace) {
+      if (!current()) throw const DownloadCancelled();
+      _endAttempt(job.id, attempt);
       await _activeStore.appendLog(
         job.id,
         'Generating the file failed.\n'
@@ -334,13 +387,25 @@ final class DefaultDownloadManager implements DownloadManager {
       await _activeStore.updateStatus(job.id, DownloadStatus.failed, error: error.toString());
       rethrow;
     }
+    if (!current()) throw const DownloadCancelled();
+    // Made and waiting its turn to be written, which it can still be
+    // cancelled before.
     await _activeStore.updateProgress(job.id, receivedBytes: bytes.lengthInBytes, totalBytes: bytes.lengthInBytes, progress: 1);
-    await _activeStore.updateStatus(job.id, DownloadStatus.downloaded);
-    await _activeStore.updateSaveState(job.id, SaveState.saving);
     return _inSaveOrder(() async {
+      if (!current() || !await _stillWanted(job.id) || !current()) {
+        _endAttempt(job.id, attempt);
+        throw const DownloadCancelled();
+      }
+      // From here the file is being written: nothing stops it, and deleting
+      // the task waits for it, so no file is left without its record.
+      final written = Completer<void>();
+      _writing[job.id] = written.future;
       try {
+        await _activeStore.updateStatus(job.id, DownloadStatus.downloaded);
+        await _activeStore.updateSaveState(job.id, SaveState.saving);
         final result = await _activeMediaSaver.saveBytes(job: job, bytes: bytes);
         await _activeStore.updateSaveState(job.id, SaveState.saved, localPath: result.path, galleryAssetId: result.galleryAssetId);
+        _remakes.remove(job.id);
         return DownloadedFile(path: result.path, bytesWritten: result.bytesWritten);
       } catch (error, stackTrace) {
         await _activeStore.appendLog(
@@ -352,8 +417,18 @@ final class DefaultDownloadManager implements DownloadManager {
         );
         await _activeStore.updateSaveState(job.id, SaveState.failed, error: error.toString());
         throw DownloadException('Failed to save generated file', error);
+      } finally {
+        _endAttempt(job.id, attempt);
+        _writing.remove(job.id);
+        written.complete();
       }
     });
+  }
+
+  /// Whether the task of [jobId] is still there and not cancelled.
+  Future<bool> _stillWanted(String jobId) async {
+    final task = await _activeStore.getTask(jobId);
+    return task != null && task.status != DownloadStatus.cancelled;
   }
 
   @override
@@ -370,6 +445,10 @@ final class DefaultDownloadManager implements DownloadManager {
 
   @override
   Future<void> cancel(String jobId) async {
+    // A generated file being written can no longer be stopped; one being
+    // made stops counting at once, before anything else is awaited.
+    if (_writing.containsKey(jobId)) return;
+    _attempts.remove(jobId);
     await _ensureInitialized();
     final task = await _activeStore.getTask(jobId);
     if (task == null ||
@@ -397,12 +476,17 @@ final class DefaultDownloadManager implements DownloadManager {
   @override
   Future<void> deleteTask(String jobId) async {
     await _ensureInitialized();
+    _attempts.remove(jobId);
+    // A generated file being written keeps its record until it is written.
+    if (_writing[jobId] case final writing?) await writing;
     final task = await _activeStore.getTask(jobId);
     if (task == null) {
       return;
     }
 
     _jobs.remove(jobId);
+    _remakes.remove(jobId);
+    _attempts.remove(jobId);
     _completeWithError(jobId, const DownloadException('Download task deleted'));
     await _activeStore.deleteTask(jobId);
     // After the row is gone, so that a start that just read it is stopped too.
@@ -419,8 +503,28 @@ final class DefaultDownloadManager implements DownloadManager {
       throw DownloadException('Download task does not exist: $jobId');
     }
     if (isGeneratedDownload(job.origin)) {
-      await _activeStore.appendLog(jobId, 'Retry refused: the app made this file; it is made again from its work.');
-      throw const GeneratedDownloadRetryRefused();
+      final remake = _remakes[jobId];
+      if (remake == null) {
+        await _activeStore.appendLog(jobId, 'Retry refused: the app made this file; it is made again from its work.');
+        throw const GeneratedDownloadRetryRefused();
+      }
+      // One attempt at a time: a retry while one runs, or while the folder
+      // or permission is checked for another retry, adds nothing.
+      if (_attempts.containsKey(jobId) || _writing.containsKey(jobId)) return;
+      final attempt = _beginAttempt(jobId);
+      try {
+        await _activePermissionGuard.ensureReadyForDownload();
+      } catch (_) {
+        _endAttempt(jobId, attempt);
+        rethrow;
+      }
+      if (!_isAttempt(jobId, attempt)) return;
+      await _activeStore.appendLog(jobId, 'Retry requested. Making the file again.');
+      await _activeStore.updateSaveState(jobId, SaveState.none);
+      await _activeStore.updateProgress(jobId, receivedBytes: 0, totalBytes: 0, progress: 0);
+      // The task shows how the new attempt goes; its failure is recorded there.
+      unawaited(_generate(job, remake, sourceUrl: job.url, attempt: attempt).then<void>((_) {}, onError: (Object _) {}));
+      return;
     }
 
     final task = await _activeStore.getTask(jobId);
@@ -520,6 +624,11 @@ final class DefaultDownloadManager implements DownloadManager {
     for (final task in recoverableTasks) {
       if (task.status == DownloadStatus.running && !activeIds.contains(task.id)) {
         await _activeStore.updateStatus(task.id, DownloadStatus.failed, error: 'Download was interrupted.');
+      } else if (task.status == DownloadStatus.queued && isGeneratedDownload(task.origin)) {
+        // A file the old process was to make, which no one makes now and
+        // nothing can download in its place.
+        await _activeStore.appendLog(task.id, 'Queued task failed: the app makes this file, it is not downloaded.');
+        await _activeStore.updateStatus(task.id, DownloadStatus.failed, error: const GeneratedDownloadRetryRefused().message);
       }
     }
 
@@ -704,7 +813,11 @@ final class DefaultDownloadManager implements DownloadManager {
   }
 
   Future<void> _pumpQueueOnce() async {
-    final runningTasks = await _activeStore.listTasks(status: DownloadStatus.running);
+    // Files the app makes take no transfer slot.
+    final runningTasks = [
+      for (final task in await _activeStore.listTasks(status: DownloadStatus.running))
+        if (!isGeneratedDownload(task.origin)) task,
+    ];
     var availableSlots = _configuration.maxConcurrentDownloads().clamp(1, 64).toInt() - runningTasks.length;
     if (availableSlots <= 0) {
       return;
@@ -716,6 +829,9 @@ final class DefaultDownloadManager implements DownloadManager {
       if (availableSlots <= 0) {
         return;
       }
+      // A file the app makes is made by its own attempt, never downloaded;
+      // one queued now is being set up by it.
+      if (isGeneratedDownload(task.origin)) continue;
 
       final job = await _jobFor(task.id);
       if (job == null) {
@@ -723,7 +839,6 @@ final class DefaultDownloadManager implements DownloadManager {
         await _activeStore.updateStatus(task.id, DownloadStatus.failed, error: 'Download task has no job data.');
         continue;
       }
-
       await _activeStore.updateStatus(job.id, DownloadStatus.running);
       try {
         final sending = await _withSessionHeaders(job);

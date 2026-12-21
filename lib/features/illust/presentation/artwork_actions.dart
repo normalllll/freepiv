@@ -207,9 +207,13 @@ Future<void> _downloadUgoiraGif(UgoiraPlayback playback, Illust illust, {require
           playback.exportProgress = null;
         }
       },
+      remake: (onProgress) => remakeUgoiraGif(illust.id, onProgress),
     );
     playback.exported();
     toastDownloadSaved(file.path);
+  } on DownloadCancelled {
+    // Cancelled from the downloads: nothing was saved and nothing failed.
+    playback.exported();
   } catch (error) {
     playback.failed();
     toastErrorWithCause(t.illust.toast.downloadFailed, error);

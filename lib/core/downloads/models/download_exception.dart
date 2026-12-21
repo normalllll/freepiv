@@ -24,3 +24,9 @@ class GeneratedDownloadRetryRefused extends DownloadException {
 class DownloadAlreadyQueued extends DownloadException {
   const DownloadAlreadyQueued() : super('This image is already queued or downloading.');
 }
+
+/// The task was cancelled or deleted before its file was saved; nothing was
+/// saved.
+class DownloadCancelled extends DownloadException {
+  const DownloadCancelled() : super('Download cancelled');
+}
