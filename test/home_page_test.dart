@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:freepiv/core/block/block_list.dart';
+import 'package:freepiv/core/services/app_settings.dart';
 import 'package:freepiv/dev/sample_data.dart';
 import 'package:freepiv/features/discover/discover_sections.dart';
 import 'package:freepiv/features/home/logic/home_logic.dart';
@@ -12,11 +14,13 @@ import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/models.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/responses.dart';
 import 'package:freepiv/ui/compositions/artwork_card.dart';
 import 'package:freepiv/ui/compositions/content_rows.dart';
+import 'package:freepiv/ui/compositions/pixiv_image.dart';
 import 'package:freepiv/ui/compositions/work_actions.dart';
 import 'package:freepiv/ui/compositions/user_card.dart';
 import 'package:frost_ui/frost_ui.dart';
 
 import 'support/pilot_harness.dart';
+import 'support/work_fakes.dart';
 
 /// A feed answering with [first], then failing or answering [next].
 class _Feed extends HomeIllustListSource {
@@ -61,6 +65,33 @@ Future<void> _mountFeed(WidgetTester tester, HomeIllustListSource source, {Size 
     }),
   },
 );
+
+/// Novels answering with [ranking] as the shelf and a few novels below.
+class _RankedNovels extends HomeNovelListSource {
+  _RankedNovels(this.ranking);
+
+  final List<Novel> ranking;
+
+  @override
+  Future<NovelPageResult> loadFirstPage() async => NovelPageResult(novels: sampleNovels(count: 3), rankingNovels: ranking);
+
+  @override
+  Future<NovelPageResult> loadNextPage(String nextUrl) async => const NovelPageResult(novels: [], rankingNovels: []);
+}
+
+Future<void> _mountNovels(WidgetTester tester, List<Novel> ranking, {Size size = desktopSize, double textScale = 1}) async {
+  await mountPilotPage(
+    tester,
+    const HomePage(),
+    size: size,
+    textScale: textScale,
+    overrides: {homeNovelSourceProvider: homeNovelSourceProvider.overrideWith((ref) => _RankedNovels(ranking))},
+  );
+  await tester.tap(find.text(t.home.novels).first);
+  await settlePilot(tester);
+}
+
+Finder get _shelfCovers => find.descendant(of: find.byType(FrostShelf), matching: find.byType(FrostMediaCard));
 
 void _goBack() {}
 
@@ -180,6 +211,128 @@ void main() {
     expect(find.byType(AppArtworkCard), findsNWidgets(4));
     expect(find.byType(FrostErrorContent), findsNothing, reason: 'the page-wide error is only for a feed that never loaded');
     expect(find.text('Retry'), findsOneWidget, reason: 'the next page retries in place');
+  });
+
+  group('both ranking shelves', () {
+    /// Where the shelf's items may run: between its insets.
+    (double, double) room(WidgetTester tester) {
+      final shelf = tester.getRect(find.byType(FrostShelf).first);
+      final inset = FrostMetrics.browseInset(shelf.width);
+      return (shelf.left + inset, shelf.right - inset);
+    }
+
+    Future<void> showRanking(WidgetTester tester, {required bool novels, required double width}) async {
+      final size = Size(width, 900);
+      if (novels) {
+        await _mountNovels(tester, sampleNovels(count: 6, title: longText), size: size);
+      } else {
+        await _mountFeed(
+          tester,
+          _Feed(() async => IllustPageResult(illusts: sampleIllusts(count: 4), rankingIllusts: sampleIllusts(count: 6))),
+          size: size,
+        );
+      }
+    }
+
+    for (final novels in [false, true]) {
+      // At 1376 the works stay just under their cap; at 1435 they reach it and
+      // the row ends short of the grid's edge.
+      for (final width in [960.0, 1147.0, 1376.0, 1435.0]) {
+        testWidgets('${novels ? 'novels' : 'illustrations'}: six works fit ${width.toInt()} wide, the last whole within the grid with its heart in reach', (
+          tester,
+        ) async {
+          await showRanking(tester, novels: novels, width: width);
+          final cards = find.descendant(of: find.byType(FrostShelf).first, matching: find.byType(FrostMediaCard));
+          expect(cards, findsNWidgets(6));
+          final (start, end) = room(tester);
+          final first = tester.getRect(cards.first), last = tester.getRect(cards.last);
+          expect(first.left, moreOrLessEquals(start, epsilon: 0.5));
+          expect(last.right, lessThanOrEqualTo(end + 0.01), reason: 'the last work is whole, not under the edge');
+          if (width < 1400) expect(last.right, greaterThan(end - 1), reason: 'the row reaches the grid\'s edge');
+          final heart = find.descendant(of: cards.last, matching: find.byType(AppCardBookmarkButton));
+          expect(heart.hitTestable(), findsOneWidget);
+          expect(tester.getRect(heart).right, lessThanOrEqualTo(end + 0.01));
+          expectNoLayoutErrors(tester);
+        });
+      }
+    }
+
+    testWidgets('illustrations at 959 wide: each ranked title gets two lines inside the shelf, the feed keeps one', (tester) async {
+      await showRanking(tester, novels: false, width: 959);
+      final shelf = find.byType(FrostShelf).first;
+      final footers = tester.widgetList<AppArtworkCardFooter>(find.descendant(of: shelf, matching: find.byType(AppArtworkCardFooter)));
+      expect(footers, isNotEmpty);
+      expect(footers.map((footer) => footer.titleLines).toSet(), {2});
+      final shelfRect = tester.getRect(shelf);
+      for (final card in find.descendant(of: shelf, matching: find.byType(FrostMediaCard)).evaluate()) {
+        final rect = tester.getRect(find.byElementPredicate((element) => element == card));
+        expect(rect.bottom, lessThanOrEqualTo(shelfRect.bottom + 0.01), reason: 'the shelf is as tall as its cards');
+      }
+      expect(find.descendant(of: shelf, matching: find.byType(AppCardBookmarkButton)).hitTestable(), findsWidgets);
+      final feed = tester.widgetList<AppArtworkCard>(find.byType(AppArtworkCard)).where((card) => card.rank == null);
+      expect(feed, isNotEmpty);
+      expect(feed.map((card) => card.titleLines).toSet(), {1});
+      expectNoLayoutErrors(tester);
+    });
+
+    testWidgets('a wide window caps the works at a size a lone one keeps', (tester) async {
+      await showRanking(tester, novels: true, width: 1800);
+      final six = tester.getSize(find.descendant(of: find.byType(FrostShelf).first, matching: find.byType(FrostMediaCard)).first).width;
+      expect(six, lessThanOrEqualTo(212));
+      await _mountNovels(tester, sampleNovels(count: 1), size: const Size(1800, 900));
+      expect(tester.getSize(find.descendant(of: find.byType(FrostShelf).first, matching: find.byType(FrostMediaCard)).first).width, six);
+    });
+  });
+
+  group('the novels\' ranking shelf', () {
+    testWidgets('fills a wide window with six covers, each title on two lines beside its bookmark', (tester) async {
+      await _mountNovels(tester, sampleNovels(count: 6, title: longText), size: const Size(1435, 900));
+      expect(_shelfCovers, findsNWidgets(6));
+      final widths = [for (final element in _shelfCovers.evaluate()) (element.renderObject! as RenderBox).size.width];
+      expect(widths.first, greaterThan(150), reason: 'the covers use the room the window has');
+      expect(widths.toSet(), hasLength(1));
+      for (final footer in tester.widgetList<AppArtworkCardFooter>(find.descendant(of: find.byType(FrostShelf), matching: find.byType(AppArtworkCardFooter)))) {
+        expect(footer.titleLines, 2);
+      }
+      expect(find.descendant(of: find.byType(FrostShelf), matching: find.byType(AppCardBookmarkButton)).hitTestable(), findsNWidgets(6));
+      final cover = tester.getSize(find.descendant(of: _shelfCovers.first, matching: find.byType(AppPixivImage)).first);
+      expect(cover.width / cover.height, moreOrLessEquals(AppNovelRow.coverRatio, epsilon: 0.01), reason: 'the cover keeps its shape');
+      expectNoLayoutErrors(tester);
+    });
+
+    testWidgets('a lone novel is as wide as one of six, not wider', (tester) async {
+      await _mountNovels(tester, sampleNovels(count: 6), size: const Size(1435, 900));
+      final six = tester.getSize(_shelfCovers.first).width;
+      await _mountNovels(tester, sampleNovels(count: 1), size: const Size(1435, 900));
+      expect(tester.getSize(_shelfCovers.first).width, six);
+    });
+
+    testWidgets('keeps the ranks Pixiv gave when an author is blocked', (tester) async {
+      await _mountNovels(tester, [for (var id = 1; id <= 4; id++) fakeNovel(id, by: 10 + id)]);
+      AppSettings.blockList = const BlockList().withUser(const BlockedUser(id: 12, name: 'twelve'));
+      await settlePilot(tester);
+      final badges = [
+        for (final badge in tester.widgetList<FrostBadge>(find.descendant(of: find.byType(FrostShelf), matching: find.byType(FrostBadge)))) badge.label,
+      ];
+      expect(badges, isNot(contains('2')));
+      expect(badges.first, '1');
+      expect(badges, contains('3'));
+    });
+
+    for (final size in [const Size(305, 803), const Size(395, 803)]) {
+      for (final textScale in [1.0, 2.0]) {
+        testWidgets('fits ${size.width.toInt()} wide at text $textScale with the bookmark in reach', (tester) async {
+          await _mountNovels(
+            tester,
+            sampleNovels(count: 6, title: longText, author: longText),
+            size: size,
+            textScale: textScale,
+          );
+          expectNoLayoutErrors(tester);
+          expect(find.descendant(of: _shelfCovers.first, matching: find.byType(AppCardBookmarkButton)).hitTestable(), findsOneWidget);
+        });
+      }
+    }
   });
 
   testWidgets('long novel titles, author names and tags fit a phone at double text size', (tester) async {

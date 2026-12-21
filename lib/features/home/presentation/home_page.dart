@@ -131,13 +131,28 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
   }
 }
 
-// The ranking shelf shows about six square works across a default window.
+// The ranking shelves fit six works across a desktop window, square works or
+// novel covers, the same width however few there are; narrower windows
+// scroll. Each title gets two lines beside its bookmark.
 const _rankingTiles = 6;
 const _rankingTileMin = 120.0;
-const _rankingTileMax = 180.0;
+const _rankingTileMax = 212.0;
+const _rankingTitleLines = 2;
 
-// A ranked novel's cover against the cover in a row of the list.
-const _novelTileScale = 1.5;
+/// The width of each of [count] items that fill a [FrostShelf] [width] wide:
+/// the room between its insets, less its gaps as the density sets them,
+/// within [min]..[max]. Rounded down by a hair so a full row ends at the
+/// grid's edge instead of scrolling by a fraction of a pixel.
+double _shelfExtent(BuildContext context, double width, {required int count, required double min, required double max}) {
+  final extent = FrostShelf.fillingExtent(
+    width: width - FrostMetrics.browseInset(width) * 2,
+    count: count,
+    min: min,
+    max: max,
+    spacing: FrostGap.of(context).group,
+  );
+  return (extent * 1000).floorToDouble() / 1000;
+}
 
 Widget _emptyFeed(BuildContext context) =>
     FrostEmptyState(icon: FrostIconSet.of(context).empty, title: context.t.home.emptyTitle, message: context.t.home.emptyMessage);
@@ -152,7 +167,7 @@ Widget _artworkHead(BuildContext context, AppRankingKind kind, {List<Ranked<Illu
       SliverToBoxAdapter(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final extent = FrostShelf.fillingExtent(width: constraints.maxWidth, count: _rankingTiles, min: _rankingTileMin, max: _rankingTileMax);
+            final extent = _shelfExtent(context, constraints.maxWidth, count: _rankingTiles, min: _rankingTileMin, max: _rankingTileMax);
             return FrostShelf(
               title: t.home.rankings,
               action: FrostButton.quiet(
@@ -161,10 +176,10 @@ Widget _artworkHead(BuildContext context, AppRankingKind kind, {List<Ranked<Illu
               ),
               itemCount: ranking?.length ?? (constraints.maxWidth / extent).ceil(),
               itemExtent: extent,
-              height: extent + AppArtworkCardFooter.extentOf(context),
+              height: extent + AppArtworkCardFooter.extentOf(context, titleLines: _rankingTitleLines),
               itemBuilder: (context, index) => ranking == null
                   ? const AppArtworkCardSkeleton(aspectRatio: 1)
-                  : AppArtworkCard(illust: ranking[index].work, rank: ranking[index].rank, square: true),
+                  : AppArtworkCard(illust: ranking[index].work, rank: ranking[index].rank, square: true, titleLines: _rankingTitleLines),
             );
           },
         ),
@@ -179,24 +194,26 @@ Widget _artworkHead(BuildContext context, AppRankingKind kind, {List<Ranked<Illu
 /// bones for covers while [ranking] is null.
 Widget _novelHead(BuildContext context, {List<Ranked<Novel>>? ranking}) {
   final t = context.t;
-  const extent = AppNovelRow.coverWidth * _novelTileScale;
   return SliverMainAxisGroup(
     slivers: [
       SliverToBoxAdapter(
         child: LayoutBuilder(
-          builder: (context, constraints) => FrostShelf(
-            title: t.home.rankings,
-            action: FrostButton.quiet(
-              label: t.home.seeMore,
-              onPressed: () => GoRouter.of(context).push(AppLocations.ranking(kind: AppRankingKind.novel)),
-            ),
-            itemCount: ranking?.length ?? (constraints.maxWidth / extent).ceil(),
-            itemExtent: extent,
-            height: extent / AppNovelRow.coverRatio + AppArtworkCardFooter.extentOf(context),
-            itemBuilder: (context, index) => ranking == null
-                ? const AppArtworkCardSkeleton(aspectRatio: AppNovelRow.coverRatio)
-                : _NovelCover(novel: ranking[index].work, rank: ranking[index].rank),
-          ),
+          builder: (context, constraints) {
+            final extent = _shelfExtent(context, constraints.maxWidth, count: _rankingTiles, min: _rankingTileMin, max: _rankingTileMax);
+            return FrostShelf(
+              title: t.home.rankings,
+              action: FrostButton.quiet(
+                label: t.home.seeMore,
+                onPressed: () => GoRouter.of(context).push(AppLocations.ranking(kind: AppRankingKind.novel)),
+              ),
+              itemCount: ranking?.length ?? (constraints.maxWidth / extent).ceil(),
+              itemExtent: extent,
+              height: extent / AppNovelRow.coverRatio + AppArtworkCardFooter.extentOf(context, titleLines: _rankingTitleLines),
+              itemBuilder: (context, index) => ranking == null
+                  ? const AppArtworkCardSkeleton(aspectRatio: AppNovelRow.coverRatio)
+                  : _NovelCover(novel: ranking[index].work, rank: ranking[index].rank),
+            );
+          },
         ),
       ),
       SliverToBoxAdapter(child: AppBrowseSectionHeader(title: t.home.recommended)),
@@ -261,7 +278,7 @@ class _PixivisionShelf extends ConsumerWidget {
     final titleExtent = MediaQuery.textScalerOf(context).scale(title.fontSize!) * title.height! * 2;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final extent = FrostShelf.fillingExtent(width: constraints.maxWidth, count: _articleTiles, min: _articleTileMin, max: _articleTileMax);
+        final extent = _shelfExtent(context, constraints.maxWidth, count: _articleTiles, min: _articleTileMin, max: _articleTileMax);
         return FrostShelf(
           title: t.pixivision.title,
           action: FrostButton.quiet(label: t.home.seeMore, onPressed: () => unawaited(GoRouter.of(context).push(AppRoute.pixivision.path))),
@@ -300,6 +317,7 @@ class _NovelCover extends StatelessWidget {
       title: novel.title,
       author: novel.user.name,
       bookmark: AppCardBookmarkButton(workId: novel.id, initiallyBookmarked: novel.isBookmarked, novel: true),
+      titleLines: _rankingTitleLines,
     ),
     semanticLabel: context.t.artworkCard.semantics(title: novel.title, author: novel.user.name),
     onPressed: () => GoRouter.of(context).push(AppLocations.novel(novel.id), extra: novel),

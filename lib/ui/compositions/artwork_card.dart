@@ -49,11 +49,11 @@ List<Widget> workRestrictionBadges(BuildContext context, {required int xRestrict
 /// corner marks, then the title and the author with the bookmark button at
 /// the end of that text.
 class AppArtworkCard extends ConsumerWidget {
-  const AppArtworkCard({required this.illust, this.rank, this.square = false, super.key}) : tile = false;
+  const AppArtworkCard({required this.illust, this.rank, this.square = false, this.titleLines = 1, super.key}) : tile = false;
 
   /// A small square of the work in a strip (a work's "Recent works"): the
   /// image with its corner marks, without the title, author and bookmark.
-  const AppArtworkCard.tile({required this.illust, super.key}) : rank = null, square = true, tile = true;
+  const AppArtworkCard.tile({required this.illust, super.key}) : rank = null, square = true, tile = true, titleLines = 1;
 
   final Illust illust;
 
@@ -65,6 +65,9 @@ class AppArtworkCard extends ConsumerWidget {
 
   /// The image alone, see [AppArtworkCard.tile].
   final bool tile;
+
+  /// The lines the title may take ([AppArtworkCardFooter.titleLines]).
+  final int titleLines;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -91,6 +94,7 @@ class AppArtworkCard extends ConsumerWidget {
                   title: illust.title,
                   author: illust.user.name,
                   bookmark: AppCardBookmarkButton(workId: illust.id, initiallyBookmarked: illust.isBookmarked),
+                  titleLines: titleLines,
                 ),
           semanticLabel: t.artworkCard.semantics(title: illust.title, author: illust.user.name),
           onPressed: () => openArtwork(cardContext, illust, tag),
@@ -112,7 +116,7 @@ class AppArtworkCard extends ConsumerWidget {
 /// The text under a work's card: its title on one line and its author below
 /// it, with [bookmark] at the end when there is one.
 class AppArtworkCardFooter extends StatelessWidget {
-  const AppArtworkCardFooter({required this.title, required this.author, this.bookmark, super.key});
+  const AppArtworkCardFooter({required this.title, required this.author, this.bookmark, this.titleLines = 1, super.key});
 
   final String title;
   final String author;
@@ -120,11 +124,14 @@ class AppArtworkCardFooter extends StatelessWidget {
   /// The button at the end of the text; none for a card that cannot bookmark.
   final Widget? bookmark;
 
-  /// How much a card's footer adds below its image, for rows of cards that
-  /// need a fixed height (shelves).
-  static double extentOf(BuildContext context) =>
+  /// The lines the title may take, each kept whether it is filled or not.
+  final int titleLines;
+
+  /// How much a card's footer with [titleLines] adds below its image, for
+  /// rows of cards that need a fixed height (shelves).
+  static double extentOf(BuildContext context, {int titleLines = 1}) =>
       // Frost puts eight pixels between the image and the footer.
-      8 + _height(context);
+      8 + _height(context, titleLines);
 
   /// One line of [role] at the current text scale. Fixed line boxes keep
   /// every card the same height whatever a font rounds its metrics to.
@@ -133,14 +140,16 @@ class AppArtworkCardFooter extends StatelessWidget {
     return MediaQuery.textScalerOf(context).scale(style.fontSize!) * style.height!;
   }
 
-  static double _height(BuildContext context) =>
-      math.max(_line(context, FrostTextRole.subheadline) + _gap + _line(context, FrostTextRole.footnote), FrostControlSize.compact.height(context));
+  static double _height(BuildContext context, int titleLines) => math.max(
+    _line(context, FrostTextRole.subheadline) * titleLines + _gap + _line(context, FrostTextRole.footnote),
+    FrostControlSize.compact.height(context),
+  );
 
   static const _gap = 2.0;
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: _height(context),
+    height: _height(context, titleLines),
     child: Row(
       spacing: FrostGap.inline,
       children: [
@@ -151,8 +160,8 @@ class AppArtworkCardFooter extends StatelessWidget {
             spacing: _gap,
             children: [
               SizedBox(
-                height: _line(context, FrostTextRole.subheadline),
-                child: FrostText(title, role: FrostTextRole.subheadline, content: true, maxLines: 1, overflow: TextOverflow.ellipsis),
+                height: _line(context, FrostTextRole.subheadline) * titleLines,
+                child: FrostText(title, role: FrostTextRole.subheadline, content: true, maxLines: titleLines, overflow: TextOverflow.ellipsis),
               ),
               SizedBox(
                 height: _line(context, FrostTextRole.footnote),
