@@ -149,10 +149,9 @@ class AvatarCropController extends ChangeNotifier {
   }
 }
 
-const _maskDim = Color(0x8C000000);
-const _guideColor = Color(0x99FFFFFF);
-const _circleColor = Color(0xFFFFFFFF);
-const _backdrop = Color(0xFF101012);
+// How much of the media ink the thirds guides take, so they stay quieter
+// than the circle's edge.
+const _guideInkAlpha = .6;
 const _guideFade = Duration(milliseconds: 180);
 const _wheelZoom = Duration(milliseconds: 140);
 const _wheelRest = Duration(milliseconds: 450);
@@ -257,6 +256,7 @@ class _AvatarCropViewportState extends State<AvatarCropViewport> with SingleTick
     builder: (context, constraints) {
       final side = constraints.biggest.shortestSide;
       _controller.viewport = side;
+      final tokens = FrostThemeTokens.of(context);
       return Semantics(
         label: context.t.profileEdit.cropTitle,
         image: true,
@@ -278,7 +278,9 @@ class _AvatarCropViewportState extends State<AvatarCropViewport> with SingleTick
                     fit: StackFit.expand,
                     children: [
                       CustomPaint(painter: _ImagePainter(widget.image, _controller)),
-                      const CustomPaint(painter: _MaskPainter()),
+                      CustomPaint(
+                        painter: _MaskPainter(scrim: tokens.onMediaScrim, ink: tokens.onMediaInk),
+                      ),
                       ListenableBuilder(
                         listenable: _controller,
                         builder: (context, _) => IgnorePointer(
@@ -286,7 +288,7 @@ class _AvatarCropViewportState extends State<AvatarCropViewport> with SingleTick
                             key: const ValueKey('avatarCropGuides'),
                             opacity: _controller.interacting ? 1 : 0,
                             duration: FrostMotion.duration(context, _guideFade),
-                            child: const CustomPaint(painter: _GuidePainter()),
+                            child: CustomPaint(painter: _GuidePainter(tokens.onMediaInk.withValues(alpha: _guideInkAlpha))),
                           ),
                         ),
                       ),
@@ -329,35 +331,39 @@ class _ImagePainter extends CustomPainter {
 
 /// Dims what Pixiv's round display cuts off and draws the circle's edge.
 class _MaskPainter extends CustomPainter {
-  const _MaskPainter();
+  const _MaskPainter({required this.scrim, required this.ink});
+
+  final Color scrim, ink;
 
   @override
   void paint(Canvas canvas, Size size) {
     final bounds = Offset.zero & size;
     final circle = Rect.fromCircle(center: bounds.center, radius: size.shortestSide / 2);
     final outside = Path.combine(PathOperation.difference, Path()..addRect(bounds), Path()..addOval(circle));
-    canvas.drawPath(outside, Paint()..color = _maskDim);
+    canvas.drawPath(outside, Paint()..color = scrim);
     canvas.drawOval(
       circle.deflate(.75),
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.5
-        ..color = _circleColor
+        ..color = ink
         ..isAntiAlias = true,
     );
   }
 
   @override
-  bool shouldRepaint(_MaskPainter oldDelegate) => false;
+  bool shouldRepaint(_MaskPainter oldDelegate) => oldDelegate.scrim != scrim || oldDelegate.ink != ink;
 }
 
 class _GuidePainter extends CustomPainter {
-  const _GuidePainter();
+  const _GuidePainter(this.color);
+
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = _guideColor
+      ..color = color
       ..strokeWidth = 1;
     for (final share in const [1 / 3, 2 / 3]) {
       canvas.drawLine(Offset(size.width * share, 0), Offset(size.width * share, size.height), paint);
@@ -366,7 +372,7 @@ class _GuidePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_GuidePainter oldDelegate) => false;
+  bool shouldRepaint(_GuidePainter oldDelegate) => oldDelegate.color != color;
 }
 
 /// The slider under the viewport.
@@ -560,7 +566,8 @@ class _AvatarCropPageState extends State<_AvatarCropPage> with _OwnsCropControll
             children: [
               Expanded(
                 child: ColoredBox(
-                  color: _backdrop,
+                  // The opaque stage media sits on, in either theme.
+                  color: FrostThemeTokens.of(context).onMediaScrim.withValues(alpha: 1),
                   child: Padding(
                     padding: const EdgeInsets.all(FrostGap.panelInset),
                     child: Center(
