@@ -96,7 +96,12 @@ class _AccountFormState extends State<_AccountForm> {
           sliver: SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.only(bottom: FrostGap.section),
-              child: widget.fields,
+              // A save sends the fields as they were when it began, and the
+              // page closes on success: they take no edits until it ends.
+              child: ExcludeFocus(
+                excluding: widget.busy,
+                child: AbsorbPointer(absorbing: widget.busy, child: widget.fields),
+              ),
             ),
           ),
         ),

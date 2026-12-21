@@ -15,19 +15,81 @@ import 'package:freepiv/ui/compositions/composer_bar.dart';
 import 'package:freepiv/ui/compositions/fanbox_image.dart';
 import 'package:frost_ui/frost_ui.dart';
 import 'package:frost_ui/social.dart';
+import 'package:go_router/go_router.dart';
 
 import 'support/pilot_harness.dart';
 
-Future<void> _mount(WidgetTester tester, {String postId = '5000', Future<FanboxPost> Function(String id)? load, FanboxPost? summary, Size size = desktopSize, double textScale = 1}) =>
-    mountPilotPage(
-      tester,
-      FanboxPostDetailPage(postId: postId, summary: summary),
-      size: size,
-      textScale: textScale,
-      overrides: {
-        if (load != null) fanboxPostProvider: fanboxPostProvider.overrideWith((ref, id) => load(id)),
-      },
-    );
+Future<void> _mount(
+  WidgetTester tester, {
+  String postId = '5000',
+  Future<FanboxPost> Function(String id)? load,
+  FanboxPost? summary,
+  Size size = desktopSize,
+  double textScale = 1,
+  FanboxApi? api,
+  bool canComment = true,
+}) => mountPilotPage(
+  tester,
+  FanboxPostDetailPage(postId: postId, summary: summary),
+  size: size,
+  textScale: textScale,
+  overrides: {
+    if (load != null) fanboxPostProvider: fanboxPostProvider.overrideWith((ref, id) => load(id)),
+    if (api != null) fanboxApiProvider: fanboxApiProvider.overrideWith((ref) async => api),
+    if (!canComment) fanboxCommentsProvider: fanboxCommentsProvider.overrideWith2((_) => _ClosedComments()),
+  },
+);
+
+/// The sample comments on a post that takes no new ones.
+class _ClosedComments extends SampleFanboxComments {
+  @override
+  Future<FanboxCommentPage> build(String postId) async {
+    final page = await super.build(postId);
+    return FanboxCommentPage(comments: page.comments, canComment: false);
+  }
+}
+
+/// Comments that wait until the test answers them, in order.
+class _CommentApi implements FanboxApi {
+  final sent = <(String, String?)>[];
+  final pending = <Completer<void>>[];
+
+  @override
+  Future<void> addComment({required String postId, required String body, String? rootCommentId, String? parentCommentId}) {
+    sent.add((body, parentCommentId));
+    final answer = Completer<void>();
+    pending.add(answer);
+    return answer.future;
+  }
+
+  void succeed() => pending.removeAt(0).complete();
+
+  void fail() => pending.removeAt(0).completeError(StateError('offline'));
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+Finder get _field => find.descendant(of: find.byType(AppComposerBar), matching: find.byType(EditableText));
+
+String _draft(WidgetTester tester) => tester.widget<EditableText>(_field).controller.text;
+
+Future<void> _type(WidgetTester tester, String text) async {
+  await tester.enterText(_field, text);
+  await tester.pump();
+}
+
+Future<void> _tapSend(WidgetTester tester) async {
+  await tester.tap(
+    find.descendant(of: find.byType(AppComposerBar), matching: find.byWidgetPredicate((widget) => widget is FrostButton && widget.label == t.fanbox.send)),
+  );
+  await tester.pump();
+}
+
+FrostThreadItem _comment(WidgetTester tester, String body) => tester
+    .widgetList<FrostThread>(find.byType(FrostThread))
+    .map((thread) => thread.item)
+    .firstWhere((item) => item.body is FrostText && (item.body as FrostText).data == body);
 
 Future<void> _scrollTo(WidgetTester tester, Finder finder) => tester.scrollUntilVisible(finder, 300, scrollable: find.byType(Scrollable).first);
 
@@ -94,6 +156,78 @@ void main() {
     expect(tester.widget<AppComposerBar>(find.byType(AppComposerBar)).replyLabel, '${t.fanbox.reply} A supporter');
   });
 
+  testWidgets('a post that takes no comments has no Reply on the comments it shows', (tester) async {
+    await _mount(tester, canComment: false);
+    await _scrollTo(tester, find.text('Looking forward to the next one.'));
+    expect(find.byType(AppComposerBar), findsNothing);
+    final items = tester.widgetList<FrostThread>(find.byType(FrostThread)).map((thread) => thread.item).toList();
+    expect(items, isNotEmpty);
+    expect(items.every((item) => item.reply == null), isTrue);
+  });
+
+  testWidgets('text typed while a comment sends stays, as does another reply target; a failed send keeps the draft', (tester) async {
+    final api = _CommentApi();
+    await _mount(tester, api: api);
+    await _scrollTo(tester, find.text('Looking forward to the next one.'));
+
+    await _type(tester, 'A');
+    await _tapSend(tester);
+    await _tapSend(tester);
+    expect(api.sent, [('A', null)], reason: 'a send still going is not asked again');
+    await _type(tester, 'B');
+    api.succeed();
+    await settlePilot(tester);
+    expect(_draft(tester), 'B');
+
+    _comment(tester, 'The harbour at dusk is lovely.').reply!.onPressed!();
+    await settlePilot(tester);
+    await _type(tester, 'C');
+    await _tapSend(tester);
+    _comment(tester, 'Thank you!').reply!.onPressed!();
+    await settlePilot(tester);
+    api.succeed();
+    await settlePilot(tester);
+    expect(api.sent.last, ('C', 'c1'));
+    expect(_draft(tester), 'C');
+    expect(tester.widget<AppComposerBar>(find.byType(AppComposerBar)).replyLabel, '${t.fanbox.reply} Studio Kite');
+
+    await _type(tester, 'D');
+    await _tapSend(tester);
+    await _type(tester, 'Dx');
+    await _type(tester, 'D');
+    api.succeed();
+    await settlePilot(tester);
+    expect(_draft(tester), isEmpty, reason: 'what was sent is cleared, edited back or not');
+    expect(tester.widget<AppComposerBar>(find.byType(AppComposerBar)).replyLabel, isNull);
+
+    await _type(tester, 'E');
+    await _tapSend(tester);
+    api.fail();
+    await settlePilot(tester);
+    expect(_draft(tester), 'E');
+    await _tapSend(tester);
+    api.succeed();
+    await settlePilot(tester);
+    expect(api.sent.map((sent) => sent.$1), ['A', 'C', 'D', 'E', 'E']);
+    expect(_draft(tester), isEmpty);
+    await tester.pumpAndSettle(const Duration(seconds: 6));
+  });
+
+  testWidgets('closing the post while a comment sends leaves no error behind', (tester) async {
+    final api = _CommentApi();
+    await _mount(tester, api: api);
+    await _scrollTo(tester, find.text('Looking forward to the next one.'));
+    await _type(tester, 'Bye');
+    await _tapSend(tester);
+    GoRouter.of(tester.element(find.byType(FanboxPostDetailPage))).go('/elsewhere');
+    await settlePilot(tester);
+    expect(find.byType(FanboxPostDetailPage), findsNothing);
+    api.succeed();
+    await settlePilot(tester);
+    expect(tester.takeException(), isNull);
+    expect(api.sent, [('Bye', null)]);
+  });
+
   testWidgets('a restricted post shows what it needs and the plans, and no comments', (tester) async {
     final restricted = sampleFanboxPosts().firstWhere((post) => post.isRestricted);
     await _mount(tester, postId: restricted.id);
@@ -157,7 +291,11 @@ void main() {
     await settlePilot(tester);
     final dialog = tester.widget<FrostDialog>(find.byType(FrostDialog));
     expect(dialog.title, plan.title);
-    expect(find.descendant(of: find.byType(FrostDialog), matching: find.text(plan.description)), findsOneWidget, reason: 'the whole description');
+    expect(
+      find.descendant(of: find.byType(FrostDialog), matching: find.text(plan.description)),
+      findsOneWidget,
+      reason: 'the whole description',
+    );
     expect(dialog.actions.single.label, t.fanbox.supportOnWebsite);
     expect(fanboxPlanUrl(plan), Uri.parse('https://www.fanbox.cc/@${plan.creatorId}/plans/${plan.id}'));
   });

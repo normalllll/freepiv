@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freepiv/app/frost_config.dart';
 import 'package:freepiv/app/router/app_route.dart';
 import 'package:freepiv/core/history/history_models.dart';
+import 'package:freepiv/features/comments/logic/work_comments_source.dart';
 import 'package:freepiv/features/comments/presentation/comment_thread_item.dart';
 import 'package:freepiv/features/downloads/presentation/download_source_scope.dart';
 import 'package:freepiv/features/novel/logic/novel_detail_logic.dart';
@@ -190,6 +191,7 @@ class _NovelDetailContentState extends ConsumerState<NovelDetailContent> {
             children: [
               const SizedBox(height: FrostGap.section),
               AppCommentsPreview(
+                work: (CommentWorkType.novel, _novel.id),
                 value: ref.watch(novelCommentsProvider(_novel.id)),
                 total: _novel.totalComments,
                 onRetry: () => unawaited(ref.read(novelCommentsProvider(_novel.id).notifier).reload()),

@@ -532,10 +532,11 @@ class _Comments extends ConsumerWidget {
     final busy = ref.watch(fanboxOperationProvider(scope)).isLoading;
     Future<void> run(Future<void> Function(FanboxApi api) action) async {
       final success = await ref.read(fanboxOperationProvider(scope).notifier).run(() async => action(await ref.read(fanboxApiProvider.future)));
-      if (success) ref.invalidate(fanboxCommentsProvider(postId));
+      if (success && context.mounted) ref.invalidate(fanboxCommentsProvider(postId));
     }
 
-    FrostThread thread(FanboxComment comment, String rootId) => FrostThread(
+    // Without the right to comment there is nothing to answer with.
+    FrostThread thread(FanboxComment comment, String rootId, {required bool canReply}) => FrostThread(
       key: ValueKey(comment.id),
       item: FrostThreadItem(
         avatar: AppFanboxAvatar(user: comment.user, size: FrostAvatarSize.small),
@@ -549,11 +550,13 @@ class _Comments extends ConsumerWidget {
           selected: comment.isLiked,
           onPressed: busy || comment.isLiked ? null : () => unawaited(run((api) => api.likeComment(commentId: comment.id))),
         ),
-        reply: FrostThreadAction(
-          icon: PivIcons.messageCircle,
-          label: t.fanbox.reply,
-          onPressed: () => ref.read(_replyingTo(postId).notifier).to((rootId: rootId, parentId: comment.id, name: comment.user.name)),
-        ),
+        reply: canReply
+            ? FrostThreadAction(
+                icon: PivIcons.messageCircle,
+                label: t.fanbox.reply,
+                onPressed: () => ref.read(_replyingTo(postId).notifier).to((rootId: rootId, parentId: comment.id, name: comment.user.name)),
+              )
+            : null,
         contextMenu: [
           if (comment.isOwn)
             FrostMenuAction(
@@ -572,7 +575,7 @@ class _Comments extends ConsumerWidget {
             ),
         ],
       ),
-      replies: [for (final reply in comment.replies) thread(reply, rootId)],
+      replies: [for (final reply in comment.replies) thread(reply, rootId, canReply: canReply)],
     );
 
     return switch (ref.watch(fanboxCommentsProvider(postId))) {
@@ -581,7 +584,7 @@ class _Comments extends ConsumerWidget {
         children: [
           FrostSectionHeader(title: t.fanbox.comments),
           if (value.comments.isEmpty) FrostText(t.fanboxPage.noComments, tone: FrostTextTone.secondary),
-          for (final comment in value.comments) thread(comment, comment.id),
+          for (final comment in value.comments) thread(comment, comment.id, canReply: value.canComment),
           if (value.nextUrl != null)
             Align(
               alignment: AlignmentDirectional.centerStart,
@@ -647,20 +650,31 @@ class _CommentComposerState extends ConsumerState<_CommentComposer> {
     super.dispose();
   }
 
+  bool _sending = false;
+
+  /// Sends the draft to the comment being answered. The draft and the target
+  /// may change while it goes: only a composer still holding what was sent is
+  /// cleared, so newer text and another target stay.
   Future<void> _send() async {
     final text = _draft.text.trim();
-    if (text.isEmpty) return;
-    final reply = ref.read(_replyingTo(widget.postId));
-    final scope = 'comments:${widget.postId}';
+    if (text.isEmpty || _sending) return;
+    _sending = true;
+    // Taken now: the page may close while the comment goes.
+    final postId = widget.postId;
+    final reply = ref.read(_replyingTo(postId));
+    final scope = 'comments:$postId';
+    final api = ref.read(fanboxApiProvider.future);
     final success = await ref.read(fanboxOperationProvider(scope).notifier).run(() async {
-      final api = await ref.read(fanboxApiProvider.future);
-      await api.addComment(postId: widget.postId, body: text, rootCommentId: reply?.rootId, parentCommentId: reply?.parentId);
+      await (await api).addComment(postId: postId, body: text, rootCommentId: reply?.rootId, parentCommentId: reply?.parentId);
     });
+    _sending = false;
     if (!mounted) return;
     if (success) {
-      _draft.clear();
-      ref.read(_replyingTo(widget.postId).notifier).to(null);
-      ref.invalidate(fanboxCommentsProvider(widget.postId));
+      if (ref.read(_replyingTo(postId)) == reply && _draft.text.trim() == text) {
+        _draft.clear();
+        ref.read(_replyingTo(postId).notifier).to(null);
+      }
+      ref.invalidate(fanboxCommentsProvider(postId));
     } else {
       FrostToast.error(fanboxError(context, ref.read(fanboxOperationProvider(scope)).error ?? StateError('')));
     }

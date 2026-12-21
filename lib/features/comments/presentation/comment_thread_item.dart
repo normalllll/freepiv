@@ -5,6 +5,7 @@ import 'package:freepiv/app/frost_config.dart';
 import 'package:freepiv/app/router/app_route.dart';
 import 'package:freepiv/core/utils/text_format.dart';
 import 'package:freepiv/features/comments/domain/pixiv_comment_assets.dart';
+import 'package:freepiv/features/comments/logic/work_comments_source.dart';
 import 'package:freepiv/i18n/strings.g.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -97,8 +98,9 @@ class AppCommentBody extends StatelessWidget {
 
 /// The first comments of a work and the way to all of them, loading
 /// and failing on their own.
-class AppCommentsPreview extends StatelessWidget {
+class AppCommentsPreview extends ConsumerWidget {
   const AppCommentsPreview({
+    required this.work,
     required this.value,
     required this.total,
     required this.onRetry,
@@ -109,7 +111,11 @@ class AppCommentsPreview extends StatelessWidget {
     super.key,
   });
 
+  final CommentWork work;
   final AsyncValue<CommentPageResult> value;
+
+  /// The count the API reported; the preview shows it with the comments
+  /// posted and deleted here since ([commentCountChangesProvider]).
   final int? total;
   final VoidCallback onRetry;
 
@@ -128,9 +134,9 @@ class AppCommentsPreview extends StatelessWidget {
   final int? skeletonRows;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final t = context.t;
-    final total = this.total;
+    final total = watchCommentCount(ref, work, this.total);
     // The way to the comments page stays without comments and when they
     // fail: the full page is where the first comment is written.
     return Column(
@@ -166,7 +172,8 @@ class AppCommentsPreview extends StatelessWidget {
           child: FrostButton.quiet(
             label: entryLabel(t, total, noComments: value.value?.comments.isEmpty ?? false, failed: value.hasError),
             edgeAlignment: FrostButtonEdgeAlignment.start,
-            onPressed: () => unawaited(GoRouter.of(context).push(location, extra: total)),
+            // The comments page counts from what the API reported too.
+            onPressed: () => unawaited(GoRouter.of(context).push(location, extra: this.total)),
           ),
         ),
       ],

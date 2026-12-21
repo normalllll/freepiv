@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freepiv/app/frost_config.dart';
 import 'package:freepiv/app/router/app_route.dart';
 import 'package:freepiv/core/core.dart';
+import 'package:freepiv/features/comments/logic/work_comments_source.dart';
 import 'package:freepiv/features/comments/presentation/comment_thread_item.dart';
 import 'package:freepiv/features/downloads/presentation/download_flight.dart';
 import 'package:freepiv/features/illust/logic/illust_detail_logic.dart';
@@ -312,12 +313,15 @@ class IllustCommentsPanel extends ConsumerWidget {
     final t = context.t;
     final provider = illustCommentsProvider(illust.id);
     // Only the number in the row's text arrives late; the row keeps its height.
-    final total = illust.totalComments ?? ref.watch(illustCommentTotalProvider(illust.id)).asData?.value;
+    final reported = illust.totalComments ?? ref.watch(illustCommentTotalProvider(illust.id)).asData?.value;
+    final work = (CommentWorkType.illust, illust.id);
+    final total = watchCommentCount(ref, work, reported);
     return FrostDisclosure(
       title: total == null ? t.illust.section.comments : t.illust.section.commentsWithCount(count: total),
       child: AppCommentsPreview(
+        work: work,
         value: ref.watch(provider),
-        total: total,
+        total: reported,
         onRetry: () => unawaited(ref.read(provider.notifier).reload()),
         location: AppLocations.illustComments(illust.id),
         titled: false,

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:freepiv/app/router/app_route.dart';
@@ -35,11 +37,15 @@ class _Api implements PixivApi {
   final writes = <String>[];
   final restricts = <Restrict>[];
   Object? failure;
+
+  /// While set, writes wait for it; its error fails them.
+  Completer<void>? gate;
   BookmarkAddOptions? bookmark;
   UserProfileEdit? profile;
   UserWorkspaceEdit? workspace;
 
   Future<String> _write(String name) async {
+    if (gate case final gate?) await gate.future;
     if (failure case final failure?) throw failure;
     writes.add(name);
     return '';
@@ -587,6 +593,40 @@ void main() {
       expect(edit.comment, workspace.comment);
     });
 
+    for (final (name, page, label) in [('profile', const ProfileEditPage(), 'profile'), ('workspace', const WorkspaceEditPage(), 'workspace')]) {
+      testWidgets('$name: the fields take no edits while saving; a failure keeps them and a retry saves', (tester) async {
+        await mountPilotPage(tester, page);
+        await tester.enterText(_field(0), 'Edited');
+        await settlePilot(tester, frames: 2);
+        _api
+          ..gate = Completer<void>()
+          ..failure = StateError('offline');
+        await tester.tap(find.text(t.profileEdit.save));
+        await tester.pump();
+        expect(find.byType(FrostTextField).at(1).hitTestable(), findsNothing, reason: 'saving freezes the fields');
+        expect(tester.widget<EditableText>(_field(0)).focusNode.hasFocus, isFalse);
+        _api.gate!.complete();
+        await settlePilot(tester);
+        expect(_api.writes, isEmpty);
+        expect(find.byType(FrostTextField).at(1).hitTestable(), findsOneWidget);
+        expect(tester.widget<EditableText>(_field(0)).controller.text, 'Edited', reason: 'a failed save keeps the edits');
+
+        await tester.enterText(_field(1), 'More');
+        await settlePilot(tester, frames: 2);
+        _api
+          ..gate = null
+          ..failure = null;
+        await tester.tap(find.text(t.profileEdit.save));
+        await settlePilot(tester);
+        expect(_api.writes, [label]);
+        if (label == 'profile') {
+          expect(_api.profile!.userName, 'Edited');
+        } else {
+          expect((_api.workspace!.pc, _api.workspace!.monitor), ('Edited', 'More'));
+        }
+        await tester.pumpAndSettle(const Duration(seconds: 6));
+      });
+    }
     testWidgets('a failed read offers a retry', (tester) async {
       await mountPilotPage(
         tester,

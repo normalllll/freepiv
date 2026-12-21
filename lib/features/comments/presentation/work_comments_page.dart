@@ -37,6 +37,14 @@ class _WorkCommentsPageState extends ConsumerState<WorkCommentsPage> {
   late final _keep = ref.listenManual(workCommentsSourceProvider((widget.workType, widget.workId)), (_, _) {});
   WorkCommentsListSource get _source => _keep.read();
   final _replies = <int, CommentRepliesListSource>{};
+
+  /// Reply sources a refresh replaced, until their threads take over what was
+  /// posted and deleted in them.
+  final _carried = <int, CommentRepliesListSource>{};
+
+  /// Comments answered here for the first time: the loaded list still says
+  /// they have no replies until it is refreshed.
+  final _repliedTo = <int>{};
   final _draft = TextEditingController();
   final _input = FocusNode();
   Comment? _replyingTo;
@@ -63,8 +71,14 @@ class _WorkCommentsPageState extends ConsumerState<WorkCommentsPage> {
 
   bool get _hasDraft => _draft.text.trim().isNotEmpty;
 
-  CommentRepliesListSource _repliesOf(Comment comment) =>
-      _replies.putIfAbsent(comment.id, () => ref.read(commentRepliesSourceFactoryProvider)(widget.workType, comment.id));
+  bool _hasThread(Comment comment) => comment.hasReplies || _repliedTo.contains(comment.id);
+
+  CommentRepliesListSource _repliesOf(Comment comment) => _replies.putIfAbsent(comment.id, () {
+    final source = ref.read(commentRepliesSourceFactoryProvider)(widget.workType, comment.id);
+    // Replies posted and deleted here outlast the refresh that replaced their source.
+    if (_carried.remove(comment.id) case final previous?) source.carryLocalEdits(previous);
+    return source;
+  });
 
   /// The detail page's comment preview shows the change.
   void _syncDetail() => switch (widget.workType) {
@@ -88,49 +102,95 @@ class _WorkCommentsPageState extends ConsumerState<WorkCommentsPage> {
     });
   }
 
+  /// Sends [text] or a stamp to the comment being answered. The draft and the
+  /// reply target may change while it goes: only a composer still holding
+  /// what was sent is cleared, so newer text and another target stay.
   Future<void> _send({String? text, int? stampId}) async {
     if (_sending) return;
     final parent = _replyingTo;
+    final source = _source;
+    // What the count needs is taken now: it changes even when the page has
+    // closed meanwhile.
+    final recount = _recounter();
     setState(() => _sending = true);
+    final Comment added;
     try {
-      final added = await _source.addComment(comment: text ?? '', stampId: stampId, parentCommentId: parent?.id);
-      if (!mounted) return;
-      if (parent != null) {
-        final replies = _repliesOf(parent);
-        if (replies.initialized) {
-          replies.prependReply(added);
-        } else {
-          unawaited(replies.refresh(true));
-        }
-      }
-      if (stampId == null) _draft.clear();
-      _syncDetail();
-      setState(() => _replyingTo = null);
+      added = await source.addComment(comment: text ?? '', stampId: stampId, parentCommentId: parent?.id);
     } catch (error) {
       // The draft stays for another try.
-      toastErrorWithCause(t.illust.comments.sendFailed, error);
-    } finally {
-      if (mounted) setState(() => _sending = false);
+      if (mounted) {
+        setState(() => _sending = false);
+        toastErrorWithCause(t.illust.comments.sendFailed, error);
+      }
+      return;
     }
+    recount(1);
+    if (!mounted) return;
+    if (parent != null) {
+      // A first reply gives its comment a thread, open with the reply in it;
+      // the reply shows whatever reading the thread returns.
+      _repliedTo.add(parent.id);
+      final replies = _repliesOf(parent)..prependReply(added);
+      if (!replies.initialized && !replies.busy) unawaited(replies.refresh(true));
+    }
+    final sameTarget = _replyingTo?.id == parent?.id;
+    if (stampId == null && sameTarget && _draft.text.trim() == text) _draft.clear();
+    _syncDetail();
+    setState(() {
+      _sending = false;
+      if (sameTarget && !_hasDraft) _replyingTo = null;
+    });
   }
 
   Future<void> _delete(Comment comment, CommentRepliesListSource? replies) async {
     final t = context.t;
     final confirmed = await showFrostConfirm(context: context, title: t.illust.comments.deleteConfirm, confirmLabel: t.illust.comments.delete);
     if (!mounted || !confirmed) return;
+    // A deleted thread may take its replies with it: only the API can say
+    // how many comments are left.
+    final recount = _recounter();
+    final thread = replies == null && _hasThread(comment);
+    final source = _source;
     try {
-      await (replies == null ? _source.deleteComment(comment) : replies.deleteComment(comment));
-      if (!mounted) return;
-      _syncDetail();
-      if (_replyingTo?.id == comment.id) setState(() => _replyingTo = null);
+      await (replies == null ? source.deleteComment(comment) : replies.deleteComment(comment));
     } catch (error) {
-      toastErrorWithCause(t.illust.comments.deleteFailed, error);
+      if (mounted) toastErrorWithCause(t.illust.comments.deleteFailed, error);
+      return;
     }
+    recount(thread ? null : -1);
+    if (!mounted) return;
+    _syncDetail();
+    if (_replyingTo?.id == comment.id) setState(() => _replyingTo = null);
+  }
+
+  /// Changes the count shown by [delta] comments, or by none when it cannot
+  /// tell, then settles it on the count the API reads afterwards. Everything
+  /// it needs is taken when it is made, so it works after the page closes.
+  void Function(int? delta) _recounter() {
+    final work = (widget.workType, widget.workId);
+    final reported = widget.totalComments;
+    final counts = ref.read(commentCountChangesProvider.notifier);
+    final account = pixivAccountNotifier.value?.user.id;
+    final read = ref.read(commentTotalReaderProvider);
+    return (delta) {
+      final change = counts.change(work, reported, delta);
+      if (change == null) return;
+      // The count is read with the account that made the change, never with
+      // one that took over since.
+      if (pixivAccountNotifier.value?.user.id != account) return;
+      unawaited(
+        read(work).then((total) {
+          // The same count as before is a read that may not show the change yet.
+          if (total != null && total != reported) counts.settle(work, reported, total, change);
+        }, onError: (Object _) {}),
+      );
+    };
   }
 
   /// Reloads the comments; every thread's replies load afresh after it.
   Future<bool> _refresh() async {
     final stale = [..._replies.values];
+    _carried.addAll(_replies);
     _replies.clear();
     setState(() {});
     // The old sources go once no thread is built from them any more.
@@ -163,7 +223,7 @@ class _WorkCommentsPageState extends ConsumerState<WorkCommentsPage> {
   @override
   Widget build(BuildContext context) {
     final t = context.t;
-    final total = widget.totalComments;
+    final total = watchCommentCount(ref, (widget.workType, widget.workId), widget.totalComments);
     final me = int.tryParse(pixivAccountNotifier.value?.user.id ?? '');
     final canPost = widget.workType.supportsPosting;
     return PopScope(
@@ -176,7 +236,7 @@ class _WorkCommentsPageState extends ConsumerState<WorkCommentsPage> {
         builder: (context, snapshot) {
           final assets = snapshot.data ?? PixivCommentAssets.empty;
           FrostThread thread(Comment comment, {CommentRepliesListSource? parentReplies}) {
-            final replies = comment.hasReplies && parentReplies == null ? _repliesOf(comment) : null;
+            final replies = _hasThread(comment) && parentReplies == null ? _repliesOf(comment) : null;
             return FrostThread(
               item: appCommentItem(
                 context,
@@ -188,7 +248,7 @@ class _WorkCommentsPageState extends ConsumerState<WorkCommentsPage> {
                 actions: replies == null ? null : _RepliesFooter.of(context, replies),
               ),
               replies: [
-                if (replies != null && replies.initialized)
+                if (replies != null)
                   for (final reply in replies.items) thread(reply, parentReplies: replies),
               ],
             );
@@ -221,7 +281,7 @@ class _WorkCommentsPageState extends ConsumerState<WorkCommentsPage> {
                               firstLoadSkeleton: const AppCommentRowsSkeleton(),
                               empty: FrostEmptyState(icon: PivIcons.messageCircle, title: t.commentsPage.empty),
                               itemBuilder: (context, comment, index) {
-                                if (!comment.hasReplies) return thread(comment);
+                                if (!_hasThread(comment)) return thread(comment);
                                 // The thread follows its replies as they load and change.
                                 final replies = _repliesOf(comment);
                                 return StreamBuilder(stream: replies.rebuild, builder: (context, _) => thread(comment));
