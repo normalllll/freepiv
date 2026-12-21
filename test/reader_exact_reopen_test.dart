@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:freepiv/core/services/app_settings.dart';
 import 'package:freepiv/core/history/history_repository.dart';
 import 'package:freepiv/core/history/history_service.dart';
 import 'package:freepiv/core/media/image_size_store.dart';
@@ -38,7 +39,7 @@ void main() {
         expect(controller.depth, closeTo(depth, 0.01));
         await controller.saveNow();
         final id = readerState(tester).widget.detail.novel.id;
-        final stored = await tester.runAsync(() => loadReadingProgress(id));
+        final stored = await tester.runAsync(() => loadReadingProgress(AppSettings.accounts.activeId, id));
         expect(stored!.offset, line);
         expect(stored.depth, closeTo(depth, 0.01), reason: 'the depth is saved with the offset');
 
@@ -57,7 +58,9 @@ void main() {
     final line = layout.offsetAtPixel(2000);
     final inside = line + 3;
     expect(layout.offsetAtPixel(layout.pixelOfOffset(inside)), line, reason: 'the offset lies inside a line');
-    await tester.runAsync(() => saveReadingProgress(id, offset: inside, totalLength: readerController(tester).model.totalLength, depth: 0.5));
+    await tester.runAsync(
+      () => saveReadingProgress(AppSettings.accounts.activeId, id, offset: inside, totalLength: readerController(tester).model.totalLength, depth: 0.5),
+    );
 
     await reopen(tester, size, readerScrollSettings);
     final top = readerState(tester).layout!.pixelOfOffset(inside);

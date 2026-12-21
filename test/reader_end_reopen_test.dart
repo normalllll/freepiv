@@ -117,7 +117,7 @@ void main() {
     }
 
     Future<void> storedAs(WidgetTester tester, int id, int offset, int length) async {
-      await tester.runAsync(() => saveReadingProgress(id, offset: offset, totalLength: length));
+      await tester.runAsync(() => saveReadingProgress(AppSettings.accounts.activeId, id, offset: offset, totalLength: length));
     }
 
     for (final (name, settings) in [('scroll', readerScrollSettings), ('paged', readerPagedSettings)]) {
@@ -155,7 +155,7 @@ void main() {
           controller.goToEnd();
           await settlePilot(tester);
           await controller.saveNow();
-          final atEnd = await tester.runAsync(() => loadReadingProgress(id));
+          final atEnd = await tester.runAsync(() => loadReadingProgress(AppSettings.accounts.activeId, id));
           expect(atEnd?.offset, atEnd?.totalLength, reason: 'the end is saved');
 
           if (name == 'scroll') {
@@ -169,7 +169,7 @@ void main() {
           final offset = controller.offset;
           expect(offset, lessThan(controller.model.totalLength));
           await controller.saveNow();
-          final left = await tester.runAsync(() => loadReadingProgress(id));
+          final left = await tester.runAsync(() => loadReadingProgress(AppSettings.accounts.activeId, id));
           expect(left?.offset, offset, reason: 'leaving the end saves the real offset');
 
           await reopen(tester, settings: settings);

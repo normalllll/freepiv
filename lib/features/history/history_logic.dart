@@ -35,7 +35,6 @@ class HistorySource extends FrostListSource<HistoryEntry> {
     final account = AppSettings.accounts.activeId;
     if (account == null) return;
     await historyRepository.remove(account, entry.kind, entry.workId);
-    if (entry.kind.isNovel) progress = {...progress}..remove(entry.workId);
     removeWhere((item) => item.kind == entry.kind && item.workId == entry.workId);
   }
 }

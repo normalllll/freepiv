@@ -1005,11 +1005,15 @@ class Translations$history$zh_Hant_TW extends Translations$history$en_US {
 	@override String get open => '開啟';
 	@override String get remove => '從瀏覽記錄中刪除';
 	@override String get clear => '清空瀏覽記錄';
-	@override String get clearMessage => '將清空目前帳號在這台裝置上的瀏覽記錄，無法復原。';
+	@override String get clearMessage => '將清空目前帳號在這台裝置上的瀏覽記錄，小說的閱讀進度會保留。無法復原。';
 	@override String get clearConfirm => '清空';
 	@override String get lowerLimitTitle => '調低保存上限？';
-	@override String lowerLimitMessage({required Object count}) => '將刪除最舊的 ${count} 筆瀏覽記錄，無法復原。';
+	@override String lowerLimitMessage({required Object count}) => '將刪除目前帳號最舊的 ${count} 筆瀏覽記錄，無法復原。';
 	@override String get lowerLimitConfirm => '刪除';
+	@override String get limitScope => '僅目前帳號';
+	@override String get resetProgress => '重設閱讀進度';
+	@override String get resetProgressMessage => '將清除目前帳號在這台裝置上每部小說的閱讀進度，瀏覽記錄會保留。無法復原。';
+	@override String get resetProgressConfirm => '重設';
 }
 
 // Path: block
@@ -2937,11 +2941,15 @@ extension on TranslationsZhHantTw {
 			'history.open' => '開啟',
 			'history.remove' => '從瀏覽記錄中刪除',
 			'history.clear' => '清空瀏覽記錄',
-			'history.clearMessage' => '將清空目前帳號在這台裝置上的瀏覽記錄，無法復原。',
+			'history.clearMessage' => '將清空目前帳號在這台裝置上的瀏覽記錄，小說的閱讀進度會保留。無法復原。',
 			'history.clearConfirm' => '清空',
 			'history.lowerLimitTitle' => '調低保存上限？',
-			'history.lowerLimitMessage' => ({required Object count}) => '將刪除最舊的 ${count} 筆瀏覽記錄，無法復原。',
+			'history.lowerLimitMessage' => ({required Object count}) => '將刪除目前帳號最舊的 ${count} 筆瀏覽記錄，無法復原。',
 			'history.lowerLimitConfirm' => '刪除',
+			'history.limitScope' => '僅目前帳號',
+			'history.resetProgress' => '重設閱讀進度',
+			'history.resetProgressMessage' => '將清除目前帳號在這台裝置上每部小說的閱讀進度，瀏覽記錄會保留。無法復原。',
+			'history.resetProgressConfirm' => '重設',
 			'block.title' => '封鎖',
 			'block.localOnly' => '只在這台裝置上生效，不影響 pixiv 帳號',
 			'block.tags' => '標籤',

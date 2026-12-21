@@ -235,6 +235,8 @@ class NovelReaderContentState extends ConsumerState<NovelReaderContent> with Wid
     _volumeEnabled = saved.volumeKeys;
     _container = ProviderScope.containerOf(context, listen: false);
     _sessionAccount = pixivAccountNotifier.value?.user.id;
+    // Reading is a visit, noted in the account the reader opened in.
+    unawaited(recordNovelView(_sessionAccount, _novel));
     _foreground = WidgetsBinding.instance.lifecycleState == null || WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
     _ticker = createTicker(_tick);
     _volumeLease = (widget.volumeKeys ?? ReaderVolumeKeys.instance).claim(
@@ -261,8 +263,10 @@ class NovelReaderContentState extends ConsumerState<NovelReaderContent> with Wid
   }
 
   Future<void> _loadPosition() async {
-    final saved = await loadReadingProgress(_novel.id);
-    if (!mounted) return;
+    // Positions belong to the account the reader opened in.
+    final account = _sessionAccount;
+    final saved = await loadReadingProgress(account, _novel.id);
+    if (!mounted || _accountChanged) return;
     final novelId = _novel.id;
     final container = _container;
     setState(() {
@@ -275,8 +279,10 @@ class NovelReaderContentState extends ConsumerState<NovelReaderContent> with Wid
         mode: _settings.pageMode,
         save: (offset, totalLength, depth) async {
           if (_accountChanged) return;
-          await saveReadingProgress(novelId, offset: offset, totalLength: totalLength, depth: depth);
-          // The detail page under the reader shows the progress.
+          await saveReadingProgress(account, novelId, offset: offset, totalLength: totalLength, depth: depth);
+          // The detail page under the reader shows the progress; the scope of
+          // an account that was switched away from while saving is gone.
+          if (_accountChanged) return;
           container.invalidate(novelReadingProgressProvider(novelId));
         },
       );

@@ -1007,11 +1007,15 @@ class Translations$history$en_US {
 	String get open => 'Open';
 	String get remove => 'Remove from browsing history';
 	String get clear => 'Clear browsing history';
-	String get clearMessage => 'This clears the browsing history of this account on this device. It cannot be undone.';
+	String get clearMessage => 'This clears the browsing history of this account on this device. Where you stopped reading novels is kept. It cannot be undone.';
 	String get clearConfirm => 'Clear';
 	String get lowerLimitTitle => 'Lower the limit?';
-	String lowerLimitMessage({required Object count}) => '${count} of the oldest entries in the browsing history will be deleted. This cannot be undone.';
+	String lowerLimitMessage({required Object count}) => '${count} of the oldest entries in this account\'s browsing history will be deleted. This cannot be undone.';
 	String get lowerLimitConfirm => 'Delete';
+	String get limitScope => 'For this account';
+	String get resetProgress => 'Reset reading positions';
+	String get resetProgressMessage => 'This forgets where this account stopped reading each novel on this device. The browsing history is kept. It cannot be undone.';
+	String get resetProgressConfirm => 'Reset';
 }
 
 // Path: block
@@ -2939,11 +2943,15 @@ extension on Translations {
 			'history.open' => 'Open',
 			'history.remove' => 'Remove from browsing history',
 			'history.clear' => 'Clear browsing history',
-			'history.clearMessage' => 'This clears the browsing history of this account on this device. It cannot be undone.',
+			'history.clearMessage' => 'This clears the browsing history of this account on this device. Where you stopped reading novels is kept. It cannot be undone.',
 			'history.clearConfirm' => 'Clear',
 			'history.lowerLimitTitle' => 'Lower the limit?',
-			'history.lowerLimitMessage' => ({required Object count}) => '${count} of the oldest entries in the browsing history will be deleted. This cannot be undone.',
+			'history.lowerLimitMessage' => ({required Object count}) => '${count} of the oldest entries in this account\'s browsing history will be deleted. This cannot be undone.',
 			'history.lowerLimitConfirm' => 'Delete',
+			'history.limitScope' => 'For this account',
+			'history.resetProgress' => 'Reset reading positions',
+			'history.resetProgressMessage' => 'This forgets where this account stopped reading each novel on this device. The browsing history is kept. It cannot be undone.',
+			'history.resetProgressConfirm' => 'Reset',
 			'block.title' => 'Block list',
 			'block.localOnly' => 'Applies only on this device and does not change your pixiv account',
 			'block.tags' => 'Tags',

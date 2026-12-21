@@ -142,17 +142,19 @@ void main() {
       await history.saveReadingProgress('1001', 1, _progress(300));
     });
 
-    test('clearing an account removes its progress and no other account\'s', () async {
+    test('clearing an account\'s history keeps its progress; resetting progress forgets it and no other account\'s', () async {
       await history.clear('1000');
+      expect((await history.readingProgressOf('1000', [1, 2])).keys, unorderedEquals([1, 2]));
 
+      await history.clearReadingProgress('1000');
       expect(await history.readingProgressOf('1000', [1, 2]), isEmpty);
       expect((await history.readingProgress('1001', 1))!.offset, 300);
     });
 
-    test('removing a novel from the history removes that novel\'s progress only', () async {
+    test('removing a novel from the history keeps where it was left off', () async {
       await history.remove('1000', HistoryWorkKind.novel, 1);
 
-      expect(await history.readingProgress('1000', 1), isNull);
+      expect((await history.readingProgress('1000', 1))!.offset, 100);
       expect((await history.readingProgress('1000', 2))!.offset, 200);
       expect((await history.readingProgress('1001', 1))!.offset, 300);
     });
@@ -175,7 +177,7 @@ void main() {
 
     expect((await history.readingProgress('1000', 0))!.offset, 10);
 
-    await history.pruneAll(HistoryLimit.fiveHundred);
+    await history.prune('1000', HistoryLimit.fiveHundred);
     expect((await history.readingProgress('1000', 0))!.offset, 10);
   });
 
@@ -246,10 +248,10 @@ void main() {
   group('service', () {
     test('saving stamps the time, and loading returns what was saved for the current account', () async {
       final before = DateTime.now();
-      await saveReadingProgress(7, offset: 300, totalLength: 1000, depth: 0.25);
+      await saveReadingProgress(AppSettings.accounts.activeId, 7, offset: 300, totalLength: 1000, depth: 0.25);
       final after = DateTime.now();
 
-      final loaded = await loadReadingProgress(7);
+      final loaded = await loadReadingProgress(AppSettings.accounts.activeId, 7);
       expect(loaded, isNotNull);
       expect(loaded!.offset, 300);
       expect(loaded.totalLength, 1000);
@@ -263,39 +265,39 @@ void main() {
     test('progress is saved while history recording is off, and no history entry appears', () async {
       AppSettings.recordHistory = false;
 
-      await saveReadingProgress(7, offset: 300, totalLength: 1000);
+      await saveReadingProgress(AppSettings.accounts.activeId, 7, offset: 300, totalLength: 1000);
 
-      expect((await loadReadingProgress(7))!.offset, 300);
+      expect((await loadReadingProgress(AppSettings.accounts.activeId, 7))!.offset, 300);
       expect(await history.count('1000'), 0);
       expect(await history.list('1000', novels: true), isEmpty);
     });
 
     test('signed out saves nothing and loads null', () async {
-      await saveReadingProgress(7, offset: 300, totalLength: 1000);
+      await saveReadingProgress(AppSettings.accounts.activeId, 7, offset: 300, totalLength: 1000);
       AppSettings.accounts = AppSettings.accounts.deactivated();
 
-      await saveReadingProgress(8, offset: 100, totalLength: 1000);
+      await saveReadingProgress(AppSettings.accounts.activeId, 8, offset: 100, totalLength: 1000);
 
-      expect(await loadReadingProgress(7), isNull);
-      expect(await loadReadingProgress(8), isNull);
+      expect(await loadReadingProgress(AppSettings.accounts.activeId, 7), isNull);
+      expect(await loadReadingProgress(AppSettings.accounts.activeId, 8), isNull);
       expect(await history.readingProgress('1000', 8), isNull);
     });
 
     test('the accounts keep their own progress through the service', () async {
-      await saveReadingProgress(7, offset: 300, totalLength: 1000);
+      await saveReadingProgress(AppSettings.accounts.activeId, 7, offset: 300, totalLength: 1000);
       AppSettings.accounts = AppSettings.accounts.activate(sampleSecondAccount, DateTime.now());
 
-      expect(await loadReadingProgress(7), isNull);
-      await saveReadingProgress(7, offset: 800, totalLength: 1000);
-      expect((await loadReadingProgress(7))!.offset, 800);
+      expect(await loadReadingProgress(AppSettings.accounts.activeId, 7), isNull);
+      await saveReadingProgress(AppSettings.accounts.activeId, 7, offset: 800, totalLength: 1000);
+      expect((await loadReadingProgress(AppSettings.accounts.activeId, 7))!.offset, 800);
       expect((await history.readingProgress('1000', 7))!.offset, 300);
     });
 
     test('an unreadable history database does not fail saving or loading', () async {
       await history.close();
 
-      await saveReadingProgress(7, offset: 300, totalLength: 1000);
-      expect(await loadReadingProgress(7), isNull);
+      await saveReadingProgress(AppSettings.accounts.activeId, 7, offset: 300, totalLength: 1000);
+      expect(await loadReadingProgress(AppSettings.accounts.activeId, 7), isNull);
     });
   });
 }

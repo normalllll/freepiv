@@ -2,7 +2,6 @@ import 'package:freepiv/core/block/block_filter.dart';
 import 'package:freepiv/core/block/block_list.dart';
 import 'dart:async';
 
-import 'package:freepiv/core/history/history_service.dart';
 import 'package:freepiv/core/services/pixiv_service.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/models.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/responses.dart';
@@ -85,11 +84,8 @@ class NovelDetail extends _$NovelDetail {
     if (ref.mounted && request == _requestVersion && pixivAccountNotifier.value?.user.id == accountId) state = result;
   }
 
-  Future<Novel> _load(NovelDetailArgs args, {required bool useSeed}) async {
-    final novel = (useSeed ? args.novel : null) ?? (await pixivApi.getNovelDetail(novelId: args.resolvedNovelId)).novel;
-    unawaited(recordNovelView(novel));
-    return novel;
-  }
+  Future<Novel> _load(NovelDetailArgs args, {required bool useSeed}) async =>
+      (useSeed ? args.novel : null) ?? (await pixivApi.getNovelDetail(novelId: args.resolvedNovelId)).novel;
 }
 
 /// The novel's text and the details only its web view carries (cover, images,

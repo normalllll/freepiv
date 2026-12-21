@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:drift/drift.dart';
 
 import 'history_database.dart';
@@ -67,50 +69,35 @@ class HistoryRepository {
     return await query.map((row) => row.read(count)).getSingle() ?? 0;
   }
 
-  /// How many entries, over every account, a lower [limit] would delete.
-  Future<int> countBeyond(HistoryLimit limit) async {
-    final account = _db.historyRecords.account;
-    final count = _db.historyRecords.workId.count();
-    final query = _db.selectOnly(_db.historyRecords)
-      ..addColumns([account, count])
-      ..groupBy([account]);
-    var beyond = 0;
-    for (final row in await query.get()) {
-      final over = (row.read(count) ?? 0) - limit.count;
-      if (over > 0) beyond += over;
-    }
-    return beyond;
-  }
+  /// How many of [account]'s oldest entries a lower [limit] would delete.
+  Future<int> countBeyond(String account, HistoryLimit limit) async => math.max(0, await count(account) - limit.count);
 
-  /// Applies [limit] to every account at once.
-  Future<void> pruneAll(HistoryLimit limit) async {
-    final accounts = await (_db.selectOnly(
-      _db.historyRecords,
-      distinct: true,
-    )..addColumns([_db.historyRecords.account])).map((row) => row.read(_db.historyRecords.account)!).get();
-    await _db.transaction(() async {
-      for (final account in accounts) {
-        await _prune(account, limit);
-      }
-    });
-  }
+  /// Applies [limit] to [account]'s entries; other accounts keep theirs.
+  Future<void> prune(String account, HistoryLimit limit) => _prune(account, limit);
 
-  /// Forgets one viewed work; a novel's reading progress goes with it.
+  /// Forgets one viewed work. Where a novel was left off stays: reading
+  /// progress is kept apart from the history, see [clearReadingProgress].
   Future<void> remove(String account, HistoryWorkKind kind, int workId) async {
-    await _db.transaction(() async {
-      await (_db.delete(_db.historyRecords)..where((row) => row.account.equals(account) & row.kind.equalsValue(kind) & row.workId.equals(workId))).go();
-      if (kind.isNovel) {
-        await (_db.delete(_db.readingProgressRecords)..where((row) => row.account.equals(account) & row.novelId.equals(workId))).go();
-      }
-    });
+    await (_db.delete(_db.historyRecords)..where((row) => row.account.equals(account) & row.kind.equalsValue(kind) & row.workId.equals(workId))).go();
   }
 
-  /// Forgets everything [account] has viewed and where it stopped reading.
+  /// Forgets everything [account] has viewed. Where it stopped reading stays.
   Future<void> clear(String account) async {
+    await (_db.delete(_db.historyRecords)..where((row) => row.account.equals(account))).go();
+  }
+
+  /// Forgets everything kept for [account], its history and where it stopped
+  /// reading, at once: for an account that is removed from the device.
+  Future<void> forgetAccount(String account) async {
     await _db.transaction(() async {
       await (_db.delete(_db.historyRecords)..where((row) => row.account.equals(account))).go();
       await (_db.delete(_db.readingProgressRecords)..where((row) => row.account.equals(account))).go();
     });
+  }
+
+  /// Forgets where [account] stopped reading every novel; its history stays.
+  Future<void> clearReadingProgress(String account) async {
+    await (_db.delete(_db.readingProgressRecords)..where((row) => row.account.equals(account))).go();
   }
 
   Future<ReadingProgress?> readingProgress(String account, int novelId) async {

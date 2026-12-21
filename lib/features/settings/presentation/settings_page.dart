@@ -203,6 +203,7 @@ class _HistorySettings extends ConsumerWidget {
         FrostListRow.toggle(title: labels.record, value: ref.watch(recordHistoryProvider), onChanged: ref.read(recordHistoryProvider.notifier).set),
         FrostListRow(
           title: labels.limit,
+          subtitle: FrostRowSubtitle(labels.limitScope),
           trailing: FrostPicker<HistoryLimit>.menu(
             label: labels.limit,
             value: ref.watch(historyLimitProvider),
@@ -211,6 +212,7 @@ class _HistorySettings extends ConsumerWidget {
           ),
         ),
         FrostListRow(title: labels.clear, destructive: true, onPressed: () => unawaited(confirmClearHistory(context))),
+        FrostListRow(title: labels.resetProgress, destructive: true, onPressed: () => unawaited(confirmResetReadingProgress(context))),
       ],
     );
   }

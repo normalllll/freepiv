@@ -124,13 +124,18 @@ class RecordHistoryNotifier extends Notifier<bool> {
   }
 }
 
+/// The history limit of the signed-in account, which this scope belongs to.
 class HistoryLimitNotifier extends Notifier<HistoryLimit> {
   @override
-  HistoryLimit build() => AppSettings.historyLimit;
+  HistoryLimit build() => switch (AppSettings.accounts.activeId) {
+    final account? => AppSettings.historyLimitOf(account),
+    null => AppSettings.historyLimit,
+  };
 
-  void set(HistoryLimit limit) {
-    AppSettings.historyLimit = limit;
-    state = limit;
+  /// Chooses [limit] for [account], which pruning to it has already applied.
+  void set(String account, HistoryLimit limit) {
+    AppSettings.setHistoryLimit(account, limit);
+    if (AppSettings.accounts.activeId == account) state = limit;
   }
 }
 

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:freepiv/core/history/history_service.dart';
+import 'package:freepiv/core/services/app_settings.dart';
 import 'package:freepiv/app/frost_config.dart';
 import 'package:freepiv/app/router/app_route.dart';
 import 'package:freepiv/core/history/history_models.dart';
@@ -107,6 +109,10 @@ class _NovelDetailContentState extends ConsumerState<NovelDetailContent> {
   void initState() {
     super.initState();
     _scroll.addListener(_scrolled);
+    // A visit, once however often the page rebuilds or its novel reloads,
+    // in the account the page belongs to. The novel stays loaded between
+    // visits, so its loading is no sign of one.
+    unawaited(recordNovelView(AppSettings.accounts.activeId, _novel));
   }
 
   @override

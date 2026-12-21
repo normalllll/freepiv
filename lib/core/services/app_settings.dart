@@ -196,6 +196,7 @@ class AppSettings {
   static const _downloadEntryPositionKey = 'downloadEntryPosition';
   static const _recordHistoryKey = 'recordHistory';
   static const _historyLimitKey = 'historyLimit';
+  static const _historyLimitsKey = 'historyLimits';
   static const _blockListKey = 'blockList';
 
   static const defaultBackgroundIntensity = 100;
@@ -244,6 +245,7 @@ class AppSettings {
     _downloadEntryPositionKey,
     _recordHistoryKey,
     _historyLimitKey,
+    _historyLimitsKey,
     _blockListKey,
   };
 
@@ -476,10 +478,21 @@ class AppSettings {
 
   static set recordHistory(bool value) => _write(_recordHistoryKey, value);
 
-  /// How many works each account's browsing history keeps.
+  /// How many works the browsing history of an account that has not chosen
+  /// its own limit keeps.
   static HistoryLimit get historyLimit => HistoryLimit.named(_values[_historyLimitKey]);
 
-  static set historyLimit(HistoryLimit value) => _write(_historyLimitKey, value.name);
+  /// How many works [account]'s browsing history keeps: its own choice, or
+  /// [historyLimit]. Each account's choice applies to its entries alone.
+  static HistoryLimit historyLimitOf(String account) {
+    final limits = _values[_historyLimitsKey];
+    return limits is Map && limits.containsKey(account) ? HistoryLimit.named(limits[account]) : historyLimit;
+  }
+
+  static void setHistoryLimit(String account, HistoryLimit value) {
+    final limits = _values[_historyLimitsKey];
+    _write(_historyLimitsKey, {if (limits is Map) ...limits, account: value.name});
+  }
 
   /// The tags and users hidden on this device; the lists that hide them
   /// listen to it.
@@ -598,6 +611,7 @@ class AppSettings {
       _proxyUrlKey => value is String && normalizeProxyUrl(value) != null,
       _sidebarExpandedKey || _readerVolumeKeysKey || _readerShortcutsHintSeenKey || _recordHistoryKey => value is bool,
       _historyLimitKey => _isEnumSettingValue(value, HistoryLimit.values),
+      _historyLimitsKey => value is Map && value.entries.every((entry) => entry.key is String && _isEnumSettingValue(entry.value, HistoryLimit.values)),
       _blockListKey => BlockList.fromJson(value) != null,
       _windowPlacementKey => _windowPlacementFrom(value) != null,
       _readerFontSizeKey => _inRange(value, readerFontSizeRange),

@@ -1107,11 +1107,15 @@
     "open": "開啟",
     "remove": "從瀏覽記錄中刪除",
     "clear": "清空瀏覽記錄",
-    "clearMessage": "將清空目前帳號在這台裝置上的瀏覽記錄，無法復原。",
+    "clearMessage": "將清空目前帳號在這台裝置上的瀏覽記錄，小說的閱讀進度會保留。無法復原。",
     "clearConfirm": "清空",
     "lowerLimitTitle": "調低保存上限？",
-    "lowerLimitMessage": "將刪除最舊的 $count 筆瀏覽記錄，無法復原。",
-    "lowerLimitConfirm": "刪除"
+    "lowerLimitMessage": "將刪除目前帳號最舊的 $count 筆瀏覽記錄，無法復原。",
+    "lowerLimitConfirm": "刪除",
+    "limitScope": "僅目前帳號",
+    "resetProgress": "重設閱讀進度",
+    "resetProgressMessage": "將清除目前帳號在這台裝置上每部小說的閱讀進度，瀏覽記錄會保留。無法復原。",
+    "resetProgressConfirm": "重設"
   },
   "block": {
     "title": "封鎖",

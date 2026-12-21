@@ -1005,11 +1005,15 @@ class Translations$history$zh_CN extends Translations$history$en_US {
 	@override String get open => '打开';
 	@override String get remove => '从浏览记录中删除';
 	@override String get clear => '清空浏览记录';
-	@override String get clearMessage => '将清空当前账号在这台设备上的浏览记录，无法撤销。';
+	@override String get clearMessage => '将清空当前账号在这台设备上的浏览记录，小说的阅读进度会保留。无法撤销。';
 	@override String get clearConfirm => '清空';
 	@override String get lowerLimitTitle => '调低保存上限？';
-	@override String lowerLimitMessage({required Object count}) => '将删除最旧的 ${count} 条浏览记录，无法撤销。';
+	@override String lowerLimitMessage({required Object count}) => '将删除当前账号最旧的 ${count} 条浏览记录，无法撤销。';
 	@override String get lowerLimitConfirm => '删除';
+	@override String get limitScope => '仅当前账号';
+	@override String get resetProgress => '重置阅读进度';
+	@override String get resetProgressMessage => '将清除当前账号在这台设备上每部小说的阅读进度，浏览记录会保留。无法撤销。';
+	@override String get resetProgressConfirm => '重置';
 }
 
 // Path: block
@@ -2937,11 +2941,15 @@ extension on TranslationsZhCn {
 			'history.open' => '打开',
 			'history.remove' => '从浏览记录中删除',
 			'history.clear' => '清空浏览记录',
-			'history.clearMessage' => '将清空当前账号在这台设备上的浏览记录，无法撤销。',
+			'history.clearMessage' => '将清空当前账号在这台设备上的浏览记录，小说的阅读进度会保留。无法撤销。',
 			'history.clearConfirm' => '清空',
 			'history.lowerLimitTitle' => '调低保存上限？',
-			'history.lowerLimitMessage' => ({required Object count}) => '将删除最旧的 ${count} 条浏览记录，无法撤销。',
+			'history.lowerLimitMessage' => ({required Object count}) => '将删除当前账号最旧的 ${count} 条浏览记录，无法撤销。',
 			'history.lowerLimitConfirm' => '删除',
+			'history.limitScope' => '仅当前账号',
+			'history.resetProgress' => '重置阅读进度',
+			'history.resetProgressMessage' => '将清除当前账号在这台设备上每部小说的阅读进度，浏览记录会保留。无法撤销。',
+			'history.resetProgressConfirm' => '重置',
 			'block.title' => '屏蔽',
 			'block.localOnly' => '只在这台设备上生效，不影响 pixiv 账号',
 			'block.tags' => '标签',

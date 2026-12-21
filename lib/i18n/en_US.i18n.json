@@ -1107,11 +1107,15 @@
     "open": "Open",
     "remove": "Remove from browsing history",
     "clear": "Clear browsing history",
-    "clearMessage": "This clears the browsing history of this account on this device. It cannot be undone.",
+    "clearMessage": "This clears the browsing history of this account on this device. Where you stopped reading novels is kept. It cannot be undone.",
     "clearConfirm": "Clear",
     "lowerLimitTitle": "Lower the limit?",
-    "lowerLimitMessage": "$count of the oldest entries in the browsing history will be deleted. This cannot be undone.",
-    "lowerLimitConfirm": "Delete"
+    "lowerLimitMessage": "$count of the oldest entries in this account's browsing history will be deleted. This cannot be undone.",
+    "lowerLimitConfirm": "Delete",
+    "limitScope": "For this account",
+    "resetProgress": "Reset reading positions",
+    "resetProgressMessage": "This forgets where this account stopped reading each novel on this device. The browsing history is kept. It cannot be undone.",
+    "resetProgressConfirm": "Reset"
   },
   "block": {
     "title": "Block list",

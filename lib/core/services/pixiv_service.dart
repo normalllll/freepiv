@@ -149,11 +149,12 @@ Future<PixivSwitchResult> switchPixivAccount(String id) => _serial(() async {
 Future<void> removePixivAccount(String id) => _serial(() async {
   final book = AppSettings.accounts;
   if (book.entry(id) == null) return;
-  // The entry carries the account's search history; its browsing history is
-  // kept apart and goes with it.
+  // The entry carries the account's search history; its browsing history
+  // and reading positions are kept apart and go with it. Writes for it that
+  // finish later find it gone and keep nothing.
   AppSettings.accounts = book.remove(id);
   try {
-    await historyRepository.clear(id);
+    await historyRepository.forgetAccount(id);
   } catch (_) {
     // A history that cannot be cleared does not keep the account from signing out.
   }

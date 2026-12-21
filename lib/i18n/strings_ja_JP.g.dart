@@ -1005,11 +1005,15 @@ class _Translations$history$ja_JP extends Translations$history$en_US {
 	@override String get open => '開く';
 	@override String get remove => '閲覧履歴から削除';
 	@override String get clear => '閲覧履歴を消去';
-	@override String get clearMessage => 'この端末にあるこのアカウントの閲覧履歴を消去します。元に戻せません。';
+	@override String get clearMessage => 'この端末にあるこのアカウントの閲覧履歴を消去します。小説の読書位置は残ります。元に戻せません。';
 	@override String get clearConfirm => '消去';
 	@override String get lowerLimitTitle => '上限を下げますか？';
-	@override String lowerLimitMessage({required Object count}) => '閲覧履歴の古い順に ${count} 件を削除します。元に戻せません。';
+	@override String lowerLimitMessage({required Object count}) => 'このアカウントの閲覧履歴の古い順に ${count} 件を削除します。元に戻せません。';
 	@override String get lowerLimitConfirm => '削除';
+	@override String get limitScope => 'このアカウントのみ';
+	@override String get resetProgress => '読書位置をリセット';
+	@override String get resetProgressMessage => 'この端末にあるこのアカウントの、各小説の読書位置を消去します。閲覧履歴は残ります。元に戻せません。';
+	@override String get resetProgressConfirm => 'リセット';
 }
 
 // Path: block
@@ -2937,11 +2941,15 @@ extension on TranslationsJaJp {
 			'history.open' => '開く',
 			'history.remove' => '閲覧履歴から削除',
 			'history.clear' => '閲覧履歴を消去',
-			'history.clearMessage' => 'この端末にあるこのアカウントの閲覧履歴を消去します。元に戻せません。',
+			'history.clearMessage' => 'この端末にあるこのアカウントの閲覧履歴を消去します。小説の読書位置は残ります。元に戻せません。',
 			'history.clearConfirm' => '消去',
 			'history.lowerLimitTitle' => '上限を下げますか？',
-			'history.lowerLimitMessage' => ({required Object count}) => '閲覧履歴の古い順に ${count} 件を削除します。元に戻せません。',
+			'history.lowerLimitMessage' => ({required Object count}) => 'このアカウントの閲覧履歴の古い順に ${count} 件を削除します。元に戻せません。',
 			'history.lowerLimitConfirm' => '削除',
+			'history.limitScope' => 'このアカウントのみ',
+			'history.resetProgress' => '読書位置をリセット',
+			'history.resetProgressMessage' => 'この端末にあるこのアカウントの、各小説の読書位置を消去します。閲覧履歴は残ります。元に戻せません。',
+			'history.resetProgressConfirm' => 'リセット',
 			'block.title' => 'ブロック',
 			'block.localOnly' => 'この端末だけに適用され、pixiv アカウントには影響しません',
 			'block.tags' => 'タグ',

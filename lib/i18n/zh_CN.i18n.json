@@ -1107,11 +1107,15 @@
     "open": "打开",
     "remove": "从浏览记录中删除",
     "clear": "清空浏览记录",
-    "clearMessage": "将清空当前账号在这台设备上的浏览记录，无法撤销。",
+    "clearMessage": "将清空当前账号在这台设备上的浏览记录，小说的阅读进度会保留。无法撤销。",
     "clearConfirm": "清空",
     "lowerLimitTitle": "调低保存上限？",
-    "lowerLimitMessage": "将删除最旧的 $count 条浏览记录，无法撤销。",
-    "lowerLimitConfirm": "删除"
+    "lowerLimitMessage": "将删除当前账号最旧的 $count 条浏览记录，无法撤销。",
+    "lowerLimitConfirm": "删除",
+    "limitScope": "仅当前账号",
+    "resetProgress": "重置阅读进度",
+    "resetProgressMessage": "将清除当前账号在这台设备上每部小说的阅读进度，浏览记录会保留。无法撤销。",
+    "resetProgressConfirm": "重置"
   },
   "block": {
     "title": "屏蔽",

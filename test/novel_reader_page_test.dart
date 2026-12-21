@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:drift/native.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
@@ -6,10 +9,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:freepiv/app/router/app_route.dart';
 import 'package:freepiv/app/router/route_activity.dart';
+import 'package:freepiv/core/history/history_database.dart';
+import 'package:freepiv/core/history/history_models.dart';
 import 'package:freepiv/core/history/history_repository.dart';
 import 'package:freepiv/core/history/history_service.dart';
 import 'package:freepiv/core/services/app_settings.dart';
 import 'package:freepiv/core/services/app_settings_providers.dart';
+import 'package:freepiv/core/services/pixiv_service.dart';
 import 'package:freepiv/dev/sample_data.dart';
 import 'package:freepiv/dev/sample_novel_text.dart';
 import 'package:freepiv/features/downloads/presentation/download_source_scope.dart';
@@ -535,16 +541,46 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       addTearDown(() => tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed));
       await _storageIdle(tester);
-      final background = await tester.runAsync(() => loadReadingProgress(novelId));
+      final background = await tester.runAsync(() => loadReadingProgress(AppSettings.accounts.activeId, novelId));
       expect(background?.offset, controller.model.chapters[2].startOffset);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
 
       controller.goToChapter(1);
       await tester.pumpWidget(const SizedBox());
       await _storageIdle(tester);
-      final closed = await tester.runAsync(() => loadReadingProgress(novelId));
+      final closed = await tester.runAsync(() => loadReadingProgress(AppSettings.accounts.activeId, novelId));
       expect(closed?.offset, controller.model.chapters[1].startOffset);
     });
+  });
+
+  testWidgets('a position read that finishes after the account changed saves nothing for either account', (tester) async {
+    final gate = Completer<void>();
+    _history = _SlowHistory(gate);
+    addTearDown(_history.close);
+    final novel = sampleNovels(count: 1).single;
+    await tester.runAsync(() => _history.saveReadingProgress('1000', novel.id, ReadingProgress(offset: 40, totalLength: 900, updatedAt: DateTime.utc(2026))));
+    await mountPilotPage(
+      tester,
+      DownloadSourceScope(
+        source: novelDownloadSource(novel),
+        child: NovelReaderContent(
+          detail: NovelDetailData(novel: novel, webviewNovel: _text(_chapters())),
+        ),
+      ),
+      settings: {...sampleSettings, ..._scrollSettings},
+      observers: [appRootRouteActivity],
+      history: _history,
+    );
+    expect(_reader(tester).controller, isNull, reason: 'the position is still being read');
+    pixivAccountNotifier.value = sampleSecondAccount;
+    AppSettings.accounts = AppSettings.accounts.activate(sampleSecondAccount, DateTime.now());
+    gate.complete();
+    await _storageIdle(tester);
+    await settlePilot(tester);
+    await tester.pumpWidget(const SizedBox());
+    await _storageIdle(tester);
+    expect(await tester.runAsync(() => _history.readingProgress('1001', novel.id)), isNull);
+    expect((await tester.runAsync(() => _history.readingProgress('1000', novel.id)))?.offset, 40);
   });
 
   group('scroll view', () {
@@ -787,4 +823,17 @@ void main() {
   });
 
   test('the reader strings exist in all four languages', () => expectLocalesComplete(['novel']));
+}
+
+/// A history in memory whose reading positions are read once [gate] opens.
+class _SlowHistory extends HistoryRepository {
+  _SlowHistory(this.gate) : super(HistoryDatabase.withExecutor(NativeDatabase.memory()));
+
+  final Completer<void> gate;
+
+  @override
+  Future<ReadingProgress?> readingProgress(String account, int novelId) async {
+    await gate.future;
+    return super.readingProgress(account, novelId);
+  }
 }

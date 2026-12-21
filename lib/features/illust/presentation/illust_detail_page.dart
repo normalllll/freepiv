@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:freepiv/core/history/history_service.dart';
 import 'package:freepiv/app/frost_config.dart';
 import 'package:freepiv/app/router/app_route.dart';
 import 'package:freepiv/core/core.dart';
@@ -91,6 +92,14 @@ class _IllustDetailContentState extends ConsumerState<IllustDetailContent> {
   final _stageKey = GlobalKey();
   late final UgoiraPlayback? _playback = widget.illust.kind == 'ugoira' ? UgoiraPlayback(widget.illust.id) : null;
   int _page = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // A visit, once however often the page rebuilds or its work reloads, in
+    // the account the page belongs to.
+    unawaited(recordIllustView(AppSettings.accounts.activeId, widget.illust));
+  }
 
   @override
   void dispose() {
