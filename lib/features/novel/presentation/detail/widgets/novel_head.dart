@@ -147,7 +147,7 @@ class NovelAuthorRow extends StatelessWidget {
       builder: (context, constraints) {
         final followWidth = math.min(scaler.scale(_followWidth), constraints.maxWidth / 2);
         final sideBySide = constraints.maxWidth - _avatar - 2 * FrostGap.related - followWidth >= nameFloor;
-        final follow = AppFollowButton(user: user, prominent: false);
+        final follow = AppFollowButton(user: user);
         if (sideBySide) {
           return Row(
             spacing: FrostGap.related,

@@ -95,7 +95,7 @@ class IllustAuthorLine extends StatelessWidget {
           // At large text Follow takes at most half the line, never more.
           ConstrainedBox(
             constraints: BoxConstraints(maxWidth: constraints.maxWidth / 2),
-            child: AppFollowButton(user: user, prominent: false),
+            child: AppFollowButton(user: user),
           ),
         ],
       ),

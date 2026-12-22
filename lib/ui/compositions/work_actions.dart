@@ -170,15 +170,12 @@ List<FrostMenuEntry> followRestrictMenuEntries(BuildContext context, WidgetRef r
   ];
 }
 
-/// Follow as the one primary action of an identity header or an author
-/// line; "Following" once followed.
+/// Follow for a user, in an identity header or a row; "Following" once
+/// followed.
 class AppFollowButton extends StatelessWidget {
-  const AppFollowButton({required this.user, this.prominent = true, super.key});
+  const AppFollowButton({required this.user, super.key});
 
   final User user;
-
-  /// The solid button; a row's quieter button otherwise.
-  final bool prominent;
 
   @override
   Widget build(BuildContext context) => AppFollowBuilder(
@@ -188,32 +185,34 @@ class AppFollowButton extends StatelessWidget {
       final labels = [context.t.follow.follow, context.t.follow.followed];
       final label = labels[followed ? 1 : 0];
       final tooltip = followed ? context.t.follow.tooltipUnfollow : context.t.follow.tooltipFollow;
-      // The plate is as wide as the longer label in both states, so the
-      // button does not resize, and nothing beside it moves, when it toggles.
-      final labelWidget = _FollowLabel(labels: labels, shown: label);
+      // Both states lay out both labels, in kinds of button whose labels have
+      // one weight, so the button does not resize, and nothing beside it
+      // moves, when it toggles. A prominent label is heavier, thus wider.
       return followed
-          ? FrostButton.tinted(label: label, labelWidget: labelWidget, tooltip: tooltip, onPressed: toggle)
-          : prominent
-          ? FrostButton.prominent(label: label, labelWidget: labelWidget, tooltip: tooltip, onPressed: toggle)
-          : FrostButton.outlined(label: label, labelWidget: labelWidget, tooltip: tooltip, onPressed: toggle);
+          ? FrostButton.tinted(
+              label: label,
+              labelWidget: Stack(
+                alignment: Alignment.center,
+                children: [
+                  for (final text in labels)
+                    Visibility(visible: text == label, maintainState: true, maintainAnimation: true, maintainSize: true, child: Text(text, maxLines: 1)),
+                ],
+              ),
+              tooltip: tooltip,
+              onPressed: toggle,
+            )
+          : FrostButton.outlined(
+              label: label,
+              labelWidget: Stack(
+                alignment: Alignment.center,
+                children: [
+                  for (final text in labels)
+                    Visibility(visible: text == label, maintainState: true, maintainAnimation: true, maintainSize: true, child: Text(text, maxLines: 1)),
+                ],
+              ),
+              tooltip: tooltip,
+              onPressed: toggle,
+            );
     },
-  );
-}
-
-/// [shown] centred in the width of the longest of [labels], in the button's
-/// own text style.
-class _FollowLabel extends StatelessWidget {
-  const _FollowLabel({required this.labels, required this.shown});
-
-  final List<String> labels;
-  final String shown;
-
-  @override
-  Widget build(BuildContext context) => Stack(
-    alignment: Alignment.center,
-    children: [
-      for (final label in labels) Visibility(visible: false, maintainSize: true, maintainAnimation: true, maintainState: true, child: Text(label, maxLines: 1)),
-      Text(shown, maxLines: 1),
-    ],
   );
 }

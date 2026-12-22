@@ -117,13 +117,13 @@ class AppUserCard extends StatelessWidget {
                         children: [
                           AppUserAvatar(user: user, size: _avatarSize),
                           Expanded(child: _Names(user: user)),
-                          if (!stacked) AppFollowButton(user: user, prominent: false),
+                          if (!stacked) AppFollowButton(user: user),
                         ],
                       ),
                       if (stacked)
                         Align(
                           alignment: AlignmentDirectional.centerEnd,
-                          child: AppFollowButton(user: user, prominent: false),
+                          child: AppFollowButton(user: user),
                         ),
                     ],
                   );

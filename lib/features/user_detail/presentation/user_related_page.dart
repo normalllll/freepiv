@@ -72,7 +72,7 @@ class _UserRelatedSectionState extends ConsumerState<UserRelatedSection> {
                 FrostListRow(
                   leading: FrostLeading.custom(AppUserAvatar(user: preview.user)),
                   title: preview.user.name,
-                  trailing: AppFollowButton(user: preview.user, prominent: false),
+                  trailing: AppFollowButton(user: preview.user),
                   onPressed: () => unawaited(GoRouter.of(context).push(AppLocations.user(preview.user.id))),
                 ),
             ],
