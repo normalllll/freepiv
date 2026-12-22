@@ -279,11 +279,7 @@ class _ResultControls extends StatelessWidget {
         if (users)
           FrostButton.icon(icon: FrostIconSet.of(context).filter, label: t.common.filter, tooltip: t.searchPage.noUserFilters, onPressed: null)
         else
-          FrostButton.icon(
-            icon: FrostIconSet.of(context).filter,
-            label: t.common.filter,
-            onPressed: () => unawaited(showSearchFilters(context, type: type, filter: filter, onApply: onChanged)),
-          ),
+          SearchFilterButton(type: type, filter: filter, onApply: onChanged),
       ],
     );
   }

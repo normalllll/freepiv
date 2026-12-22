@@ -112,6 +112,16 @@ void main() {
       ('2026-11-01', '2026-11-07', 1000, 2000, 1000, 'SAI'),
     );
     expect(find.byType(FrostFilterBar), findsOneWidget, reason: 'the filters in effect show over the results');
+
+    await _openFilters(tester);
+    final panel = find.byType(SearchFilterPanel);
+    for (final value in [t.search.target.exactTags, t.search.date.days7, t.search.contentType.manga, 'SAI']) {
+      expect(
+        find.descendant(of: panel, matching: find.text(value, findRichText: true)),
+        findsWidgets,
+        reason: '$value is in effect',
+      );
+    }
   });
 
   testWidgets('a popular preview says it shows one batch', (tester) async {
@@ -152,6 +162,7 @@ void main() {
   testWidgets('on a phone the filters open as a sheet whose menus choose with real taps', (tester) async {
     await _mount(tester, size: phoneSize);
     await _openFilters(tester);
+    expect(find.byType(FrostDialog), findsOneWidget, reason: 'the sheet keeps Cancel and Apply in view');
     await _choose(tester, t.search.filters.date, t.search.date.today);
     await tester.tap(find.text(t.common.apply).hitTestable());
     await settlePilot(tester);

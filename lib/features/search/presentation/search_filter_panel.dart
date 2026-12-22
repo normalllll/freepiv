@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:freepiv/features/search/logic/search_logic.dart';
 import 'package:freepiv/i18n/strings.g.dart';
@@ -55,10 +57,10 @@ extension SearchFilterLabels on Translations {
   };
 }
 
-/// Opens the search filters for [type] over the page: a dialog where the
-/// window has room for one, a sheet otherwise. Every field's menu opens and
-/// chooses inside it, the fields scroll while Cancel and Apply stay in view,
-/// and only Apply hands the choices to [onApply].
+/// Opens the search filters for [type] over the page: a sheet on a compact
+/// window, a dialog on a wider one. The fields scroll while Cancel and Apply
+/// stay in view, and only Apply hands the choices to [onApply]. Where the
+/// window has the room, [SearchFilterButton] anchors the same filters instead.
 Future<void> showSearchFilters(
   BuildContext context, {
   required SearchType type,
@@ -69,21 +71,76 @@ Future<void> showSearchFilters(
   builder: (context) => SearchFilterPanel(type: type, filter: filter, onApply: onApply),
 );
 
+/// The Filter button over the results of a wide window, with the filters in a
+/// popover anchored to it. Escape or a press outside closes the popover as
+/// Cancel does: only Apply hands the choices to [onApply]. A popover scrolls
+/// as a whole, so a window too low for every field and the actions below them
+/// gets the dialog of [showSearchFilters], which keeps the actions in view.
+class SearchFilterButton extends StatelessWidget {
+  const SearchFilterButton({required this.type, required this.filter, required this.onApply, super.key});
+
+  final SearchType type;
+  final SearchFilterState filter;
+  final ValueChanged<SearchFilterState> onApply;
+
+  /// The room the popover needs below the button at regular text size for the
+  /// most fields it can show, those of illustrations with a custom date: in
+  /// two columns, and in one.
+  static const _twoColumnsRoom = 530.0, _oneColumnRoom = 680.0;
+
+  static bool _fitsBelow(BuildContext button) {
+    final box = button.findRenderObject()! as RenderBox;
+    final media = MediaQuery.of(button);
+    final room = media.size.height - media.padding.bottom - media.viewInsets.bottom - box.localToGlobal(Offset(0, box.size.height)).dy;
+    return room >= media.textScaler.scale(SearchFilterPanel.usesTwoColumns(button) ? _twoColumnsRoom : _oneColumnRoom);
+  }
+
+  @override
+  Widget build(BuildContext context) => FrostPopover(
+    title: context.t.search.filters.title,
+    maxWidth: SearchFilterPanel.popoverWidth,
+    builder: (context, focusNode, toggle) => Focus(
+      focusNode: focusNode,
+      child: Builder(
+        builder: (button) => FrostButton.icon(
+          icon: FrostIconSet.of(context).filter,
+          label: context.t.common.filter,
+          onPressed: () => _fitsBelow(button) ? toggle() : unawaited(showSearchFilters(button, type: type, filter: filter, onApply: onApply)),
+        ),
+      ),
+    ),
+    contentBuilder: (context, close) => SearchFilterPanel.popover(type: type, filter: filter, onApply: onApply, close: close),
+  );
+}
+
 /// The search filter panel: match, date (with a custom range of at most a
 /// year), bookmark tag, and for illustrations outside a popular preview the
 /// work type, shape, minimum size and tool. Nothing reaches the search until
 /// Apply, which waits for both ends of a custom range; Reset clears the
 /// draft.
 class SearchFilterPanel extends StatefulWidget {
-  const SearchFilterPanel({required this.type, required this.filter, required this.onApply, this.onCancel, this.now, super.key});
+  /// The filters as a [FrostDialog], opened by [showSearchFilters].
+  const SearchFilterPanel({required this.type, required this.filter, required this.onApply, this.now, super.key}) : close = null;
+
+  /// The filters as the content of a popover, which [close] closes and which
+  /// draws the title and scrolls the panel as a whole.
+  const SearchFilterPanel.popover({required this.type, required this.filter, required this.onApply, required VoidCallback this.close, this.now, super.key});
 
   final SearchType type;
   final SearchFilterState filter;
   final ValueChanged<SearchFilterState> onApply;
-  final VoidCallback? onCancel;
+  final VoidCallback? close;
 
   /// Today, for the custom range's limits; the clock by default.
   final DateTime? now;
+
+  /// The widest the popover gets.
+  static const popoverWidth = 560.0;
+
+  /// The panel's width inside the popover's inset. Fixed, because the popover
+  /// is as wide as its content asks to be, and a longer choice in a field must
+  /// not resize it.
+  static const _popoverContentWidth = 528.0;
 
   /// The windows that fit two columns.
   static const twoColumnsFrom = 640.0;
@@ -108,6 +165,20 @@ class _SearchFilterPanelState extends State<SearchFilterPanel> {
     super.dispose();
   }
 
+  void _reset() {
+    _tool.clear();
+    setState(() => _draft = SearchFilterState(order: _draft.order));
+  }
+
+  /// A custom date waits for both of its days.
+  bool get _missingRange => _draft.datePreset == SearchDatePreset.custom && !_draft.hasCustomRange;
+
+  void _applyInPopover() {
+    if (_missingRange) return;
+    widget.close!();
+    widget.onApply(_draft);
+  }
+
   void _set(SearchFilterState Function(SearchFilterState draft) change) => setState(() => _draft = change(_draft));
 
   @override
@@ -116,7 +187,6 @@ class _SearchFilterPanelState extends State<SearchFilterPanel> {
     final now = widget.now ?? DateTime.now();
     final illust = widget.type == SearchType.illust;
     final illustOnly = illust && !_draft.isPopularPreview;
-    final missingRange = _draft.datePreset == SearchDatePreset.custom && !_draft.hasCustomRange;
     Widget picker<T>(String label, T value, List<T> values, String Function(T) name, ValueChanged<T> onChanged) => FrostPicker<T>.menu(
       label: label,
       value: value,
@@ -179,6 +249,8 @@ class _SearchFilterPanelState extends State<SearchFilterPanel> {
       controller: _tool,
       placeholder: t.search.filters.toolHint,
       onChanged: (value) => _set((draft) => draft.copyWith(tool: value)),
+      // A dialog runs its default action by itself.
+      onSubmitted: widget.close == null ? null : (_) => _applyInPopover(),
     );
     final twoColumns = SearchFilterPanel.usesTwoColumns(context);
     // One filter on a line of two keeps to its own column.
@@ -193,68 +265,83 @@ class _SearchFilterPanelState extends State<SearchFilterPanel> {
             ],
           );
     final suspended = _draft.isPopularPreview ? suspendedSearchFilters(t, widget.type, _draft) : const <String>[];
+    final fields = [
+      cells(target, date),
+      if (_draft.datePreset == SearchDatePreset.custom)
+        FrostDateRangePicker(
+          label: t.search.date.custom,
+          help: _missingRange ? null : t.search.date.pickerHelp,
+          error: _missingRange ? t.search.date.rangeRequired : null,
+          showsYear: true,
+          firstDate: DateTime(now.year - 20),
+          lastDate: now,
+          value: _draft.hasCustomRange ? (start: _draft.customStart!, end: _draft.customEnd!) : null,
+          onChanged: (range) => _set((draft) {
+            if (range == null) return draft.copyWith(customStart: null, customEnd: null);
+            final (start, end) = clampSearchRange(range.start, range.end);
+            return draft.copyWith(customStart: start, customEnd: end);
+          }),
+        ),
+      cells(bookmarks, illustOnly ? contentType : null),
+      if (illustOnly) ...[cells(ratio, tool), cells(minWidth, minHeight)],
+      if (_draft.isPopularPreview) FrostText(t.search.filters.previewNote, role: FrostTextRole.footnote, tone: FrostTextTone.secondary),
+      if (suspended.isNotEmpty)
+        FrostText(
+          t.search.filters.suspended(filters: suspended.join(t.search.filters.listSeparator)),
+          role: FrostTextRole.footnote,
+          tone: FrostTextTone.secondary,
+        ),
+    ];
+    Widget column(List<Widget> children) =>
+        Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, spacing: FrostGap.related, children: children);
+    if (widget.close case final close?) {
+      return SizedBox(
+        width: SearchFilterPanel._popoverContentWidth,
+        child: column([
+          ...fields,
+          // Reset at the start and the answers at the end; large text wraps them.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: FrostGap.related,
+            runSpacing: FrostGap.related,
+            children: [
+              FrostButton.quiet(label: t.common.reset, onPressed: _reset),
+              Wrap(
+                spacing: FrostGap.related,
+                runSpacing: FrostGap.related,
+                children: [
+                  FrostButton(label: t.common.cancel, role: FrostButtonRole.cancel, onPressed: close),
+                  FrostButton.prominent(label: t.common.apply, onPressed: _missingRange ? null : _applyInPopover),
+                ],
+              ),
+            ],
+          ),
+        ]),
+      );
+    }
     return FrostDialog(
       title: t.search.filters.title,
       size: twoColumns ? FrostDialogSize.wide : FrostDialogSize.regular,
       leadingAction: FrostDialogAction(
         label: t.common.reset,
         onPressed: () {
-          _tool.clear();
-          setState(() => _draft = SearchFilterState(order: _draft.order));
+          _reset();
           return false;
         },
       ),
       actions: [
-        FrostDialogAction(
-          label: t.common.cancel,
-          role: FrostButtonRole.cancel,
-          onPressed: () {
-            widget.onCancel?.call();
-            return true;
-          },
-        ),
+        FrostDialogAction(label: t.common.cancel, role: FrostButtonRole.cancel),
         FrostDialogAction(
           label: t.common.apply,
           isDefault: true,
-          enabled: !missingRange,
+          enabled: !_missingRange,
           onPressed: () {
             widget.onApply(_draft);
             return true;
           },
         ),
       ],
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: FrostGap.related,
-        children: [
-          cells(target, date),
-          if (_draft.datePreset == SearchDatePreset.custom)
-            FrostDateRangePicker(
-              label: t.search.date.custom,
-              help: missingRange ? null : t.search.date.pickerHelp,
-              error: missingRange ? t.search.date.rangeRequired : null,
-              showsYear: true,
-              firstDate: DateTime(now.year - 20),
-              lastDate: now,
-              value: _draft.hasCustomRange ? (start: _draft.customStart!, end: _draft.customEnd!) : null,
-              onChanged: (range) => _set((draft) {
-                if (range == null) return draft.copyWith(customStart: null, customEnd: null);
-                final (start, end) = clampSearchRange(range.start, range.end);
-                return draft.copyWith(customStart: start, customEnd: end);
-              }),
-            ),
-          cells(bookmarks, illustOnly ? contentType : null),
-          if (illustOnly) ...[cells(ratio, tool), cells(minWidth, minHeight)],
-          if (_draft.isPopularPreview) FrostText(t.search.filters.previewNote, role: FrostTextRole.footnote, tone: FrostTextTone.secondary),
-          if (suspended.isNotEmpty)
-            FrostText(
-              t.search.filters.suspended(filters: suspended.join(t.search.filters.listSeparator)),
-              role: FrostTextRole.footnote,
-              tone: FrostTextTone.secondary,
-            ),
-        ],
-      ),
+      content: column(fields),
     );
   }
 }
