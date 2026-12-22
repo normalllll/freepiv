@@ -111,7 +111,8 @@ const sampleSecondAccount = UserAccountResult(
 
 /// A client that answers for the sample accounts: it holds an account and
 /// returns the sample profile for the one request an account switch makes.
-/// Any other request fails as it would offline.
+/// Any other request fails as it would offline, following a user too unless
+/// [sampleFollowsSucceed] is set.
 class SamplePixivApi implements PixivApi {
   SamplePixivApi(this._account);
 
@@ -127,8 +128,20 @@ class SamplePixivApi implements PixivApi {
   Future<UserDetailResult> getUserDetail({required int userId}) async => sampleUserDetail;
 
   @override
+  Future<String> postFollowAdd({required int userId, required Restrict restrict}) => _follow();
+
+  @override
+  Future<String> postFollowDelete({required int userId}) => _follow();
+
+  Future<String> _follow() async => sampleFollowsSucceed ? '' : throw StateError('offline');
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => throw StateError('offline: ${invocation.memberName}');
 }
+
+/// Whether following and unfollowing sample users succeeds. Nothing is sent
+/// either way. Set by the automation entry.
+bool sampleFollowsSucceed = false;
 
 /// [SamplePixivApi] as the way accounts get their client.
 PixivApi samplePixivApiFor(UserAccountResult? account) => SamplePixivApi(account);

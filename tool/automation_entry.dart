@@ -159,13 +159,39 @@ Map<String, double>? _rect(GlobalKey key) {
   return {'x': offset.dx, 'y': offset.dy, 'width': box.size.width, 'height': box.size.height};
 }
 
+/// The text scale the textScale hook set; null follows the system.
+final _textScale = ValueNotifier<double?>(null);
+
+/// Sets the text scale: a factor such as 1 or 2, or `system`.
+@visibleForTesting
+void setAutomationTextScale(String value) => _textScale.value = value == 'system' ? null : double.parse(value);
+
+/// Turns the mouse wheel at [at] by [delta] logical pixels.
+@visibleForTesting
+void automationWheel(Offset at, Offset delta) =>
+    GestureBinding.instance.handlePointerEvent(PointerScrollEvent(kind: PointerDeviceKind.mouse, device: 9, position: at, scrollDelta: delta));
+
 /// The app inside the screenshot boundary, with the marker above it.
-Widget _captureHost(Widget app) => Directionality(
+@visibleForTesting
+Widget automationHost(Widget app) => Directionality(
   textDirection: TextDirection.ltr,
   child: Stack(
     fit: StackFit.expand,
     children: [
-      RepaintBoundary(key: _appBoundary, child: app),
+      RepaintBoundary(
+        key: _appBoundary,
+        child: ValueListenableBuilder(
+          valueListenable: _textScale,
+          builder: (context, scale, app) {
+            final media = MediaQuery.of(context);
+            return MediaQuery(
+              data: scale == null ? media : media.copyWith(textScaler: TextScaler.linear(scale)),
+              child: app!,
+            );
+          },
+          child: app,
+        ),
+      ),
       ValueListenableBuilder(
         valueListenable: _marker,
         builder: (context, marker, _) => marker.shown
@@ -329,6 +355,23 @@ void main() {
           GestureBinding.instance.handlePointerEvent(PointerHoverEvent(kind: PointerDeviceKind.mouse, device: 9, position: at));
           await _frame();
           return jsonEncode(_state());
+        case 'wheelAt':
+          // Turns the wheel at x, y by dy (down when positive) and dx logical pixels.
+          automationWheel(
+            Offset(_num(request['x']).toDouble(), _num(request['y']).toDouble()),
+            Offset(_num(request['dx'] ?? 0).toDouble(), _num(request['dy'] ?? 0).toDouble()),
+          );
+          await _frame();
+          return jsonEncode(_state());
+        case 'textScale':
+          // The text size of the whole app: a factor such as 1 or 2, or system to follow the platform again.
+          setAutomationTextScale('${request['value']}');
+          await _frame();
+          return jsonEncode(_state());
+        case 'followSucceeds':
+          // Whether Follow works on the sample users, or fails as offline (the default). Nothing is sent.
+          sampleFollowsSucceed = '${request['value']}' == 'true';
+          return jsonEncode(_state());
         case 'key':
           final key = _keys[request['key']]!;
           await simulateKeyDownEvent(key);
@@ -489,7 +532,7 @@ void main() {
     present(details);
   };
   if (defaultTargetPlatform == TargetPlatform.android) unawaited(_writeInstanceToken());
-  app.runSampleApp(wrap: _captureHost);
+  app.runSampleApp(wrap: automationHost);
 }
 
 final _errors = <String>[];
