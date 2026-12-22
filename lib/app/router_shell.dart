@@ -93,13 +93,20 @@ class RouterShell extends ConsumerWidget {
         destinations: sidebar ? [...primary, ...secondary] : primary,
         selectedIndex: sidebar && secondaryIndex != null ? primary.length + secondaryIndex : selectedIndex,
         atDestinationRoot: atDestinationRoot,
-        onDestinationSelected: (index) => index < primary.length ? onDestinationSelected(index) : onSecondarySelected(appShellRouteAt(index)),
+        confirmLeave: () => _askLeave(context),
+        onDestinationSelected: (index) {
+          AppLeaveGuards.leave();
+          index < primary.length ? onDestinationSelected(index) : onSecondarySelected(appShellRouteAt(index));
+        },
         secondary: sidebar
             ? null
             : FrostShellSecondary(
                 destinations: secondary,
                 selectedIndex: secondaryIndex,
-                onSelected: (index) => onSecondarySelected(appSecondaryRoutes[index]),
+                onSelected: (index) {
+                  AppLeaveGuards.leave();
+                  onSecondarySelected(appSecondaryRoutes[index]);
+                },
               ),
         canGoBack: canGoBack,
         onBack: onBack,
@@ -126,12 +133,12 @@ class RouterShell extends ConsumerWidget {
         titleBarSearch: const AppTitleBarSearch(),
         titleBarSearchPlacement: FrostCaptionSearchPlacement.end,
         routeDepth: routeDepth,
-        // The shell clears the stack itself, past each page's own PopScope: the
+        // The app clears the stack itself, past each page's own PopScope: the
         // pages that guard their work are asked first.
         backToFirst: FrostShellBackToFirst(
           label: translations.navigation.backToFirst,
           icon: PivIcons.home,
-          onPressed: () => unawaited(_leaveThen(onBackToFirst)),
+          onPressed: () => unawaited(_leaveThen(context, onBackToFirst)),
         ),
         taskEntry: appDownloadTaskEntry(sidebar: sidebar, hidden: immersivePageCount.value > 0),
         child: AppSearchPlacementProbe(child: child),
@@ -238,7 +245,16 @@ FrostIconData _secondaryIcon(AppRoute route) => switch (route) {
   _ => PivIcons.more,
 };
 
+/// Asks the pages that would lose work whether to go; the answer holds only
+/// while the same pages are open.
+FutureOr<bool> _askLeave(BuildContext context) {
+  final delegate = GoRouter.of(context).routerDelegate;
+  return AppLeaveGuards.ask(() => delegate.currentConfiguration);
+}
+
 /// Runs [navigate] once every page that would lose work agrees to go.
-Future<void> _leaveThen(VoidCallback navigate) async {
-  if (await AppLeaveGuards.confirm()) navigate();
+Future<void> _leaveThen(BuildContext context, VoidCallback navigate) async {
+  if (!await _askLeave(context)) return;
+  AppLeaveGuards.leave();
+  navigate();
 }

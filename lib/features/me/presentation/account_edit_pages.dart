@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -349,7 +350,7 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> implements AppLeaveG
   }
 
   @override
-  bool get guardsLeave => _dirty && !_busy && !_discarded;
+  Object? get guardedWork => _dirty && !_busy && !_discarded ? _changes() : null;
 
   @override
   Future<bool> askLeave() async {
@@ -746,7 +747,7 @@ class _WorkspaceFormState extends ConsumerState<_WorkspaceForm> implements AppLe
   }
 
   @override
-  bool get guardsLeave => _dirty && !_busy && !_discarded;
+  Object? get guardedWork => _dirty && !_busy && !_discarded ? jsonEncode(_changes()) : null;
 
   @override
   Future<bool> askLeave() async {

@@ -139,7 +139,7 @@ class _WorkCommentsPageState extends ConsumerState<WorkCommentsPage> implements 
   };
 
   @override
-  bool get guardsLeave => _hasDraft && !_allowPop && !_sendingShown;
+  Object? get guardedWork => _hasDraft && !_allowPop && !_sendingShown ? (_draft.text, _replyingTo?.id) : null;
 
   /// Asks whether to discard the draft.
   @override
@@ -295,9 +295,9 @@ class _WorkCommentsPageState extends ConsumerState<WorkCommentsPage> implements 
     final canPost = widget.workType.supportsPosting;
     return PopScope(
       // Leaving while the draft is being sent keeps it until the send ends.
-      canPop: !guardsLeave,
+      canPop: guardedWork == null,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && guardsLeave) unawaited(_confirmDiscard());
+        if (!didPop && guardedWork != null) unawaited(_confirmDiscard());
       },
       child: FutureBuilder(
         future: pixivCommentAssets,

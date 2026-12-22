@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
@@ -22,16 +23,17 @@ import 'package:freepiv/features/user_detail/logic/user_detail_logic.dart';
 import 'package:freepiv/features/user_detail/presentation/user_detail_page.dart';
 import 'package:freepiv/i18n/strings.g.dart';
 import 'package:freepiv/ui/compositions/avatar_flight.dart';
+import 'package:freepiv/ui/compositions/composer_bar.dart';
 import 'package:frost_ui/frost_ui.dart';
 
 import 'support/pilot_harness.dart';
 
 /// The app itself, with its router, shell wiring and sample data.
-Future<void> _mount(WidgetTester tester, {String at = '/', Size size = const Size(1147, 717)}) async {
+Future<void> _mount(WidgetTester tester, {String at = '/', Size size = const Size(1147, 717), bool expanded = false}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await AppSettings.initialize(store: SampleSettingsStore(sampleSettings));
+  await AppSettings.initialize(store: SampleSettingsStore({...sampleSettings, 'sidebarExpanded': expanded}));
   pixivAccountNotifier.value = sampleAccount;
   addTearDown(() => pixivAccountNotifier.value = null);
   AppRouter.router.go(at);
@@ -524,14 +526,199 @@ void main() {
       await _frames(tester);
     }
 
-    testWidgets('a sidebar switch takes the editor away; opening it again brings the edits back until they are discarded', (tester) async {
+    Finder navItem(String label) => find.byWidgetPredicate((widget) => widget is FrostNavItem && widget.label == label).hitTestable().first;
+
+    Future<void> chooseByEnter(WidgetTester tester, String label) async {
+      Focus.of(tester.element(find.descendant(of: navItem(label), matching: find.byType(FrostIcon)).first)).requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await _frames(tester);
+    }
+
+    Finder question() => find.text(t.profileEdit.discardTitle);
+    Finder draftQuestion() => find.text(t.illust.comments.discardDraftTitle);
+    int indexOf(AppRoute route) => appRouteDestinations.indexWhere((destination) => destination.route == route);
+
+    for (final (input, choose) in [
+      (
+        'a mouse click',
+        (WidgetTester tester, String label) async {
+          await tester.tap(navItem(label), kind: PointerDeviceKind.mouse);
+          await _frames(tester);
+        },
+      ),
+      ('a touch', tapNav),
+      ('Enter', chooseByEnter),
+    ]) {
+      testWidgets('a destination chosen by $input asks before it leaves an edited profile: keeping changes nothing, discarding leaves for good', (
+        tester,
+      ) async {
+        await _mount(tester);
+        await openProfile(tester);
+        final original = name(tester);
+        await edit(tester, 'Edited name');
+        final editor = tester.state(field(0));
+
+        await choose(tester, t.navigation.home);
+        expect(question(), findsOneWidget);
+        expect(AppRouter.currentUri.path, AppRoute.meProfileEdit.path);
+        // Another choice meanwhile asks nothing more and goes nowhere.
+        tester.widgetList<FrostNavItem>(find.byType(FrostNavItem)).firstWhere((item) => item.label == t.navigation.newest).onPressed!();
+        await _frames(tester);
+        expect(question(), findsOneWidget);
+        await tester.tap(find.text(t.profileEdit.keepEditing));
+        await _frames(tester);
+        expect(question(), findsNothing);
+        expect(AppRouter.currentUri.path, AppRoute.meProfileEdit.path);
+        expect(tester.state(field(0)), same(editor));
+        expect(name(tester), 'Edited name');
+        expect(_shell(tester).selectedIndex, indexOf(AppRoute.me));
+
+        await choose(tester, t.navigation.home);
+        await tester.tap(find.text(t.profileEdit.discard));
+        await _frames(tester);
+        expect(question(), findsNothing, reason: 'asked once');
+        expect(AppRouter.currentUri.path, AppRoute.home.path);
+        expect(AppRouter.rightNavigatorDepth, 0);
+        await openProfile(tester);
+        expect(name(tester), original, reason: 'discarded edits do not come back');
+      });
+    }
+
+    for (final expanded in [false, true]) {
+      testWidgets('a typed comment is asked about before Newest and Settings, ${expanded ? 'in the expanded sidebar' : 'on the rail'}', (tester) async {
+        final comments = AppLocations.illustComments(sampleIllusts().first.id);
+        final input = find.descendant(of: find.byType(AppComposerBar), matching: find.byType(EditableText));
+        String typed() => tester.widget<EditableText>(input).controller.text;
+        await _mount(tester, expanded: expanded);
+        for (final (label, route) in [(t.navigation.newest, AppRoute.newest), (t.navigation.settings, AppRoute.settings)]) {
+          await _push(tester, comments);
+          expect(typed(), isEmpty, reason: 'a discarded comment does not come back');
+          await tester.enterText(input, 'Half written');
+          await _frames(tester);
+          final selected = _shell(tester).selectedIndex;
+
+          await tapNav(tester, label);
+          expect(draftQuestion(), findsOneWidget);
+          await tester.tap(find.text(t.illust.comments.continueEditing));
+          await _frames(tester);
+          expect(AppRouter.currentUri.path, comments);
+          expect(typed(), 'Half written');
+          expect(_shell(tester).selectedIndex, selected);
+
+          await chooseByEnter(tester, label);
+          await tester.tap(find.text(t.illust.comments.discardDraft));
+          await _frames(tester);
+          expect(AppRouter.currentUri.path, route.path);
+          expect(find.byType(AppComposerBar), findsNothing);
+        }
+        await _push(tester, comments);
+        expect(typed(), isEmpty);
+      });
+    }
+
+    testWidgets('a destination leaves a clean editor within the same press', (tester) async {
+      await _mount(tester);
+      await openProfile(tester);
+      await tester.tap(navItem(t.navigation.home));
+      expect(AppRouter.currentUri.path, AppRoute.home.path, reason: 'before any frame');
+      await _frames(tester);
+      expect(question(), findsNothing);
+    });
+
+    testWidgets('in a narrow window Back asks about an edited profile and closes a clean one at once', (tester) async {
+      await _mount(tester, size: _narrow);
+      await _go(tester, AppRoute.me.path);
+      await _push(tester, AppRoute.meProfileEdit.path);
+      await edit(tester, 'Edited name');
+      await tester.binding.handlePopRoute();
+      await _frames(tester);
+      expect(question(), findsOneWidget);
+      await tester.tap(find.text(t.profileEdit.keepEditing));
+      await _frames(tester);
+      expect(name(tester), 'Edited name');
+      await tester.binding.handlePopRoute();
+      await _frames(tester);
+      await tester.tap(find.text(t.profileEdit.discard));
+      await _frames(tester);
+      expect(AppRouter.currentUri.path, AppRoute.me.path);
+
+      await _push(tester, AppRoute.meProfileEdit.path);
+      await tester.binding.handlePopRoute();
+      await _frames(tester);
+      expect(question(), findsNothing);
+      expect(AppRouter.currentUri.path, AppRoute.me.path);
+    });
+
+    testWidgets('a page opened while the question waits drops the choice and keeps the edits under it', (tester) async {
+      await _mount(tester);
+      await openProfile(tester);
+      await edit(tester, 'Edited name');
+      await tapNav(tester, t.navigation.home);
+      await _push(tester, AppRoute.meFollowing.path);
+      await tester.tap(find.text(t.profileEdit.discard));
+      await _frames(tester);
+      expect(AppRouter.currentUri.path, AppRoute.meFollowing.path, reason: 'the user is somewhere else by now');
+      AppRouter.popRightNavigator();
+      await _frames(tester);
+      expect(name(tester), 'Edited name');
+
+      // The consent went with the choice: the next one asks again, and a
+      // removal nobody was asked about keeps the edits.
+      await tapNav(tester, t.navigation.newest);
+      expect(question(), findsOneWidget);
+      await tester.tap(find.text(t.profileEdit.keepEditing));
+      await _frames(tester);
+      await _go(tester, AppRoute.home.path);
+      await openProfile(tester);
+      expect(name(tester), 'Edited name');
+    });
+
+    testWidgets('a page that replaces the editor at the same depth while the question waits stays, and the edits are kept', (tester) async {
+      await _mount(tester);
+      await openProfile(tester);
+      await edit(tester, 'Edited name');
+      await tapNav(tester, t.navigation.home);
+      AppRouter.router.pushReplacement(AppRoute.meFollowing.path);
+      await _frames(tester);
+      expect(AppRouter.rightNavigatorDepth, 1);
+      await tester.tap(find.text(t.profileEdit.discard));
+      await _frames(tester);
+      expect(AppRouter.currentUri.path, AppRoute.meFollowing.path);
+
+      // Nothing is stuck: the page left has nothing to lose now.
+      await tapNav(tester, t.navigation.newest);
+      expect(AppRouter.currentUri.path, AppRoute.newest.path);
+      await openProfile(tester);
+      expect(name(tester), 'Edited name');
+    });
+
+    testWidgets('an account change while the question waits leaves the new account free to choose', (tester) async {
+      await _mount(tester);
+      await openProfile(tester);
+      await edit(tester, 'Edited name');
+      await tapNav(tester, t.navigation.home);
+      expect(question(), findsOneWidget);
+      pixivAccountNotifier.value = sampleAccount.copyWith(user: sampleAccount.user.copyWith(id: '2000'));
+      await _frames(tester);
+      expect(question(), findsNothing);
+      await openProfile(tester);
+      await edit(tester, 'Another name');
+      await tapNav(tester, t.navigation.home);
+      expect(question(), findsOneWidget);
+      await tester.tap(find.text(t.profileEdit.discard));
+      await _frames(tester);
+      expect(AppRouter.currentUri.path, AppRoute.home.path);
+    });
+
+    testWidgets('a removal nobody was asked about keeps the edits; opening the editor again brings them back until they are discarded', (tester) async {
       await _mount(tester);
       await openProfile(tester);
       final original = name(tester);
       await edit(tester, 'Edited name');
 
-      await tapNav(tester, t.navigation.home);
-      expect(AppRouter.currentUri.path, AppRoute.home.path, reason: 'the shell removed the editor');
+      await _go(tester, AppRoute.home.path);
+      expect(AppRouter.currentUri.path, AppRoute.home.path);
       await openProfile(tester);
       expect(name(tester), 'Edited name', reason: 'the draft came back');
 
@@ -596,7 +783,7 @@ void main() {
       await openProfile(tester);
       final original = name(tester);
       await edit(tester, 'Edited name');
-      await tapNav(tester, t.navigation.home);
+      await _go(tester, AppRoute.home.path);
 
       pixivAccountNotifier.value = sampleAccount.copyWith(user: sampleAccount.user.copyWith(id: '2000'));
       await _frames(tester);

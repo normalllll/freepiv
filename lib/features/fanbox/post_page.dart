@@ -739,7 +739,7 @@ class _CommentComposerState extends ConsumerState<_CommentComposer> implements A
   }
 
   @override
-  bool get guardsLeave => _hasDraft && !_allowPop && !_sendingShown;
+  Object? get guardedWork => _hasDraft && !_allowPop && !_sendingShown ? (_life, _draft.text, _target) : null;
 
   /// Asks whether to discard the draft.
   @override
@@ -810,9 +810,9 @@ class _CommentComposerState extends ConsumerState<_CommentComposer> implements A
     // Leaving with a draft asks first, as on a work's comments page; leaving
     // while it is being sent keeps it until the send ends.
     return PopScope(
-      canPop: !guardsLeave,
+      canPop: guardedWork == null,
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop || !guardsLeave) return;
+        if (didPop || guardedWork == null) return;
         unawaited(
           askLeave().then((agreed) {
             if (!agreed || !mounted) return;
