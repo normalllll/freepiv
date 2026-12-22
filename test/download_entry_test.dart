@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +11,8 @@ import 'package:freepiv/app/router/app_route.dart';
 import 'package:freepiv/app/router_shell.dart';
 import 'package:freepiv/core/downloads/download_manager.dart';
 import 'package:freepiv/core/downloads/download_models.dart';
+import 'package:freepiv/core/services/app_settings.dart';
+import 'package:freepiv/dev/sample_data.dart';
 import 'package:freepiv/features/downloads/presentation/download_entry.dart';
 import 'package:freepiv/features/fanbox/logic.dart';
 import 'package:freepiv/i18n/strings.g.dart';
@@ -124,6 +128,7 @@ void main() {
       DownloadManager? manager,
       Size size = const Size(1147, 717),
       double textScale = 1,
+      Stream<List<DownloadTaskSnapshot>>? updates,
     }) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
@@ -148,7 +153,10 @@ void main() {
               child: child,
             ),
             routes: [
-              GoRoute(path: AppRoute.home.path, builder: (_, _) => const SizedBox()),
+              GoRoute(
+                path: AppRoute.home.path,
+                builder: (_, _) => const SizedBox.expand(key: ValueKey('page')),
+              ),
               GoRoute(path: AppRoute.downloads.path, builder: (_, state) => Text('downloads ${state.uri}')),
             ],
           ),
@@ -158,7 +166,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            downloadTasksProvider.overrideWith((ref) => Stream.value(tasks)),
+            downloadTasksProvider.overrideWith((ref) => updates ?? Stream.value(tasks)),
             fanboxDownloadsProvider.overrideWithValue(const {}),
             if (manager != null) downloadManagerProvider.overrideWithValue(manager),
           ],
@@ -196,6 +204,41 @@ void main() {
       expect(appDownloadTaskEntry(sidebar: true).visible, isTrue);
       expect(appDownloadTaskEntry(sidebar: true, hidden: true).visible, isFalse);
     });
+
+    for (final locale in AppLocale.values) {
+      testWidgets('${locale.name}: Downloads is whole beside its count and progress, and the page edge stays put', (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        await tester.runAsync(() => LocaleSettings.setLocale(locale));
+        addTearDown(() => LocaleSettings.setLocaleSync(AppLocale.enUs));
+        final running = _task('b.png', status: DownloadStatus.running, saveState: SaveState.none, progress: .5);
+        final failed = _task('f.png', status: DownloadStatus.failed, saveState: SaveState.none, progress: 0);
+        await AppSettings.initialize(store: SampleSettingsStore({...sampleSettings, 'sidebarExpanded': true}));
+        addTearDown(() => AppSettings.initialize(store: SampleSettingsStore(sampleSettings)));
+        final updates = StreamController<List<DownloadTaskSnapshot>>();
+        addTearDown(updates.close);
+        await mount(tester, const [], updates: updates.stream);
+        final edges = <double>{};
+        for (final (tasks, badge) in [
+          (<DownloadTaskSnapshot>[], 0),
+          ([running], 1),
+          ([running, failed], 1),
+        ]) {
+          updates.add(tasks);
+          await tester.pumpAndSettle();
+          expect(tester.widget<FrostShellTaskButton>(find.byType(FrostShellTaskButton)).badge, badge);
+          expect(shell(tester).taskEntry!.sidebarLabel, t.navigation.downloads);
+          final label = find.descendant(
+            of: find.byType(FrostShellTaskButton),
+            matching: find.byWidgetPredicate((widget) => widget is RichText && widget.text.toPlainText() == t.navigation.downloads),
+          );
+          final paragraph = tester.renderObject<RenderParagraph>(label);
+          expect(paragraph.getMaxIntrinsicWidth(double.infinity), lessThanOrEqualTo(paragraph.size.width + .5));
+          edges.add(tester.getRect(find.byKey(const ValueKey('page'))).left);
+        }
+        expect(edges, hasLength(1));
+        debugDefaultTargetPlatformOverride = null;
+      });
+    }
 
     testWidgets('the entry carries the count', (tester) async {
       await mount(tester, [
@@ -375,12 +418,15 @@ void main() {
   });
 }
 
-/// Reports every push on the navigator it watches.
+/// Reports every push over a page on the navigator it watches.
 class _PushProbe extends NavigatorObserver {
   _PushProbe(this.onPush);
 
   final VoidCallback onPush;
 
   @override
-  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) => onPush();
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    // The first page comes up before anything is laid out.
+    if (previousRoute != null) onPush();
+  }
 }

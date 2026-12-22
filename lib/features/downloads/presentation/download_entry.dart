@@ -102,6 +102,7 @@ FrostShellTaskEntry appDownloadTaskEntry({required bool sidebar, bool hidden = f
   // left to take a flight.
   builder: (context, placement) => placement == FrostShellTaskEntryPlacement.sidebar ? DownloadEntryButton(placement: placement) : const SizedBox.shrink(),
   // The shell rebuilds this entry when the language changes.
+  sidebarLabel: t.navigation.downloads,
   panel: FrostShellTaskPanel(title: t.navigation.downloads, builder: (context) => const DownloadEntryPanel()),
   initialFloatingPosition: AppSettings.downloadEntryPosition,
   onFloatingPositionChanged: (position) => AppSettings.downloadEntryPosition = position,
