@@ -149,8 +149,18 @@ class _SearchResultPageState extends ConsumerState<_ScopedSearchResultPage> with
       child: AppSectionedPage(
         controller: _tabs,
         header: FrostPageHeader(
-          title: FrostText(_keyword),
-          middle: inCaption ? null : SearchBox(onSearch: _submit),
+          // The words show once: in the search where the header holds it, which
+          // then is the page's heading too, or as the title.
+          title: inCaption ? FrostText(_keyword) : null,
+          middle: inCaption
+              ? null
+              : Semantics(
+                  container: true,
+                  explicitChildNodes: true,
+                  header: true,
+                  label: _keyword,
+                  child: SearchBox(onSearch: _submit),
+                ),
           // A compact window gives the tab row its whole width: Sort and Filter
           // sit with the header's actions.
           actions: compact ? _resultActions(context, _type, _filterOf(_type), (filter) => _setFilter(_type, filter)) : const [],
