@@ -7,11 +7,15 @@
 
 #include "app_links/app_links_plugin_c_api.h"
 #include "flutter_window.h"
+#include "release_updater/velopack_hooks.h"
 #include "utils.h"
 
 namespace {
 
 constexpr wchar_t kWindowTitle[] = L"freepiv";
+
+// The scheme of the links the app registers itself for.
+constexpr wchar_t kLinkScheme[] = L"pixiv";
 
 Win32Window::Point GetCenteredWindowOrigin(const Win32Window::Size& size) {
   const POINT primary_monitor_point = {0, 0};
@@ -72,6 +76,13 @@ bool SendAppLinkToInstance(const std::wstring& title) {
 
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command) {
+  // Before looking for a running instance: a hook must neither raise its
+  // window nor open one.
+  if (release_updater::HandleVelopackHook(kLinkScheme)) {
+    return EXIT_SUCCESS;
+  }
+  release_updater::UseVelopackShortcutIdentity();
+
   if (SendAppLinkToInstance(kWindowTitle)) {
     return EXIT_SUCCESS;
   }
