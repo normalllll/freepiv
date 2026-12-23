@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
@@ -13,7 +11,8 @@ import 'package:freepiv/core/media/image_size_store.dart';
 import 'package:freepiv/core/media/rust_media_source.dart';
 import 'package:freepiv/core/services/app_settings_providers.dart';
 import 'package:freepiv/core/services/pixiv_service.dart';
-import 'package:freepiv/core/services/updater_service.dart';
+import 'package:freepiv/core/updates/app_updates.dart';
+import 'package:freepiv/features/about/presentation/update_notice.dart';
 import 'package:freepiv/features/fanbox/logic.dart';
 
 Future<void> main() async {
@@ -25,7 +24,7 @@ Future<void> main() async {
   final imageSizes = await HiveImageSizeStore.open();
   await initializeLocaleSettings();
   refreshPixivApiLanguage();
-  unawaited(UpdaterService.checkOnAppStart());
+  final updateCheck = appUpdater.checkInBackground();
   // Decoded pictures stay in graphics memory, over a third more than this
   // budget once their mip levels are counted.
   limitDecodedPictureCache(bytes: 150 << 20);
@@ -41,4 +40,6 @@ Future<void> main() async {
   final window = await prepareAppWindow();
   runApp(FreepivApp(windowController: window, overrides: [imageSizeStoreProvider.overrideWithValue(imageSizes)]));
   await showAppWindow(binding, window);
+  await updateCheck;
+  announceUpdate(appUpdater.value);
 }

@@ -490,6 +490,27 @@ class _Translations$about$ja_JP extends Translations$about$en_US {
 	@override String get openDownloadFailed => 'ダウンロードページを開けませんでした';
 	@override String get openLinkFailed => 'リンクを開けませんでした';
 	@override String latestValue({required Object version, required Object buildNumber}) => '最新: ${version}+${buildNumber}';
+	@override String get downloadUpdate => 'ダウンロード';
+	@override String downloadingUpdate({required Object version, required Object buildNumber}) => '${version}+${buildNumber} をダウンロード中';
+	@override String get reconnectingUpdate => '接続が切れたため再接続中';
+	@override String updateReady({required Object version, required Object buildNumber}) => '${version}+${buildNumber} をインストールできます';
+	@override String get restartToUpdate => '再起動して更新';
+	@override String get restartingToUpdate => '更新のため再起動しています';
+	@override String get downloadUpdateFailed => '更新をダウンロードできませんでした';
+	@override String get installUpdateFailed => '更新をインストールできませんでした';
+	@override String get updateUntrusted => '更新を検証できなかったため、更新を拒否しました';
+	@override String get viewUpdate => '表示';
+	@override String get restartWithDownloadsTitle => 'ダウンロードが完了していません。再起動しますか？';
+	@override String restartWithDownloadsMessage({required Object count}) => '未完了のダウンロード: ${count} 件。再起動すると中断されますが、ダウンロードページで再試行できます。';
+	@override String get restartAnyway => '再起動する';
+	@override String get installUpdate => 'インストール';
+	@override String get confirmInstall => 'システムの画面でインストールを確認してください';
+	@override String get allowInstalls => 'システムの設定で freepiv にアプリのインストールを許可してから、もう一度「インストール」をタップしてください';
+	@override String get installWithDownloadsTitle => 'ダウンロードが完了していません。インストールしますか？';
+	@override String installWithDownloadsMessage({required Object count}) => '未完了のダウンロード: ${count} 件。インストールするとアプリが終了し、ダウンロードは中断されますが、ダウンロードページで再試行できます。';
+	@override String get installAnyway => 'インストールする';
+	@override String get getInstaller => '自動更新に対応した版を入手';
+	@override String get getInstallerHint => 'インストールするとアプリ内で更新できます。アカウント、設定、履歴は引き継がれます。';
 }
 
 // Path: home
@@ -2428,6 +2449,27 @@ extension on TranslationsJaJp {
 			'about.openDownloadFailed' => 'ダウンロードページを開けませんでした',
 			'about.openLinkFailed' => 'リンクを開けませんでした',
 			'about.latestValue' => ({required Object version, required Object buildNumber}) => '最新: ${version}+${buildNumber}',
+			'about.downloadUpdate' => 'ダウンロード',
+			'about.downloadingUpdate' => ({required Object version, required Object buildNumber}) => '${version}+${buildNumber} をダウンロード中',
+			'about.reconnectingUpdate' => '接続が切れたため再接続中',
+			'about.updateReady' => ({required Object version, required Object buildNumber}) => '${version}+${buildNumber} をインストールできます',
+			'about.restartToUpdate' => '再起動して更新',
+			'about.restartingToUpdate' => '更新のため再起動しています',
+			'about.downloadUpdateFailed' => '更新をダウンロードできませんでした',
+			'about.installUpdateFailed' => '更新をインストールできませんでした',
+			'about.updateUntrusted' => '更新を検証できなかったため、更新を拒否しました',
+			'about.viewUpdate' => '表示',
+			'about.restartWithDownloadsTitle' => 'ダウンロードが完了していません。再起動しますか？',
+			'about.restartWithDownloadsMessage' => ({required Object count}) => '未完了のダウンロード: ${count} 件。再起動すると中断されますが、ダウンロードページで再試行できます。',
+			'about.restartAnyway' => '再起動する',
+			'about.installUpdate' => 'インストール',
+			'about.confirmInstall' => 'システムの画面でインストールを確認してください',
+			'about.allowInstalls' => 'システムの設定で freepiv にアプリのインストールを許可してから、もう一度「インストール」をタップしてください',
+			'about.installWithDownloadsTitle' => 'ダウンロードが完了していません。インストールしますか？',
+			'about.installWithDownloadsMessage' => ({required Object count}) => '未完了のダウンロード: ${count} 件。インストールするとアプリが終了し、ダウンロードは中断されますが、ダウンロードページで再試行できます。',
+			'about.installAnyway' => 'インストールする',
+			'about.getInstaller' => '自動更新に対応した版を入手',
+			'about.getInstallerHint' => 'インストールするとアプリ内で更新できます。アカウント、設定、履歴は引き継がれます。',
 			'home.emptyTitle' => 'おすすめはまだありません',
 			'home.emptyMessage' => '下に引っ張るとおすすめを再取得できます。',
 			'home.rankings' => 'ランキング',
@@ -2537,6 +2579,8 @@ extension on TranslationsJaJp {
 			'user.stats.novels' => '小説',
 			'user.stats.following' => 'フォロー',
 			'user.bookmarks.illustManga' => 'イラスト・マンガ',
+			_ => null,
+		} ?? switch (path) {
 			'user.bookmarks.novels' => '小説',
 			'user.bookmarks.tag' => 'タグ',
 			'user.bookmarks.allTags' => 'すべて',
@@ -2558,8 +2602,6 @@ extension on TranslationsJaJp {
 			'user.profile.twitter' => 'Twitter',
 			'user.profile.pawoo' => 'Pawoo',
 			'user.profile.openLink' => 'リンクを開く',
-			_ => null,
-		} ?? switch (path) {
 			'user.meta.novelChars' => ({required Object count}) => '${count} 文字',
 			'user.meta.novelPages' => ({required Object count}) => '${count} ページ',
 			'user.error.missingUser' => 'ユーザー ID またはユーザー詳細がありません。',
@@ -3051,6 +3093,8 @@ extension on TranslationsJaJp {
 			'profileEdit.keepEditing' => '編集を続ける',
 			'profileEdit.avatar' => 'プロフィール画像',
 			'profileEdit.avatarChange' => '画像を変更',
+			_ => null,
+		} ?? switch (path) {
 			'profileEdit.avatarHint' => 'JPEG / PNG / WebP、30 MB まで',
 			'profileEdit.avatarWorking' => '画像を準備しています',
 			'profileEdit.avatarChanged' => '変更済み。保存すると反映されます',
@@ -3072,8 +3116,6 @@ extension on TranslationsJaJp {
 			'workspaceEdit.printer' => 'プリンター',
 			'workspaceEdit.desktop' => '机の上にあるもの',
 			'workspaceEdit.music' => '作業中の音楽',
-			_ => null,
-		} ?? switch (path) {
 			'workspaceEdit.desk' => '机',
 			'workspaceEdit.chair' => '椅子',
 			'workspaceEdit.comment' => 'その他',

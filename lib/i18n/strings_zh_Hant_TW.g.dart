@@ -490,6 +490,27 @@ class Translations$about$zh_Hant_TW extends Translations$about$en_US {
 	@override String get openDownloadFailed => '開啟下載頁面失敗';
 	@override String get openLinkFailed => '開啟連結失敗';
 	@override String latestValue({required Object version, required Object buildNumber}) => '最新版本 ${version}+${buildNumber}';
+	@override String get downloadUpdate => '下載';
+	@override String downloadingUpdate({required Object version, required Object buildNumber}) => '正在下載 ${version}+${buildNumber}';
+	@override String get reconnectingUpdate => '連線中斷，正在重新連線';
+	@override String updateReady({required Object version, required Object buildNumber}) => '${version}+${buildNumber} 已可安裝';
+	@override String get restartToUpdate => '重新啟動並更新';
+	@override String get restartingToUpdate => '正在重新啟動以更新';
+	@override String get downloadUpdateFailed => '更新下載失敗';
+	@override String get installUpdateFailed => '更新安裝失敗';
+	@override String get updateUntrusted => '無法驗證更新套件，已拒絕更新';
+	@override String get viewUpdate => '查看';
+	@override String get restartWithDownloadsTitle => '下載尚未完成，仍要重新啟動？';
+	@override String restartWithDownloadsMessage({required Object count}) => '未完成的下載：${count} 項。重新啟動會中斷它們，之後可在下載頁重試。';
+	@override String get restartAnyway => '仍要重新啟動';
+	@override String get installUpdate => '安裝';
+	@override String get confirmInstall => '請在系統對話框中確認安裝';
+	@override String get allowInstalls => '請在系統設定中允許 freepiv 安裝應用程式，然後再次點選「安裝」';
+	@override String get installWithDownloadsTitle => '下載尚未完成，仍要安裝？';
+	@override String installWithDownloadsMessage({required Object count}) => '未完成的下載：${count} 項。安裝會關閉應用程式並中斷它們，之後可在下載頁重試。';
+	@override String get installAnyway => '仍要安裝';
+	@override String get getInstaller => '取得可自動更新的版本';
+	@override String get getInstallerHint => '安裝後可在應用程式內更新，帳號、設定和歷史記錄都會保留。';
 }
 
 // Path: home
@@ -2428,6 +2449,27 @@ extension on TranslationsZhHantTw {
 			'about.openDownloadFailed' => '開啟下載頁面失敗',
 			'about.openLinkFailed' => '開啟連結失敗',
 			'about.latestValue' => ({required Object version, required Object buildNumber}) => '最新版本 ${version}+${buildNumber}',
+			'about.downloadUpdate' => '下載',
+			'about.downloadingUpdate' => ({required Object version, required Object buildNumber}) => '正在下載 ${version}+${buildNumber}',
+			'about.reconnectingUpdate' => '連線中斷，正在重新連線',
+			'about.updateReady' => ({required Object version, required Object buildNumber}) => '${version}+${buildNumber} 已可安裝',
+			'about.restartToUpdate' => '重新啟動並更新',
+			'about.restartingToUpdate' => '正在重新啟動以更新',
+			'about.downloadUpdateFailed' => '更新下載失敗',
+			'about.installUpdateFailed' => '更新安裝失敗',
+			'about.updateUntrusted' => '無法驗證更新套件，已拒絕更新',
+			'about.viewUpdate' => '查看',
+			'about.restartWithDownloadsTitle' => '下載尚未完成，仍要重新啟動？',
+			'about.restartWithDownloadsMessage' => ({required Object count}) => '未完成的下載：${count} 項。重新啟動會中斷它們，之後可在下載頁重試。',
+			'about.restartAnyway' => '仍要重新啟動',
+			'about.installUpdate' => '安裝',
+			'about.confirmInstall' => '請在系統對話框中確認安裝',
+			'about.allowInstalls' => '請在系統設定中允許 freepiv 安裝應用程式，然後再次點選「安裝」',
+			'about.installWithDownloadsTitle' => '下載尚未完成，仍要安裝？',
+			'about.installWithDownloadsMessage' => ({required Object count}) => '未完成的下載：${count} 項。安裝會關閉應用程式並中斷它們，之後可在下載頁重試。',
+			'about.installAnyway' => '仍要安裝',
+			'about.getInstaller' => '取得可自動更新的版本',
+			'about.getInstallerHint' => '安裝後可在應用程式內更新，帳號、設定和歷史記錄都會保留。',
 			'home.emptyTitle' => '尚無推薦',
 			'home.emptyMessage' => '下拉即可重新取得推薦。',
 			'home.rankings' => '排行榜',
@@ -2537,6 +2579,8 @@ extension on TranslationsZhHantTw {
 			'user.stats.novels' => '小說',
 			'user.stats.following' => '關注',
 			'user.bookmarks.illustManga' => '插畫&漫畫',
+			_ => null,
+		} ?? switch (path) {
 			'user.bookmarks.novels' => '小說',
 			'user.bookmarks.tag' => '標籤',
 			'user.bookmarks.allTags' => '全部',
@@ -2558,8 +2602,6 @@ extension on TranslationsZhHantTw {
 			'user.profile.twitter' => 'Twitter',
 			'user.profile.pawoo' => 'Pawoo',
 			'user.profile.openLink' => '開啟連結',
-			_ => null,
-		} ?? switch (path) {
 			'user.meta.novelChars' => ({required Object count}) => '${count} 字',
 			'user.meta.novelPages' => ({required Object count}) => '${count} 頁',
 			'user.error.missingUser' => '缺少使用者 ID 或使用者詳細資訊。',
@@ -3051,6 +3093,8 @@ extension on TranslationsZhHantTw {
 			'profileEdit.keepEditing' => '繼續編輯',
 			'profileEdit.avatar' => '頭像',
 			'profileEdit.avatarChange' => '更換頭像',
+			_ => null,
+		} ?? switch (path) {
 			'profileEdit.avatarHint' => 'JPEG / PNG / WebP，30 MB 以內',
 			'profileEdit.avatarWorking' => '正在處理圖片',
 			'profileEdit.avatarChanged' => '已更換，儲存後生效',
@@ -3072,8 +3116,6 @@ extension on TranslationsZhHantTw {
 			'workspaceEdit.printer' => '印表機',
 			'workspaceEdit.desktop' => '桌面上的物品',
 			'workspaceEdit.music' => '作畫時聽的音樂',
-			_ => null,
-		} ?? switch (path) {
 			'workspaceEdit.desk' => '桌子',
 			'workspaceEdit.chair' => '椅子',
 			'workspaceEdit.comment' => '其他',

@@ -492,6 +492,27 @@ class Translations$about$en_US {
 	String get openDownloadFailed => 'Failed to open the download page';
 	String get openLinkFailed => 'Failed to open link';
 	String latestValue({required Object version, required Object buildNumber}) => 'Latest: ${version}+${buildNumber}';
+	String get downloadUpdate => 'Download';
+	String downloadingUpdate({required Object version, required Object buildNumber}) => 'Downloading ${version}+${buildNumber}';
+	String get reconnectingUpdate => 'Connection lost, reconnecting';
+	String updateReady({required Object version, required Object buildNumber}) => '${version}+${buildNumber} is ready to install';
+	String get restartToUpdate => 'Restart to update';
+	String get restartingToUpdate => 'Restarting to update';
+	String get downloadUpdateFailed => 'The update could not be downloaded';
+	String get installUpdateFailed => 'The update could not be installed';
+	String get updateUntrusted => 'The update could not be verified and was refused';
+	String get viewUpdate => 'View';
+	String get restartWithDownloadsTitle => 'Restart with unfinished downloads?';
+	String restartWithDownloadsMessage({required Object count}) => 'Unfinished downloads: ${count}. Restarting stops them; you can retry them on the Downloads page.';
+	String get restartAnyway => 'Restart anyway';
+	String get installUpdate => 'Install';
+	String get confirmInstall => 'Confirm the installation in the system dialog';
+	String get allowInstalls => 'Allow freepiv to install apps in the system settings, then tap Install again';
+	String get installWithDownloadsTitle => 'Install with unfinished downloads?';
+	String installWithDownloadsMessage({required Object count}) => 'Unfinished downloads: ${count}. Installing closes the app and stops them; you can retry them on the Downloads page.';
+	String get installAnyway => 'Install anyway';
+	String get getInstaller => 'Get the self-updating version';
+	String get getInstallerHint => 'Install it to update inside the app. Your account, settings and history are kept.';
 }
 
 // Path: home
@@ -2430,6 +2451,27 @@ extension on Translations {
 			'about.openDownloadFailed' => 'Failed to open the download page',
 			'about.openLinkFailed' => 'Failed to open link',
 			'about.latestValue' => ({required Object version, required Object buildNumber}) => 'Latest: ${version}+${buildNumber}',
+			'about.downloadUpdate' => 'Download',
+			'about.downloadingUpdate' => ({required Object version, required Object buildNumber}) => 'Downloading ${version}+${buildNumber}',
+			'about.reconnectingUpdate' => 'Connection lost, reconnecting',
+			'about.updateReady' => ({required Object version, required Object buildNumber}) => '${version}+${buildNumber} is ready to install',
+			'about.restartToUpdate' => 'Restart to update',
+			'about.restartingToUpdate' => 'Restarting to update',
+			'about.downloadUpdateFailed' => 'The update could not be downloaded',
+			'about.installUpdateFailed' => 'The update could not be installed',
+			'about.updateUntrusted' => 'The update could not be verified and was refused',
+			'about.viewUpdate' => 'View',
+			'about.restartWithDownloadsTitle' => 'Restart with unfinished downloads?',
+			'about.restartWithDownloadsMessage' => ({required Object count}) => 'Unfinished downloads: ${count}. Restarting stops them; you can retry them on the Downloads page.',
+			'about.restartAnyway' => 'Restart anyway',
+			'about.installUpdate' => 'Install',
+			'about.confirmInstall' => 'Confirm the installation in the system dialog',
+			'about.allowInstalls' => 'Allow freepiv to install apps in the system settings, then tap Install again',
+			'about.installWithDownloadsTitle' => 'Install with unfinished downloads?',
+			'about.installWithDownloadsMessage' => ({required Object count}) => 'Unfinished downloads: ${count}. Installing closes the app and stops them; you can retry them on the Downloads page.',
+			'about.installAnyway' => 'Install anyway',
+			'about.getInstaller' => 'Get the self-updating version',
+			'about.getInstallerHint' => 'Install it to update inside the app. Your account, settings and history are kept.',
 			'home.emptyTitle' => 'No recommendations yet',
 			'home.emptyMessage' => 'Pull down to fetch recommendations again.',
 			'home.rankings' => 'Rankings',
@@ -2539,6 +2581,8 @@ extension on Translations {
 			'user.stats.novels' => 'Novels',
 			'user.stats.following' => 'Following',
 			'user.bookmarks.illustManga' => 'Illust & Manga',
+			_ => null,
+		} ?? switch (path) {
 			'user.bookmarks.novels' => 'Novels',
 			'user.bookmarks.tag' => 'Tag',
 			'user.bookmarks.allTags' => 'All',
@@ -2560,8 +2604,6 @@ extension on Translations {
 			'user.profile.twitter' => 'Twitter',
 			'user.profile.pawoo' => 'Pawoo',
 			'user.profile.openLink' => 'Open link',
-			_ => null,
-		} ?? switch (path) {
 			'user.meta.novelChars' => ({required Object count}) => '${count} chars',
 			'user.meta.novelPages' => ({required Object count}) => '${count} pages',
 			'user.error.missingUser' => 'User id or user detail is missing.',
@@ -3053,6 +3095,8 @@ extension on Translations {
 			'profileEdit.keepEditing' => 'Keep editing',
 			'profileEdit.avatar' => 'Profile image',
 			'profileEdit.avatarChange' => 'Change image',
+			_ => null,
+		} ?? switch (path) {
 			'profileEdit.avatarHint' => 'JPEG / PNG / WebP, up to 30 MB',
 			'profileEdit.avatarWorking' => 'Preparing the image',
 			'profileEdit.avatarChanged' => 'Changed. Takes effect after you save.',
@@ -3074,8 +3118,6 @@ extension on Translations {
 			'workspaceEdit.printer' => 'Printer',
 			'workspaceEdit.desktop' => 'On the desk',
 			'workspaceEdit.music' => 'Music',
-			_ => null,
-		} ?? switch (path) {
 			'workspaceEdit.desk' => 'Desk',
 			'workspaceEdit.chair' => 'Chair',
 			'workspaceEdit.comment' => 'Other',

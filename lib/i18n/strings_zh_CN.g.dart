@@ -490,6 +490,27 @@ class Translations$about$zh_CN extends Translations$about$en_US {
 	@override String get openDownloadFailed => '打开下载页面失败';
 	@override String get openLinkFailed => '打开链接失败';
 	@override String latestValue({required Object version, required Object buildNumber}) => '最新版本 ${version}+${buildNumber}';
+	@override String get downloadUpdate => '下载';
+	@override String downloadingUpdate({required Object version, required Object buildNumber}) => '正在下载 ${version}+${buildNumber}';
+	@override String get reconnectingUpdate => '连接中断，正在重新连接';
+	@override String updateReady({required Object version, required Object buildNumber}) => '${version}+${buildNumber} 已可安装';
+	@override String get restartToUpdate => '重启并更新';
+	@override String get restartingToUpdate => '正在重启以更新';
+	@override String get downloadUpdateFailed => '更新下载失败';
+	@override String get installUpdateFailed => '更新安装失败';
+	@override String get updateUntrusted => '无法验证更新包，已拒绝更新';
+	@override String get viewUpdate => '查看';
+	@override String get restartWithDownloadsTitle => '下载尚未完成，仍要重启？';
+	@override String restartWithDownloadsMessage({required Object count}) => '未完成的下载：${count} 项。重启会中断它们，之后可在下载页重试。';
+	@override String get restartAnyway => '仍要重启';
+	@override String get installUpdate => '安装';
+	@override String get confirmInstall => '请在系统弹窗中确认安装';
+	@override String get allowInstalls => '请在系统设置中允许 freepiv 安装应用，然后再次点击“安装”';
+	@override String get installWithDownloadsTitle => '下载尚未完成，仍要安装？';
+	@override String installWithDownloadsMessage({required Object count}) => '未完成的下载：${count} 项。安装会关闭应用并中断它们，之后可在下载页重试。';
+	@override String get installAnyway => '仍要安装';
+	@override String get getInstaller => '获取可自动更新的版本';
+	@override String get getInstallerHint => '安装后可在应用内更新，账号、设置和历史记录都会保留。';
 }
 
 // Path: home
@@ -2428,6 +2449,27 @@ extension on TranslationsZhCn {
 			'about.openDownloadFailed' => '打开下载页面失败',
 			'about.openLinkFailed' => '打开链接失败',
 			'about.latestValue' => ({required Object version, required Object buildNumber}) => '最新版本 ${version}+${buildNumber}',
+			'about.downloadUpdate' => '下载',
+			'about.downloadingUpdate' => ({required Object version, required Object buildNumber}) => '正在下载 ${version}+${buildNumber}',
+			'about.reconnectingUpdate' => '连接中断，正在重新连接',
+			'about.updateReady' => ({required Object version, required Object buildNumber}) => '${version}+${buildNumber} 已可安装',
+			'about.restartToUpdate' => '重启并更新',
+			'about.restartingToUpdate' => '正在重启以更新',
+			'about.downloadUpdateFailed' => '更新下载失败',
+			'about.installUpdateFailed' => '更新安装失败',
+			'about.updateUntrusted' => '无法验证更新包，已拒绝更新',
+			'about.viewUpdate' => '查看',
+			'about.restartWithDownloadsTitle' => '下载尚未完成，仍要重启？',
+			'about.restartWithDownloadsMessage' => ({required Object count}) => '未完成的下载：${count} 项。重启会中断它们，之后可在下载页重试。',
+			'about.restartAnyway' => '仍要重启',
+			'about.installUpdate' => '安装',
+			'about.confirmInstall' => '请在系统弹窗中确认安装',
+			'about.allowInstalls' => '请在系统设置中允许 freepiv 安装应用，然后再次点击“安装”',
+			'about.installWithDownloadsTitle' => '下载尚未完成，仍要安装？',
+			'about.installWithDownloadsMessage' => ({required Object count}) => '未完成的下载：${count} 项。安装会关闭应用并中断它们，之后可在下载页重试。',
+			'about.installAnyway' => '仍要安装',
+			'about.getInstaller' => '获取可自动更新的版本',
+			'about.getInstallerHint' => '安装后可在应用内更新，账号、设置和历史记录都会保留。',
 			'home.emptyTitle' => '暂无推荐',
 			'home.emptyMessage' => '下拉即可重新获取推荐。',
 			'home.rankings' => '排行榜',
@@ -2537,6 +2579,8 @@ extension on TranslationsZhCn {
 			'user.stats.novels' => '小说',
 			'user.stats.following' => '关注',
 			'user.bookmarks.illustManga' => '插画&漫画',
+			_ => null,
+		} ?? switch (path) {
 			'user.bookmarks.novels' => '小说',
 			'user.bookmarks.tag' => '标签',
 			'user.bookmarks.allTags' => '全部',
@@ -2558,8 +2602,6 @@ extension on TranslationsZhCn {
 			'user.profile.twitter' => 'Twitter',
 			'user.profile.pawoo' => 'Pawoo',
 			'user.profile.openLink' => '打开链接',
-			_ => null,
-		} ?? switch (path) {
 			'user.meta.novelChars' => ({required Object count}) => '${count} 字',
 			'user.meta.novelPages' => ({required Object count}) => '${count} 页',
 			'user.error.missingUser' => '缺少用户 ID 或用户详情。',
@@ -3051,6 +3093,8 @@ extension on TranslationsZhCn {
 			'profileEdit.keepEditing' => '继续编辑',
 			'profileEdit.avatar' => '头像',
 			'profileEdit.avatarChange' => '更换头像',
+			_ => null,
+		} ?? switch (path) {
 			'profileEdit.avatarHint' => 'JPEG / PNG / WebP，30 MB 以内',
 			'profileEdit.avatarWorking' => '正在处理图片',
 			'profileEdit.avatarChanged' => '已更换，保存后生效',
@@ -3072,8 +3116,6 @@ extension on TranslationsZhCn {
 			'workspaceEdit.printer' => '打印机',
 			'workspaceEdit.desktop' => '桌面上的物品',
 			'workspaceEdit.music' => '作画时听的音乐',
-			_ => null,
-		} ?? switch (path) {
 			'workspaceEdit.desk' => '桌子',
 			'workspaceEdit.chair' => '椅子',
 			'workspaceEdit.comment' => '其他',

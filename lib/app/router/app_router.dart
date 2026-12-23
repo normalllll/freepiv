@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixivision.dart' show ArticleSummary;
 import 'package:freepiv/features/pixivision/navigation.dart';
 import 'package:freepiv/features/pixivision/page.dart';
 import 'package:freepiv/features/pixivision/article_page.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_release_updater/flutter_release_updater.dart';
 import 'package:freepiv/features/fanbox/browse_page.dart';
 import 'package:freepiv/features/fanbox/creator_page.dart';
 import 'package:freepiv/features/fanbox/post_page.dart';
@@ -17,6 +20,7 @@ import 'package:freepiv/app/router/app_route_pages.dart' as route_pages;
 import 'package:freepiv/app/router/single_top_go_router.dart';
 import 'package:freepiv/app/router_shell.dart';
 import 'package:freepiv/core/services/pixiv_service.dart';
+import 'package:freepiv/core/updates/app_updates.dart';
 import 'package:go_router/go_router.dart';
 
 class AppRouter {
@@ -239,14 +243,22 @@ class AppRouter {
     ),
   );
 
-  static String? _redirect(BuildContext context, GoRouterState state) {
+  static FutureOr<String?> _redirect(BuildContext context, GoRouterState state) {
     final loggedIn = pixivAccountNotifier.value != null;
     final goingLogin = state.matchedLocation == AppRoute.login.path;
 
     if (!loggedIn) {
       if (goingLogin) return null;
-      _pendingProtectedTarget = state.uri.toString();
-      return AppRoute.login.path;
+      String requireLogin() {
+        _pendingProtectedTarget = state.uri.toString();
+        return AppRoute.login.path;
+      }
+
+      // Only self-updating copies need to reach About without signing in.
+      if (state.matchedLocation == AppRoute.about.path) {
+        return appUpdater.support.then<String?>((support) => support is SelfUpdating ? null : requireLogin());
+      }
+      return requireLogin();
     }
 
     if (goingLogin) {

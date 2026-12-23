@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter_release_updater/testing.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:freepiv/app/app.dart';
@@ -8,6 +9,7 @@ import 'package:freepiv/app/router/app_route.dart';
 import 'package:freepiv/app/router/app_router.dart';
 import 'package:freepiv/core/services/app_settings.dart';
 import 'package:freepiv/core/services/pixiv_service.dart';
+import 'package:freepiv/core/updates/app_updates.dart';
 import 'package:freepiv/dev/sample_data.dart';
 import 'package:freepiv/features/account/account_actions.dart';
 import 'package:freepiv/features/settings/presentation/pixiv_sign_out.dart';
@@ -70,6 +72,28 @@ void main() {
     expect(field.controller, same(session.controller), reason: 'the title bar shows the session of the new scope');
     expect(field.controller.text, 'miku');
     expect(find.text(t.accounts.switched(name: sampleSecondAccount.user.name)), findsOneWidget);
+  });
+
+  testWidgets('a download finishing after an account switch opens About in the new account', (tester) async {
+    await mount(tester);
+    final original = appUpdater;
+    addTearDown(() => appUpdater = original);
+    final package = FakePackage();
+    appUpdater = selfUpdater(FakeInstaller(package: package));
+    await appUpdater.check();
+    unawaited(AppRouter.router.push(AppRoute.about.path));
+    await _pump(tester);
+    await tester.tap(find.text(t.about.downloadUpdate));
+    await _pump(tester);
+    await switchPixivAccount('1001');
+    await _pump(tester);
+    expect(AppRouter.currentUri.path, AppRoute.home.path);
+    package.downloads.single.completer.complete();
+    await _pump(tester);
+    await tester.tap(find.text(t.about.viewUpdate));
+    await _pump(tester);
+    expect(AppRouter.currentUri.path, AppRoute.about.path);
+    expect(find.text(t.about.restartToUpdate), findsOneWidget);
   });
 
   /// Signs out through the confirmation, as the settings do, and waits for the
