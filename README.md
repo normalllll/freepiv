@@ -29,13 +29,30 @@ Download packages from [GitHub Releases](https://github.com/normalllll/freepiv/r
 
 | Platform | Package                                                                                                                                                                                                                                                                      | Installation                                                                                                                                                                             |
 |----------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Android  | [ARM64 APK](https://github.com/normalllll/freepiv/releases/latest/download/app-arm64-v8a-release.apk)                                                                                                                                                                        | Suitable for most current phones. Choose the [universal APK](https://github.com/normalllll/freepiv/releases/latest/download/app-universal-release.apk) if unsure about your architecture |
-| Windows  | [windows-x64.zip](https://github.com/normalllll/freepiv/releases/latest/download/windows-x64.zip)                                                                                                                                                                            | Extract the complete archive and run freepiv.exe                                                                                                                                         |
+| Android  | [ARM64 APK](https://github.com/normalllll/freepiv/releases/latest/download/app-arm64-v8a-release.apk)                                                                                                                                                                        | Suitable for most current phones. Choose the [universal APK](https://github.com/normalllll/freepiv/releases/latest/download/app-universal-release.apk) if unsure about your architecture. See [Android packages](#android-packages) for updates |
+| Windows | [Installer](https://github.com/normalllll/freepiv/releases/latest/download/freepiv-win-x64-Setup.exe) or [portable ZIP](https://github.com/normalllll/freepiv/releases/latest/download/windows-x64.zip) | Both support in-app updates. See [Windows packages](#windows-packages). |
 | Linux    | x86_64: [DEB](https://github.com/normalllll/freepiv/releases/latest/download/linux_amd64.deb), [RPM](https://github.com/normalllll/freepiv/releases/latest/download/linux_amd64.rpm), or [tar.gz](https://github.com/normalllll/freepiv/releases/latest/download/linux-amd64.tar.gz)<br>ARM64: [DEB](https://github.com/normalllll/freepiv/releases/latest/download/linux_arm64.deb), [RPM](https://github.com/normalllll/freepiv/releases/latest/download/linux_arm64.rpm), or [tar.gz](https://github.com/normalllll/freepiv/releases/latest/download/linux-arm64.tar.gz) | Built for Ubuntu 24.04 or compatible systems. Choose your distribution's package, or extract the archive and run freepiv |
 | macOS    | [Apple Silicon](https://github.com/normalllll/freepiv/releases/latest/download/macos-arm64-nosigned.zip), [Intel](https://github.com/normalllll/freepiv/releases/latest/download/macos-x86_64-nosigned.zip)                                                                  | Extract and move the app to Applications. Builds are not notarized                                                                                                                       |
 | iOS      | [ios-nosigned.ipa](https://github.com/normalllll/freepiv/releases/latest/download/ios-nosigned.ipa)                                                                                                                                                                          | Requires your own signing method before installation                                                                                                                                     |
 
 Android ARM32 and x86_64 packages are also available. Check each release's assets and notes for available packages and features.
+
+### Android packages
+
+An APK from this repository's releases looks for a new version when it starts. **Me → About** downloads it when you choose to and hands it to Android, which asks before it installs. The first time, Android also asks you to allow freepiv to install apps. Copies from a store are updated there.
+
+If you're using 0.4.1 or earlier, install a newer official APK over the existing app once. After that, if a download is interrupted, tap **Download** again to resume it while the cached file is still available.
+
+### Windows packages
+
+- **Installer:** installs for the current user without administrator rights and adds Start menu and desktop shortcuts named freepiv, replacing shortcuts of that name.
+- **Portable:** extract all of `windows-x64.zip` to a new writable folder and run the top-level `freepiv.exe`. When you download a newer ZIP by hand, extract it to a fresh folder too, never over an existing copy. Keep `.portable`, `Update.exe` and the `current` folder. Updates replace all of `current`; keep personal files outside it.
+
+The installer and the portable version look for a new version when they start. **Me → About** downloads it and restarts into it, each only when you choose to.
+
+Both editions share the Windows user's accounts, settings, history and download records. Data does not travel with the portable folder. To migrate from an older ZIP, close freepiv and run Setup or extract the new ZIP into a fresh folder. Uninstalling keeps your data in `%APPDATA%\io.github.normalllll\freepiv`.
+
+The packages are not code-signed, so Windows SmartScreen may ask before the first start. Download them only from this repository's releases.
 
 ## Getting started
 

@@ -29,13 +29,30 @@
 
 | 平台    | 安装包                                                                                                                                                                                                                                                                      | 安装说明                                                                                                                                 |
 |---------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------|
-| Android | [ARM64 APK](https://github.com/normalllll/freepiv/releases/latest/download/app-arm64-v8a-release.apk)                                                                                                                                                                       | 适合大多数当前手机；不确定架构时选择[通用 APK](https://github.com/normalllll/freepiv/releases/latest/download/app-universal-release.apk) |
-| Windows | [windows-x64.zip](https://github.com/normalllll/freepiv/releases/latest/download/windows-x64.zip)                                                                                                                                                                           | 完整解压后运行 freepiv.exe                                                                                                               |
+| Android | [ARM64 APK](https://github.com/normalllll/freepiv/releases/latest/download/app-arm64-v8a-release.apk)                                                                                                                                                                       | 适合大多数当前手机；不确定架构时选择[通用 APK](https://github.com/normalllll/freepiv/releases/latest/download/app-universal-release.apk)。更新方式见 [Android 版本说明](#android-版本说明) |
+| Windows | [安装包](https://github.com/normalllll/freepiv/releases/latest/download/freepiv-win-x64-Setup.exe) 或 [绿色版](https://github.com/normalllll/freepiv/releases/latest/download/windows-x64.zip) | 两者均支持应用内更新，见 [Windows 版本说明](#windows-版本说明) |
 | Linux   | x86_64：[DEB](https://github.com/normalllll/freepiv/releases/latest/download/linux_amd64.deb)、[RPM](https://github.com/normalllll/freepiv/releases/latest/download/linux_amd64.rpm) 或 [tar.gz](https://github.com/normalllll/freepiv/releases/latest/download/linux-amd64.tar.gz)<br>ARM64：[DEB](https://github.com/normalllll/freepiv/releases/latest/download/linux_arm64.deb)、[RPM](https://github.com/normalllll/freepiv/releases/latest/download/linux_arm64.rpm) 或 [tar.gz](https://github.com/normalllll/freepiv/releases/latest/download/linux-arm64.tar.gz) | 面向 Ubuntu 24.04 或兼容系统构建。按发行版选择安装包，或解压后运行 freepiv |
 | macOS   | [Apple Silicon](https://github.com/normalllll/freepiv/releases/latest/download/macos-arm64-nosigned.zip)、[Intel](https://github.com/normalllll/freepiv/releases/latest/download/macos-x86_64-nosigned.zip)                                                                 | 解压后移入“应用程序”，应用未经公证                                                                                                       |
 | iOS     | [ios-nosigned.ipa](https://github.com/normalllll/freepiv/releases/latest/download/ios-nosigned.ipa)                                                                                                                                                                         | 安装前需要自行签名                                                                                                                       |
 
 Android 另提供 ARM32 和 x86_64 安装包，各版本可用的安装包与功能以发行版附件和说明为准。
+
+### Android 版本说明
+
+从本仓库发布页安装的 APK 会在启动时检查新版本。在 **我的 → 关于** 中由你决定下载，下载后交给 Android 系统，经你确认后安装。首次安装更新时，Android 还会请你允许 freepiv 安装应用。来自商店的版本由商店更新。
+
+使用 0.4.1 或更早版本的用户需先手动覆盖安装一次新版官方 APK。此后如果更新下载中断，只要缓存还在，再次点「下载」就能继续。
+
+### Windows 版本说明
+
+- **安装包：** 为当前用户安装，不需要管理员权限，并在开始菜单和桌面创建名为 freepiv 的快捷方式，会替换同名快捷方式。
+- **绿色版（免安装）：** 将 `windows-x64.zip` 完整解压到一个新的可写目录，从最外层运行 `freepiv.exe`。手动下载新版 ZIP 时同样要解压到新目录，不要覆盖已有副本。保留 `.portable`、`Update.exe` 和 `current` 文件夹。更新会替换整个 `current`，请勿在其中存放个人文件。
+
+安装包和绿色版会在启动时检查新版本。在 **我的 → 关于** 中下载更新并重启，两步都由你决定。
+
+两个版本共用当前 Windows 用户的账号、设置、历史和下载记录，数据不随绿色版目录移动。旧 ZIP 用户需先退出 freepiv，再运行安装包或将新版 ZIP 解压到新目录。卸载后数据仍保留在 `%APPDATA%\io.github.normalllll\freepiv`。
+
+这些文件没有代码签名，首次运行时 Windows SmartScreen 可能会提示。请只从本仓库的发布页下载。
 
 ## 开始使用
 
