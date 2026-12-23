@@ -22,6 +22,11 @@ dependencies:
     git:
       url: https://github.com/normalllll/flutter_media_cache.git
       ref: fd058fbdbc91368e6477df795c596957e95a209f
+  # The same revision as release_updater in rust/Cargo.toml.
+  flutter_release_updater:
+    git:
+      url: https://github.com/normalllll/flutter_release_updater.git
+      ref: 8f35298f75281e60a2f84ca5f0ab301d8de9ef02
 
   flutter_rust_bridge: 2.14.0-beta.2
   flutter_rust_bridge_hooks: 2.14.0-beta.2
@@ -71,6 +76,7 @@ flutter:
   uses-material-design: true
 
   assets:
+    - release_rules.json
     - assets/icon-512.png
     - assets/fonts/LICENSE-Lucide.txt
     - assets/emojis/
