@@ -125,6 +125,12 @@ void main() {
     expect(File('android/app/build.gradle.kts').readAsStringSync(), contains('applicationId = "${rules.applicationId}"'));
   });
 
+  test('release builds have the channels of the rules', () async {
+    final rules = await appReleases.rules;
+    final builds = RegExp('FREEPIV_UPDATE_CHANNEL=([a-z0-9-]+)').allMatches(File('.github/workflows/main.yaml').readAsStringSync());
+    expect({for (final build in builds) build[1]}, {rules.android!.channel, rules.velopack!.channel});
+  });
+
   test('a device test leaves the release last seen for the About page, also after a failed check', () async {
     PackageInfo.setMockInitialValues(appName: 'freepiv', packageName: 'app', version: '1.0.0', buildNumber: '1', buildSignature: '');
     const channel = MethodChannel('flutter_release_updater');
