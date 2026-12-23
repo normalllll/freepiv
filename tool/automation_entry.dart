@@ -7,16 +7,19 @@ import 'dart:ffi';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:freepiv/core/updates/app_updates.dart';
 import 'package:frost_ui/frost_ui.dart' show FrostThemeMode, FrostToast;
 
 import 'package:freepiv/app/router/app_router.dart';
 import 'package:freepiv/core/services/app_settings.dart';
 import 'package:freepiv/core/services/app_settings_providers.dart';
 import 'package:freepiv/core/services/pixiv_service.dart';
+import 'package:freepiv/features/about/presentation/update_notice.dart';
 import 'package:freepiv/features/account/account_actions.dart';
 import 'package:freepiv/features/me/logic/profile_image_logic.dart';
 import 'package:freepiv/dev/sample_data.dart';
 import 'package:freepiv/dev/sample_images.dart';
+import 'package:freepiv/dev/sample_updates.dart';
 import 'package:freepiv/core/downloads/download_models.dart';
 import 'package:freepiv/features/downloads/presentation/download_entry.dart' show downloadTasksProvider;
 
@@ -24,7 +27,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:freepiv/app/theme/appearance_logic.dart';
 import 'package:freepiv/features/ranking/logic/ranking_logic.dart';
 import 'package:freepiv/features/search/presentation/app_search.dart';
+
+import 'device_updates.dart';
 import 'sample_main.dart' as app;
+
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, visibleForTesting;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -81,7 +87,15 @@ Map<String, Object?> _state() => automationState();
 Map<String, Object?> automationState() => {
   'native': switch (defaultTargetPlatform) {
     TargetPlatform.windows => {'pid': pid, 'hwnd': _window(), 'isForeground': _foreground() == _window()},
-    TargetPlatform.android => {'pid': pid, 'package': _androidPackage(), 'instanceToken': instanceToken},
+    TargetPlatform.android => {
+      'pid': pid,
+      'package': _androidPackage(),
+      'instanceToken': instanceToken,
+      // The edge-to-edge activity fills the screen. The capture tool checks
+      // this placement against the marker before accepting device pixels.
+      if (ui.PlatformDispatcher.instance.implicitView case final view?)
+        'viewBounds': {'x': 0, 'y': 0, 'width': view.physicalSize.width, 'height': view.physicalSize.height},
+    },
     _ => {'pid': pid},
   },
 };
@@ -197,7 +211,8 @@ Widget automationHost(Widget app) => Directionality(
         builder: (context, marker, _) => marker.shown
             ? Positioned(
                 right: 8,
-                top: 8,
+                // Keep the probe clear of status icons on edge-to-edge phones.
+                top: 8 + View.of(context).viewPadding.top / View.of(context).devicePixelRatio,
                 child: IgnorePointer(
                   child: _PresentationMarker(bitsKey: _markerBits, token: marker.token),
                 ),
@@ -285,6 +300,16 @@ const _keys = {
   'Home': LogicalKeyboardKey.home,
   'T': LogicalKeyboardKey.keyT,
 };
+
+/// Starts the sample app, with the real Android updater when it was built for
+/// one, which then checks as the app does at startup.
+Future<void> _run() async {
+  await app.runSampleApp(wrap: automationHost);
+  if (!hasDeviceUpdates) return;
+  appUpdater = deviceUpdater();
+  await appUpdater.checkInBackground();
+  announceUpdate(appUpdater.value);
+}
 
 void main() {
   enableFlutterDriverExtension(
@@ -433,6 +458,12 @@ void main() {
           // How the sample novel series answers the next novel page: loaded, loading, error or empty.
           sampleNovelSeriesState = request['value']! as String;
           return jsonEncode(_state());
+        case 'update':
+          // What the About page finds, by [SampleUpdate] name, or `device` for the
+          // real Android updater; open the page after it.
+          final update = request['value']! as String;
+          appUpdater = update == 'device' ? deviceUpdater() : sampleUpdater(SampleUpdate.values.byName(update));
+          return jsonEncode(_state());
         case 'signedOut':
           // The sign-in page as a signed-out user sees it, and back.
           if (request['value'] == 'true') {
@@ -467,12 +498,16 @@ void main() {
           return jsonEncode(_state());
         case 'theme':
           // Light or dark, as the appearance setting would set it.
-          ProviderScope.containerOf(_appContext()).read(appearanceProvider.notifier).setMode(request['value'] == 'dark' ? FrostThemeMode.dark : FrostThemeMode.light);
+          ProviderScope.containerOf(_appContext())
+              .read(appearanceProvider.notifier)
+              .setMode(request['value'] == 'dark' ? FrostThemeMode.dark : FrostThemeMode.light);
           await _frame();
           return jsonEncode(_state());
         case 'backgroundMaterial':
           // The window background (ambient, mica or off), as the background setting would set it.
-          ProviderScope.containerOf(_appContext()).read(backgroundSettingsProvider.notifier).setMaterial(BackgroundMaterial.values.byName(request['value']! as String));
+          ProviderScope.containerOf(_appContext())
+              .read(backgroundSettingsProvider.notifier)
+              .setMaterial(BackgroundMaterial.values.byName(request['value']! as String));
           await _frame();
           return jsonEncode(_state());
         case 'rankingDate':
@@ -532,7 +567,7 @@ void main() {
     present(details);
   };
   if (defaultTargetPlatform == TargetPlatform.android) unawaited(_writeInstanceToken());
-  app.runSampleApp(wrap: automationHost);
+  unawaited(_run());
 }
 
 final _errors = <String>[];

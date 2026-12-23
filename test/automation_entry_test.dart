@@ -9,13 +9,13 @@ import '../tool/automation_entry.dart';
 void main() {
   tearDown(() => debugDefaultTargetPlatformOverride = null);
 
-  test('on Android the state names the package and the instance, without a window handle', () {
-    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+  testWidgets('on Android the state names the package, instance and physical viewport', (tester) async {
     final native = automationState()['native']! as Map<String, Object?>;
-    expect(native.keys, unorderedEquals(['pid', 'package', 'instanceToken']));
+    expect(native.keys, unorderedEquals(['pid', 'package', 'instanceToken', 'viewBounds']));
+    expect(native['viewBounds'], {'x': 0, 'y': 0, 'width': tester.view.physicalSize.width, 'height': tester.view.physicalSize.height});
     expect(native['instanceToken'], instanceToken);
     expect(instanceToken, isNotEmpty);
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   test('on other desktops the state holds the process id alone', () {
     debugDefaultTargetPlatformOverride = TargetPlatform.linux;

@@ -2,11 +2,15 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_release_updater/flutter_release_updater.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:freepiv/core/services/app_settings.dart';
 import 'package:freepiv/core/updates/app_updates.dart';
 import 'package:freepiv/src/rust/frb_generated.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+
+import '../tool/device_updates.dart';
 
 const _hash = 'abababababababababababababababababababababababababababababababab';
 
@@ -119,5 +123,35 @@ void main() {
     expect(rules.repository, projectUrl);
     expect(appReleases.latestUrl(rules), latestReleaseUrl);
     expect(File('android/app/build.gradle.kts').readAsStringSync(), contains('applicationId = "${rules.applicationId}"'));
+  });
+
+  test('a device test leaves the release last seen for the About page, also after a failed check', () async {
+    PackageInfo.setMockInitialValues(appName: 'freepiv', packageName: 'app', version: '1.0.0', buildNumber: '1', buildSignature: '');
+    const channel = MethodChannel('flutter_release_updater');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      channel,
+      (_) async => {
+        'applicationId': 'app.debug',
+        'abis': ['arm64-v8a'],
+        'certificates': <String>[],
+        'cacheDirectory': 'cache',
+      },
+    );
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(channel, null);
+      appReleases.latestRelease.value = null;
+    });
+    native.answer = jsonEncode({'tag_name': 'v9.0.0+900', 'assets': <Object>[]});
+    await deviceUpdater().checkInBackground();
+    expect(appReleases.latestRelease.value?.buildNumber, 900);
+    final source = native.requests.single.arguments['source']! as Map;
+    expect(source['url'], '/latest', reason: 'this build names no server');
+
+    native.answer = 'not a release';
+    final updater = deviceUpdater();
+    await updater.checkInBackground();
+    expect(updater.value, isA<UpdateNotChecked>());
+    expect(appReleases.latestRelease.value?.version, '9.0.0');
   });
 }

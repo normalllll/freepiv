@@ -8,8 +8,10 @@ import 'package:freepiv/app/window/app_window.dart';
 import 'package:freepiv/core/history/history_service.dart';
 import 'package:freepiv/core/services/app_settings.dart';
 import 'package:freepiv/core/services/pixiv_service.dart';
+import 'package:freepiv/core/updates/app_updates.dart';
 import 'package:freepiv/dev/sample_data.dart';
 import 'package:freepiv/dev/sample_images.dart';
+import 'package:freepiv/dev/sample_updates.dart';
 import 'package:freepiv/src/rust/frb_generated.dart';
 import 'package:freepiv/ui/compositions/pixiv_image.dart';
 
@@ -23,6 +25,7 @@ Future<void> runSampleApp({Widget Function(Widget app)? wrap}) async {
   pixivImageOverride = sampleImageProvider;
   historyRepository = await sampleHistoryRepository();
   await RustLib.init();
+  appUpdater = sampleUpdater(SampleUpdate.available);
   // Signed in, so the router opens the home page instead of the login page.
   pixivApiFactory = samplePixivApiFor;
   pixivApi = createPixivApi(account: AppSettings.accounts.active?.session);

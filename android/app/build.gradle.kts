@@ -29,6 +29,8 @@ android {
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "io.github.normalllll.freepiv"
+        // Lets a test build stand beside the installed app, with its own data.
+        applicationIdSuffix = project.findProperty("APPLICATION_ID_SUFFIX") as String?
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
