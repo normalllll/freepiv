@@ -625,4 +625,57 @@ void main() {
       expect(sink.calls.isNotEmpty, isTrue);
     });
   });
+
+  group('the place a jump left', () {
+    test('is kept through jumps in a row, and returning shows and saves it', () async {
+      final sink = SinkCalls(), view = FakeViewport();
+      final controller = make(chapterModel, initial: 3, sink: sink);
+      addTearDown(controller.dispose);
+      controller.attach(view);
+      expect(controller.left, isNull);
+      controller.reportPosition(6, depth: .4);
+      expect(controller.left, isNull, reason: 'reading on leaves nothing');
+
+      controller.goToFraction(.9);
+      controller.goToChapter(1);
+      // The view says whether it now shows the end, at the same place.
+      controller.reportPosition(controller.offset, atEnd: true);
+      controller.goToChapter(2);
+      expect(controller.left, (offset: 6, depth: .4, atEnd: false));
+      expect(controller.leftProgress, 6 / total);
+
+      controller.returnToLeft();
+      expect((controller.offset, controller.depth, controller.atEnd), (6, .4, false));
+      expect((view.shown.last, view.depths.last), (6, .4));
+      expect(controller.left, isNull);
+      await controller.saveNow();
+      expect(sink.calls.last, (6, total));
+      expect(sink.depths.last, .4);
+    });
+
+    test('is the last one read: reading on after a jump makes that the place the next one leaves', () {
+      final controller = make(chapterModel, initial: 3, sink: SinkCalls());
+      addTearDown(controller.dispose);
+      controller.goToChapter(1);
+      expect(controller.left!.offset, 3);
+      final landed = controller.offset;
+      controller.goToChapter(1);
+      expect(controller.left!.offset, 3, reason: 'a jump to where the reader is goes nowhere');
+      controller.reportPosition(landed + 2);
+      expect(controller.left!.offset, 3, reason: 'it stays while the reader looks around');
+      controller.goToStart();
+      expect(controller.left!.offset, landed + 2);
+    });
+
+    test('can be the end of the text', () {
+      final controller = make(chapterModel, sink: SinkCalls());
+      addTearDown(controller.dispose);
+      controller.goToEnd();
+      controller.reportPosition(total - 1, atEnd: true);
+      controller.goToStart();
+      expect(controller.leftProgress, 1);
+      controller.returnToLeft();
+      expect(controller.atEnd, isTrue);
+    });
+  });
 }

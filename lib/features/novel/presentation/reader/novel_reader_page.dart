@@ -504,6 +504,11 @@ class NovelReaderContentState extends ConsumerState<NovelReaderContent> with Wid
   );
 
   /// Moves to the place [value] of the way through the text.
+  void _return() {
+    _pause();
+    _controller?.returnToLeft();
+  }
+
   void _jumpToProgress(double value) {
     _pause();
     _controller?.goToFraction(value);
@@ -1082,6 +1087,7 @@ class NovelReaderContentState extends ConsumerState<NovelReaderContent> with Wid
           enabled: enabled && _model.blocks.isNotEmpty,
           onGoToChapter: goToChapter,
           onJumpToFraction: _jumpToProgress,
+          onReturn: _return,
           onContents: () => _openSidebar(ReaderSidebarTab.contents),
           onIllustrations: () => _openSidebar(ReaderSidebarTab.illustrations),
           pictureBlocks: [for (final entry in _pictures) entry.block],

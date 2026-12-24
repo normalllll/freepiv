@@ -9,13 +9,15 @@ import 'package:frost_ui/frost_ui.dart';
 
 /// The panel over the bottom of the text: the previous and next chapter with
 /// the current one between them, the progress track, and the entries for the
-/// contents, the illustrations, the appearance and auto scroll.
+/// contents, the illustrations, the appearance and auto scroll. After a jump it
+/// also leads back to the place it left.
 class ReaderBottomPanel extends StatelessWidget {
   const ReaderBottomPanel({
     required this.controller,
     required this.enabled,
     required this.onGoToChapter,
     required this.onJumpToFraction,
+    required this.onReturn,
     required this.appearance,
     this.onContents,
     this.onIllustrations,
@@ -31,6 +33,9 @@ class ReaderBottomPanel extends StatelessWidget {
   final bool enabled;
   final ValueChanged<int> onGoToChapter;
   final ValueChanged<double> onJumpToFraction;
+
+  /// Goes back to the place a jump left.
+  final VoidCallback onReturn;
 
   /// The button that opens the appearance panel, drawn for the layout's size.
   final Widget Function(BuildContext context, bool compact) appearance;
@@ -118,6 +123,18 @@ class ReaderBottomPanel extends StatelessWidget {
                   alignment: WrapAlignment.spaceEvenly,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
+                    ReaderSelector<int?>(
+                      listenable: controller,
+                      select: () => controller.left == null ? null : (controller.leftProgress * 100).floor(),
+                      builder: (context, percent) => percent == null
+                          ? const SizedBox.shrink()
+                          : FrostButton.plain(
+                              key: const ValueKey('reader-return'),
+                              label: t.returnTo(percent: percent),
+                              icon: PivIcons.history,
+                              onPressed: ready ? onReturn : null,
+                            ),
+                    ),
                     if (onContents != null)
                       ReaderPanelEntry(
                         key: const ValueKey('reader-contents'),

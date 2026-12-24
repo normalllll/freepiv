@@ -1956,6 +1956,7 @@ class Translations$novel$reader$zh_CN extends Translations$novel$reader$en_US {
 	@override String get pageModePaged => '翻页';
 	@override String get volumeKeys => '音量键翻读';
 	@override String get volumeKeysHelp => '音量减向后翻读，音量加向前翻读。';
+	@override String returnTo({required Object percent}) => '回到 ${percent}%';
 	@override String get startAutoScroll => '开始自动滚动';
 	@override String get pauseAutoScroll => '暂停自动滚动';
 	@override String get autoScrollSpeed => '滚动速度';
@@ -2742,6 +2743,7 @@ extension on TranslationsZhCn {
 			'novel.reader.pageModePaged' => '翻页',
 			'novel.reader.volumeKeys' => '音量键翻读',
 			'novel.reader.volumeKeysHelp' => '音量减向后翻读，音量加向前翻读。',
+			'novel.reader.returnTo' => ({required Object percent}) => '回到 ${percent}%',
 			'novel.reader.startAutoScroll' => '开始自动滚动',
 			'novel.reader.pauseAutoScroll' => '暂停自动滚动',
 			'novel.reader.autoScrollSpeed' => '滚动速度',
@@ -3104,9 +3106,9 @@ extension on TranslationsZhCn {
 			'profileEdit.notSet' => '未设置',
 			'profileEdit.region' => '地区',
 			'profileEdit.country' => '国家',
-			'profileEdit.job' => '职业',
 			_ => null,
 		} ?? switch (path) {
+			'profileEdit.job' => '职业',
 			'profileEdit.website' => '网站',
 			'profileEdit.twitter' => 'Twitter',
 			'profileEdit.bio' => '简介',

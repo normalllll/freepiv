@@ -802,6 +802,7 @@
       "pageModePaged": "翻页",
       "volumeKeys": "音量键翻读",
       "volumeKeysHelp": "音量减向后翻读，音量加向前翻读。",
+      "returnTo": "回到 $percent%",
       "startAutoScroll": "开始自动滚动",
       "pauseAutoScroll": "暂停自动滚动",
       "autoScrollSpeed": "滚动速度",

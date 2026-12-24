@@ -1958,6 +1958,7 @@ class Translations$novel$reader$en_US {
 	String get pageModePaged => 'Pages';
 	String get volumeKeys => 'Use volume keys';
 	String get volumeKeysHelp => 'Volume down reads forward; volume up reads back.';
+	String returnTo({required Object percent}) => 'Back to ${percent}%';
 	String get startAutoScroll => 'Start auto scroll';
 	String get pauseAutoScroll => 'Pause auto scroll';
 	String get autoScrollSpeed => 'Scroll speed';
@@ -2744,6 +2745,7 @@ extension on Translations {
 			'novel.reader.pageModePaged' => 'Pages',
 			'novel.reader.volumeKeys' => 'Use volume keys',
 			'novel.reader.volumeKeysHelp' => 'Volume down reads forward; volume up reads back.',
+			'novel.reader.returnTo' => ({required Object percent}) => 'Back to ${percent}%',
 			'novel.reader.startAutoScroll' => 'Start auto scroll',
 			'novel.reader.pauseAutoScroll' => 'Pause auto scroll',
 			'novel.reader.autoScrollSpeed' => 'Scroll speed',
@@ -3106,9 +3108,9 @@ extension on Translations {
 			'profileEdit.notSet' => 'Not set',
 			'profileEdit.region' => 'Region',
 			'profileEdit.country' => 'Country',
-			'profileEdit.job' => 'Occupation',
 			_ => null,
 		} ?? switch (path) {
+			'profileEdit.job' => 'Occupation',
 			'profileEdit.website' => 'Website',
 			'profileEdit.twitter' => 'Twitter',
 			'profileEdit.bio' => 'Bio',

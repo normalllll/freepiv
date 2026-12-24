@@ -1956,6 +1956,7 @@ class Translations$novel$reader$zh_Hant_TW extends Translations$novel$reader$en_
 	@override String get pageModePaged => '翻頁';
 	@override String get volumeKeys => '音量鍵翻讀';
 	@override String get volumeKeysHelp => '音量減向後翻讀，音量加向前翻讀。';
+	@override String returnTo({required Object percent}) => '回到 ${percent}%';
 	@override String get startAutoScroll => '開始自動捲動';
 	@override String get pauseAutoScroll => '暫停自動捲動';
 	@override String get autoScrollSpeed => '捲動速度';
@@ -2742,6 +2743,7 @@ extension on TranslationsZhHantTw {
 			'novel.reader.pageModePaged' => '翻頁',
 			'novel.reader.volumeKeys' => '音量鍵翻讀',
 			'novel.reader.volumeKeysHelp' => '音量減向後翻讀，音量加向前翻讀。',
+			'novel.reader.returnTo' => ({required Object percent}) => '回到 ${percent}%',
 			'novel.reader.startAutoScroll' => '開始自動捲動',
 			'novel.reader.pauseAutoScroll' => '暫停自動捲動',
 			'novel.reader.autoScrollSpeed' => '捲動速度',
@@ -3104,9 +3106,9 @@ extension on TranslationsZhHantTw {
 			'profileEdit.notSet' => '未設定',
 			'profileEdit.region' => '地區',
 			'profileEdit.country' => '國家',
-			'profileEdit.job' => '職業',
 			_ => null,
 		} ?? switch (path) {
+			'profileEdit.job' => '職業',
 			'profileEdit.website' => '網站',
 			'profileEdit.twitter' => 'Twitter',
 			'profileEdit.bio' => '簡介',

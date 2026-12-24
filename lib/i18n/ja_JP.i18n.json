@@ -802,6 +802,7 @@
       "pageModePaged": "ページ",
       "volumeKeys": "音量キーで読む",
       "volumeKeysHelp": "音量下で先へ、音量上で前へ読み進めます。",
+      "returnTo": "$percent%に戻る",
       "startAutoScroll": "自動スクロール開始",
       "pauseAutoScroll": "自動スクロール一時停止",
       "autoScrollSpeed": "スクロール速度",

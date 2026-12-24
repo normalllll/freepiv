@@ -802,6 +802,7 @@
       "pageModePaged": "Pages",
       "volumeKeys": "Use volume keys",
       "volumeKeysHelp": "Volume down reads forward; volume up reads back.",
+      "returnTo": "Back to $percent%",
       "startAutoScroll": "Start auto scroll",
       "pauseAutoScroll": "Pause auto scroll",
       "autoScrollSpeed": "Scroll speed",

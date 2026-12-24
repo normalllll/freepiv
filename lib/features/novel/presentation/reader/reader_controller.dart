@@ -20,6 +20,9 @@ abstract interface class ReaderViewport {
   bool turn(int direction);
 }
 
+/// A place in the text: what a save writes of one.
+typedef ReaderPlace = ({int offset, double depth, bool atEnd});
+
 /// The reading position of one text, as a model character offset.
 ///
 /// Views report where the reader is with [reportPosition] and never move on
@@ -54,6 +57,8 @@ class ReaderController extends ChangeNotifier {
   late double _writtenDepth;
   double _depth = 0;
   bool _atEnd = false;
+  ReaderPlace? _left;
+  bool _readSinceJump = true;
 
   /// What a save writes: the end of the text while at the end, so a reopen
   /// shows the end again; otherwise the offset.
@@ -85,6 +90,28 @@ class ReaderController extends ChangeNotifier {
 
   bool get atEnd => _atEnd;
 
+  /// The place the reader was reading at before they jumped elsewhere: to a
+  /// chapter, a picture or a point of the progress track. Several jumps in a
+  /// row keep the one place that was read. Null until a jump, and once
+  /// returned to.
+  ReaderPlace? get left => _left;
+
+  /// How far through the text [left] is, 0 to 1.
+  double get leftProgress => switch (_left) {
+    null => 0,
+    (atEnd: true, offset: _, depth: _) => 1,
+    final place => _model.totalLength == 0 ? 0 : place.offset / _model.totalLength,
+  };
+
+  /// Goes back to [left].
+  void returnToLeft() {
+    final place = _left;
+    if (place == null) return;
+    _left = null;
+    _readSinceJump = true;
+    _show(place);
+  }
+
   ReaderPageMode get mode => _mode;
 
   set mode(ReaderPageMode value) {
@@ -109,6 +136,7 @@ class ReaderController extends ChangeNotifier {
     final nextDepth = _clampDepth(depth);
     final moved = next != _offset || nextDepth != _depth;
     if (!moved && atEnd == _atEnd) return;
+    if (moved) _readSinceJump = true;
     _offset = next;
     _depth = nextDepth;
     _atEnd = atEnd;
@@ -178,14 +206,22 @@ class ReaderController extends ChangeNotifier {
   /// may have drifted inside the line), except [goToEnd] marking the end.
   void _goTo(int offset, {bool atEnd = false}) {
     final changed = offset != _offset || (atEnd && !_atEnd);
-    if (changed) {
-      _offset = offset;
-      _depth = 0;
-      _atEnd = atEnd;
-      notifyListeners();
+    if (!changed) {
+      _viewport?.showOffset(offset);
+      return;
     }
-    _viewport?.showOffset(offset);
-    if (changed) _scheduleSave();
+    if (_readSinceJump) _left = (offset: _offset, depth: _depth, atEnd: _atEnd);
+    _readSinceJump = false;
+    _show((offset: offset, depth: 0, atEnd: atEnd));
+  }
+
+  void _show(ReaderPlace place) {
+    _offset = place.offset;
+    _depth = place.depth;
+    _atEnd = place.atEnd;
+    notifyListeners();
+    _viewport?.showOffset(place.offset, depth: place.depth);
+    _scheduleSave();
   }
 
   void _scheduleSave() {

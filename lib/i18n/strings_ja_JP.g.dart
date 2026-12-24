@@ -1956,6 +1956,7 @@ class _Translations$novel$reader$ja_JP extends Translations$novel$reader$en_US {
 	@override String get pageModePaged => 'ページ';
 	@override String get volumeKeys => '音量キーで読む';
 	@override String get volumeKeysHelp => '音量下で先へ、音量上で前へ読み進めます。';
+	@override String returnTo({required Object percent}) => '${percent}%に戻る';
 	@override String get startAutoScroll => '自動スクロール開始';
 	@override String get pauseAutoScroll => '自動スクロール一時停止';
 	@override String get autoScrollSpeed => 'スクロール速度';
@@ -2742,6 +2743,7 @@ extension on TranslationsJaJp {
 			'novel.reader.pageModePaged' => 'ページ',
 			'novel.reader.volumeKeys' => '音量キーで読む',
 			'novel.reader.volumeKeysHelp' => '音量下で先へ、音量上で前へ読み進めます。',
+			'novel.reader.returnTo' => ({required Object percent}) => '${percent}%に戻る',
 			'novel.reader.startAutoScroll' => '自動スクロール開始',
 			'novel.reader.pauseAutoScroll' => '自動スクロール一時停止',
 			'novel.reader.autoScrollSpeed' => 'スクロール速度',
@@ -3104,9 +3106,9 @@ extension on TranslationsJaJp {
 			'profileEdit.notSet' => '未設定',
 			'profileEdit.region' => '地域',
 			'profileEdit.country' => '国',
-			'profileEdit.job' => '職業',
 			_ => null,
 		} ?? switch (path) {
+			'profileEdit.job' => '職業',
 			'profileEdit.website' => 'ウェブサイト',
 			'profileEdit.twitter' => 'Twitter',
 			'profileEdit.bio' => '自己紹介',
