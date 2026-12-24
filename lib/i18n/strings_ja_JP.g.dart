@@ -882,10 +882,7 @@ class _Translations$novelDetail$ja_JP extends Translations$novelDetail$en_US {
 	@override String readingTime({required Object minutes}) => '約 ${minutes} 分';
 	@override String readingTimeHours({required Object hours, required Object minutes}) => '約 ${hours} 時間 ${minutes} 分';
 	@override String readingTimeWholeHours({required Object hours}) => '約 ${hours} 時間';
-	@override String get factLength => '文字数';
-	@override String get factStructure => '構成';
 	@override String get factPublished => '公開日';
-	@override String get factReception => 'ブックマーク・閲覧';
 	@override String chapterCount({required Object count}) => '${count} 章';
 	@override String sectionCount({required Object count}) => '${count} セクション';
 	@override String views({required Object count}) => '閲覧 ${count}';
@@ -2988,10 +2985,7 @@ extension on TranslationsJaJp {
 			'novelDetail.readingTime' => ({required Object minutes}) => '約 ${minutes} 分',
 			'novelDetail.readingTimeHours' => ({required Object hours, required Object minutes}) => '約 ${hours} 時間 ${minutes} 分',
 			'novelDetail.readingTimeWholeHours' => ({required Object hours}) => '約 ${hours} 時間',
-			'novelDetail.factLength' => '文字数',
-			'novelDetail.factStructure' => '構成',
 			'novelDetail.factPublished' => '公開日',
-			'novelDetail.factReception' => 'ブックマーク・閲覧',
 			'novelDetail.chapterCount' => ({required Object count}) => '${count} 章',
 			'novelDetail.sectionCount' => ({required Object count}) => '${count} セクション',
 			'novelDetail.views' => ({required Object count}) => '閲覧 ${count}',
@@ -3108,11 +3102,11 @@ extension on TranslationsJaJp {
 			'profileEdit.genderFemale' => '女性',
 			'profileEdit.birthday' => '誕生日',
 			'profileEdit.notSet' => '未設定',
-			_ => null,
-		} ?? switch (path) {
 			'profileEdit.region' => '地域',
 			'profileEdit.country' => '国',
 			'profileEdit.job' => '職業',
+			_ => null,
+		} ?? switch (path) {
 			'profileEdit.website' => 'ウェブサイト',
 			'profileEdit.twitter' => 'Twitter',
 			'profileEdit.bio' => '自己紹介',

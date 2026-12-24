@@ -17,6 +17,10 @@ class NovelAbout extends StatelessWidget {
   final Novel novel;
   final String? caption;
 
+  /// Captions often open with greetings and notices before they say what the
+  /// novel is about.
+  static const _captionLines = 6;
+
   /// Whether there is a caption or a tag to show.
   static bool hasContent(Novel novel, String? caption) => novel.tags.isNotEmpty || plainTextFromHtml(_source(novel, caption)).trim().isNotEmpty;
 
@@ -31,7 +35,7 @@ class NovelAbout extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: FrostGap.group,
       children: [
-        if (text.isNotEmpty) AppPixivText(source),
+        if (text.isNotEmpty) AppPixivText(source, maxLines: _captionLines),
         if (novel.tags.isNotEmpty)
           FrostWrap(
             children: [

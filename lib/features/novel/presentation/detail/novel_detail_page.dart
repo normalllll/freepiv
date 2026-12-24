@@ -268,8 +268,8 @@ class _DetailHead extends StatelessWidget {
     required this.phone,
     required this.controls,
     this.titleKey,
-    this.about,
     this.facts,
+    this.about,
     this.series,
     this.images,
     this.showControlsOnPhone = false,
@@ -288,8 +288,8 @@ class _DetailHead extends StatelessWidget {
   /// The blocks below the controls, each left out when it has nothing to
   /// show: the columns space their children, and an empty child would still
   /// take a gap on each side.
-  final Widget? about;
   final Widget? facts;
+  final Widget? about;
   final Widget? series;
   final Widget? images;
 
@@ -390,8 +390,8 @@ class _DetailHead extends StatelessWidget {
                   ],
                 ),
               if (constraints.maxWidth < _sideBySideFrom && (!phone || showControlsOnPhone)) controls,
-              ?about,
               ?facts,
+              ?about,
               ?series,
               ?images,
             ],

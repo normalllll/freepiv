@@ -884,10 +884,7 @@ class Translations$novelDetail$en_US {
 	String readingTime({required Object minutes}) => '${minutes} min read';
 	String readingTimeHours({required Object hours, required Object minutes}) => '${hours} h ${minutes} min read';
 	String readingTimeWholeHours({required Object hours}) => '${hours} h read';
-	String get factLength => 'Length';
-	String get factStructure => 'Structure';
 	String get factPublished => 'Published';
-	String get factReception => 'Bookmarks · views';
 	String chapterCount({required Object count}) => '${count} chapters';
 	String sectionCount({required Object count}) => '${count} sections';
 	String views({required Object count}) => '${count} views';
@@ -2990,10 +2987,7 @@ extension on Translations {
 			'novelDetail.readingTime' => ({required Object minutes}) => '${minutes} min read',
 			'novelDetail.readingTimeHours' => ({required Object hours, required Object minutes}) => '${hours} h ${minutes} min read',
 			'novelDetail.readingTimeWholeHours' => ({required Object hours}) => '${hours} h read',
-			'novelDetail.factLength' => 'Length',
-			'novelDetail.factStructure' => 'Structure',
 			'novelDetail.factPublished' => 'Published',
-			'novelDetail.factReception' => 'Bookmarks · views',
 			'novelDetail.chapterCount' => ({required Object count}) => '${count} chapters',
 			'novelDetail.sectionCount' => ({required Object count}) => '${count} sections',
 			'novelDetail.views' => ({required Object count}) => '${count} views',
@@ -3110,11 +3104,11 @@ extension on Translations {
 			'profileEdit.genderFemale' => 'Female',
 			'profileEdit.birthday' => 'Birthday',
 			'profileEdit.notSet' => 'Not set',
-			_ => null,
-		} ?? switch (path) {
 			'profileEdit.region' => 'Region',
 			'profileEdit.country' => 'Country',
 			'profileEdit.job' => 'Occupation',
+			_ => null,
+		} ?? switch (path) {
 			'profileEdit.website' => 'Website',
 			'profileEdit.twitter' => 'Twitter',
 			'profileEdit.bio' => 'Bio',

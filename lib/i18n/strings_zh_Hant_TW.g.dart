@@ -882,10 +882,7 @@ class Translations$novelDetail$zh_Hant_TW extends Translations$novelDetail$en_US
 	@override String readingTime({required Object minutes}) => '約 ${minutes} 分鐘';
 	@override String readingTimeHours({required Object hours, required Object minutes}) => '約 ${hours} 小時 ${minutes} 分鐘';
 	@override String readingTimeWholeHours({required Object hours}) => '約 ${hours} 小時';
-	@override String get factLength => '字數';
-	@override String get factStructure => '結構';
 	@override String get factPublished => '發布';
-	@override String get factReception => '收藏 · 瀏覽';
 	@override String chapterCount({required Object count}) => '${count} 章';
 	@override String sectionCount({required Object count}) => '${count} 節';
 	@override String views({required Object count}) => '${count} 瀏覽';
@@ -2988,10 +2985,7 @@ extension on TranslationsZhHantTw {
 			'novelDetail.readingTime' => ({required Object minutes}) => '約 ${minutes} 分鐘',
 			'novelDetail.readingTimeHours' => ({required Object hours, required Object minutes}) => '約 ${hours} 小時 ${minutes} 分鐘',
 			'novelDetail.readingTimeWholeHours' => ({required Object hours}) => '約 ${hours} 小時',
-			'novelDetail.factLength' => '字數',
-			'novelDetail.factStructure' => '結構',
 			'novelDetail.factPublished' => '發布',
-			'novelDetail.factReception' => '收藏 · 瀏覽',
 			'novelDetail.chapterCount' => ({required Object count}) => '${count} 章',
 			'novelDetail.sectionCount' => ({required Object count}) => '${count} 節',
 			'novelDetail.views' => ({required Object count}) => '${count} 瀏覽',
@@ -3108,11 +3102,11 @@ extension on TranslationsZhHantTw {
 			'profileEdit.genderFemale' => '女',
 			'profileEdit.birthday' => '生日',
 			'profileEdit.notSet' => '未設定',
-			_ => null,
-		} ?? switch (path) {
 			'profileEdit.region' => '地區',
 			'profileEdit.country' => '國家',
 			'profileEdit.job' => '職業',
+			_ => null,
+		} ?? switch (path) {
 			'profileEdit.website' => '網站',
 			'profileEdit.twitter' => 'Twitter',
 			'profileEdit.bio' => '簡介',

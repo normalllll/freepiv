@@ -19,6 +19,7 @@ import 'package:freepiv/features/novel/presentation/detail/widgets/novel_author_
 import 'package:freepiv/features/novel/presentation/detail/widgets/novel_series_block.dart';
 import 'package:freepiv/features/novel/logic/novel_series_progress.dart';
 import 'package:freepiv/features/novel/presentation/detail/widgets/novel_actions.dart';
+import 'package:freepiv/features/novel/presentation/detail/widgets/novel_facts.dart';
 import 'package:freepiv/features/novel/presentation/detail/widgets/novel_head.dart';
 import 'package:freepiv/features/novel/presentation/detail/widgets/novel_illustrations.dart';
 import 'package:freepiv/shared/widgets/original_image_viewer_page.dart';
@@ -350,9 +351,10 @@ Novel _inSeries(int id) => _make(
   series: const Series(id: 500, title: 'The series'),
 );
 
-List<FrostKeyValue> _facts(WidgetTester tester) => tester.widget<FrostKeyValueList>(find.byType(FrostKeyValueList)).entries;
-
-String? _fact(WidgetTester tester, String label) => _facts(tester).where((entry) => entry.label == label).map((entry) => entry.value).firstOrNull;
+/// The two lines of facts: what reading takes, then date and reception.
+List<String> _facts(WidgetTester tester) => [
+  for (final text in tester.widgetList<FrostText>(find.descendant(of: find.byType(NovelFacts), matching: find.byType(FrostText)))) text.data!,
+];
 
 Finder _titleText(String title) => find.descendant(of: find.byType(NovelTitleBlock), matching: find.text(title));
 
@@ -476,7 +478,7 @@ Map<String, Rect> _sections(WidgetTester tester) {
     'head': union([find.byType(NovelCover), find.byType(NovelTitleBlock)]),
     'controls': union([find.byType(NovelReadButton), find.byType(NovelSecondaryActions)]),
     'about': rect(find.byType(NovelAbout)),
-    'facts': rect(find.byType(FrostKeyValueList)),
+    'facts': rect(find.byType(NovelFacts)),
     'series': rect(find.byType(NovelSeriesBlock)),
     'illustrations': rect(find.byType(NovelIllustrations)),
     'comments': rect(find.byType(AppCommentsPreview)),
@@ -598,8 +600,8 @@ void main() {
     expect(title.dx, greaterThan(cover.dx + 300), reason: 'the title is in the right column');
     expect(tester.getTopLeft(find.byType(NovelReadButton)).dx, cover.dx);
     expect(tester.getTopLeft(find.byType(NovelSecondaryActions)).dx, cover.dx);
-    expect(tester.getTopLeft(find.byType(FrostKeyValueList)).dx, title.dx, reason: 'the facts are in the right column');
-    expect(tester.getTopLeft(find.byType(FrostKeyValueList)).dy, greaterThan(tester.getBottomLeft(_titleText('A novel')).dy));
+    expect(tester.getTopLeft(find.byType(NovelFacts)).dx, title.dx, reason: 'the facts are in the right column');
+    expect(tester.getTopLeft(find.byType(NovelFacts)).dy, greaterThan(tester.getBottomLeft(_titleText('A novel')).dy));
     expect(tester.getTopLeft(find.byType(NovelIllustrations)).dx, title.dx, reason: 'the strip is in the right column');
     expect(find.byType(NovelBottomActionBar), findsNothing);
     expectNoLayoutErrors(tester);
@@ -620,9 +622,9 @@ void main() {
     expect(button.left, bar.left);
     expect(button.width, bar.width);
     final cover = tester.getRect(find.byType(NovelCover));
-    final facts = tester.getRect(find.byType(FrostKeyValueList));
+    final facts = tester.getRect(find.byType(NovelFacts));
     expect(facts.left, greaterThan(cover.right), reason: 'the facts sit beside the cover, with room for their lines');
-    for (final paragraph in tester.renderObjectList<RenderParagraph>(find.descendant(of: find.byType(FrostKeyValueList), matching: find.byType(RichText)))) {
+    for (final paragraph in tester.renderObjectList<RenderParagraph>(find.descendant(of: find.byType(NovelFacts), matching: find.byType(RichText)))) {
       expect(
         paragraph.size.height,
         closeTo(paragraph.getMaxIntrinsicHeight(double.infinity), 0.5),
@@ -645,7 +647,7 @@ void main() {
     expect(tester.getSize(find.byType(NovelCover)).width, 160);
     expect(_titleText('A novel'), findsOneWidget);
     expect(tester.getTopLeft(_titleText('A novel')).dx, greaterThan(cover.dx + 160), reason: 'cover and title side by side from 600');
-    for (final finder in [find.byType(NovelAbout), find.byType(FrostKeyValueList), find.byType(NovelIllustrations)]) {
+    for (final finder in [find.byType(NovelAbout), find.byType(NovelFacts), find.byType(NovelIllustrations)]) {
       expect(tester.getTopLeft(finder).dx, cover.dx, reason: 'one column');
     }
     expect(
@@ -654,8 +656,8 @@ void main() {
       reason: 'the controls are under the title, beside the cover',
     );
     expect(tester.getBottomLeft(find.byType(NovelReadButton)).dy, lessThanOrEqualTo(tester.getBottomLeft(find.byType(NovelCover)).dy + 0.01));
-    expect(tester.getTopLeft(find.byType(FrostKeyValueList)).dy, greaterThan(tester.getTopLeft(find.byType(NovelAbout)).dy));
-    expect(tester.getTopLeft(find.byType(NovelIllustrations)).dy, greaterThan(tester.getTopLeft(find.byType(FrostKeyValueList)).dy));
+    expect(tester.getTopLeft(find.byType(NovelFacts)).dy, lessThan(tester.getTopLeft(find.byType(NovelAbout)).dy));
+    expect(tester.getTopLeft(find.byType(NovelIllustrations)).dy, greaterThan(tester.getTopLeft(find.byType(NovelAbout)).dy));
     expectNoLayoutErrors(tester);
   });
 
@@ -733,53 +735,88 @@ void main() {
     });
   }
 
-  testWidgets('facts: length with reading time, structure, illustrations, date and reception', (tester) async {
-    final novel = _make(textLength: 12000, pageCount: 3, createDate: '2026-11-01T12:00:00+09:00');
-    await _mount(
-      tester,
-      novel: novel,
-      overrides: {
-        novelTextProvider: novelTextProvider.overrideWith2((_) => _Text([_illustrated(language: 'ja')])),
-      },
-    );
+  testWidgets('facts: length, reading time, chapters and sections on one line, date and reception on the next', (tester) async {
     final n = t.novelDetail;
+    final reception = '${n.bookmarks(count: '12,345')} · ${n.views(count: '30')}';
+    Future<List<String>> facts(Novel novel, NovelText Function() text) async {
+      await _mount(tester, novel: novel, overrides: {novelTextProvider: novelTextProvider.overrideWith2((_) => text())});
+      return _facts(tester);
+    }
+
+    final characters = t.novel.detail.totalChars(count: '12,000');
     final loaded = ReaderModel(parseWebviewNovel(_illustrated(language: 'ja'))).totalLength;
     expect(loaded, lessThan(12000));
-    expect(
-      _fact(tester, n.factLength),
-      '${t.novel.detail.totalChars(count: '12,000')} · ${n.readingTime(minutes: readingMinutes(loaded, language: 'ja'))}',
-      reason: 'the loaded text is counted, at the Japanese 500 a minute',
-    );
-    expect(_fact(tester, n.factStructure), '${n.chapterCount(count: 2)} · ${n.sectionCount(count: 3)}');
-    expect(_facts(tester).map((fact) => fact.label), [
-      n.factLength,
-      n.factStructure,
-      n.factPublished,
-      n.factReception,
-    ], reason: 'the picture count is the strip header');
-    expect(_fact(tester, n.factPublished), '2026-11-01');
-    expect(_fact(tester, n.factReception), '${n.bookmarks(count: '12,345')} · ${n.views(count: '30')}');
-
-    await _mount(
-      tester,
-      novel: _make(textLength: 12000),
-      overrides: {
-        novelTextProvider: novelTextProvider.overrideWith2((_) => _Text([_text])),
-      },
-    );
-    expect(
-      _fact(tester, n.factLength),
-      '${t.novel.detail.totalChars(count: '12,000')} · ${n.readingTime(minutes: readingMinutes(ReaderModel(parseWebviewNovel(_text)).totalLength))}',
-      reason: 'no language reads as Chinese: 400 a minute',
-    );
-    expect(_fact(tester, n.factStructure), n.sectionCount(count: 2), reason: 'no chapter markers');
-    expect(_fact(tester, n.factPublished), isNull, reason: 'no date');
-
-    await _mount(tester, novel: _make(textLength: 240000), overrides: {novelTextProvider: novelTextProvider.overrideWith2((_) => _PendingText())});
-    expect(_fact(tester, n.factLength), contains(n.readingTimeWholeHours(hours: 10)));
-    await _mount(tester, novel: _make(textLength: 270000), overrides: {novelTextProvider: novelTextProvider.overrideWith2((_) => _PendingText())});
-    expect(_fact(tester, n.factLength), contains(n.readingTimeHours(hours: 11, minutes: 15)));
+    expect(await facts(_make(textLength: 12000, pageCount: 3, createDate: '2026-11-01T12:00:00+09:00'), () => _Text([_illustrated(language: 'ja')])), [
+      '$characters · ${n.readingTime(minutes: readingMinutes(loaded, language: 'ja'))} · ${n.chapterCount(count: 2)} · ${n.sectionCount(count: 3)}',
+      '${n.factPublished} 2026-11-01 · $reception',
+    ], reason: 'the loaded text is counted, at the Japanese 500 a minute');
+    final plain = readingMinutes(ReaderModel(parseWebviewNovel(_text)).totalLength);
+    expect(await facts(_make(textLength: 12000), () => _Text([_text])), [
+      '$characters · ${n.readingTime(minutes: plain)} · ${n.sectionCount(count: 2)}',
+      reception,
+    ], reason: 'no language reads as Chinese, 400 a minute; no chapter markers, no date');
+    expect(await facts(_make(textLength: 12000, pageCount: 1), () => _Text([Exception('offline')])), [
+      '$characters · ${n.readingTime(minutes: readingMinutes(12000))} · ${n.sectionCount(count: 1)}',
+      reception,
+    ], reason: 'a text that failed leaves out only the chapters; a single section is counted too');
+    expect((await facts(_make(textLength: 240000), _PendingText.new)).first, contains(n.readingTimeWholeHours(hours: 10)));
+    expect((await facts(_make(textLength: 270000), _PendingText.new)).first, contains(n.readingTimeHours(hours: 11, minutes: 15)));
   });
+
+  for (final size in [phoneSize, desktopSize]) {
+    testWidgets('a long caption is cut short and opens in full, with a link that works, at ${size.width}', (tester) async {
+      final caption = [for (var line = 1; line <= 20; line++) 'Line $line of the caption', '<a href="pixiv://illusts/42">illust/42</a>'].join('<br />');
+      await _mount(
+        tester,
+        novel: _make(caption: caption),
+        size: size,
+        overrides: {novelTextProvider: novelTextProvider.overrideWith2((_) => _PendingText())},
+      );
+      final text = find.byType(FrostExpandableText);
+      final link = find.descendant(of: text, matching: find.byWidgetPredicate((widget) => widget is Semantics && widget.properties.link == true));
+      final closed = tester.getSize(text).height;
+      expect(link, findsNothing);
+      Future<void> tapInView(Finder finder) async {
+        // Clear of the bars over the page's ends.
+        await Scrollable.ensureVisible(tester.element(finder), alignment: .5);
+        await tester.pump();
+        await tester.tap(finder);
+      }
+
+      await tapInView(find.descendant(of: text, matching: find.text(t.frost.expandText)));
+      await settlePilot(tester);
+      expect(tester.getSize(text).height, greaterThan(closed * 2.5), reason: 'all of its lines');
+      expectNoLayoutErrors(tester);
+
+      openedLocations.clear();
+      await tapInView(link);
+      await settlePilot(tester);
+      expect(openedLocations, [AppLocations.illust(42)]);
+    });
+  }
+
+  for (final (size, textScale) in [(phoneSize, 1.0), (phoneSize, 2.0), (desktopSize, 1.0)]) {
+    testWidgets('the button opens the reader of this novel, new and in progress, at ${size.width} and text size $textScale', (tester) async {
+      final novel = _make(id: 4321, title: 'Another novel');
+      for (final progress in [null, ReadingProgress(offset: 3800, totalLength: 10000, updatedAt: DateTime.utc(2026, 11, 1))]) {
+        await _mount(
+          tester,
+          novel: novel,
+          size: size,
+          textScale: textScale,
+          seedHistory: progress == null ? null : (history) => history.saveReadingProgress('1000', novel.id, progress),
+          overrides: {
+            novelTextProvider: novelTextProvider.overrideWith2((_) => _Text([_text])),
+          },
+        );
+        final button = find.widgetWithText(FrostButton, progress == null ? t.novel.detail.startReading : t.novel.detail.continueReading(percent: 38));
+        openedLocations.clear();
+        await tester.tap(button);
+        await settlePilot(tester);
+        expect(openedLocations, [AppLocations.novelReader(4321)]);
+      }
+    });
+  }
 
   group('the series block', () {
     List<String> titles(int count) => [for (var index = 0; index < count; index++) 'Work ${1000 + index}'];
@@ -1154,14 +1191,12 @@ void main() {
             overrides: {novelTextProvider: novelTextProvider.overrideWith2((_) => _GatedText(done.future))},
           );
           await tester.pump(const Duration(seconds: 1));
-          final loading = tester.getSize(find.byType(FrostKeyValueList)).height;
-          final labels = _facts(tester).map((fact) => fact.label).toList();
+          final loading = tester.getSize(find.byType(NovelFacts)).height;
           done.complete(text);
           await tester.pump();
           await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
           await tester.pump(const Duration(seconds: 1));
-          expect(tester.getSize(find.byType(FrostKeyValueList)).height, closeTo(loading, 0.01), reason: 'the same height before and after');
-          expect(_facts(tester).map((fact) => fact.label), labels, reason: 'no row comes or goes');
+          expect(tester.getSize(find.byType(NovelFacts)).height, closeTo(loading, 0.01), reason: 'the same height before and after');
         });
       }
     }
@@ -1203,16 +1238,14 @@ void main() {
       testWidgets('leaves no blank below it: the next section follows at the section gap, at $width', (tester) async {
         await _mount(tester, novel: _inSeries(1002), size: Size(width, 3000), overrides: _Sections().overrides());
         await tester.pump(const Duration(seconds: 1));
-        final cover = rect(tester, NovelCover), title = rect(tester, NovelTitleBlock), about = rect(tester, NovelAbout);
+        final cover = rect(tester, NovelCover), title = rect(tester, NovelTitleBlock), facts = rect(tester, NovelFacts);
         // A phone has the controls in its bottom bar.
         final controls = width < 600 ? null : rect(tester, NovelReadButton);
         if (width >= 960) {
-          final facts = rect(tester, FrostKeyValueList);
           expect(facts.top - title.bottom, FrostGap.section, reason: 'two columns: the facts under the title');
-          expect(about.top - facts.bottom, FrostGap.section, reason: 'and the caption under them');
         } else {
           final head = [cover, title, ?controls].reduce((a, b) => a.expandToInclude(b));
-          expect(about.top - head.bottom, FrostGap.section, reason: 'one column: the caption under the head');
+          expect(facts.top - head.bottom, FrostGap.section, reason: 'one column: the facts under the head');
           if (width >= 600) {
             expect(controls!.bottom, closeTo(cover.bottom, 0.01), reason: 'the controls fill the space beside the cover');
           }
@@ -1247,7 +1280,7 @@ void main() {
         await tester.pump(const Duration(seconds: 1));
         final sections = _sections(tester);
         final names = sections.keys.toList();
-        expect(names, containsAll(['head', 'about', 'facts', 'series', 'illustrations', 'comments', 'author', 'relatedHeader']));
+        expect(names, containsAll(['head', 'facts', 'about', 'series', 'illustrations', 'comments', 'author', 'relatedHeader']));
         _expectSingleGaps(sections);
       });
 
@@ -1278,6 +1311,6 @@ void _expectSingleGaps(Map<String, Rect> sections) {
     // On a phone the controls are in the bottom bar, not between sections.
     if (names[i] == 'controls' || names[i + 1] == 'controls') continue;
     final gap = sections[names[i + 1]]!.top - sections[names[i]]!.bottom;
-    expect(gap, FrostGap.section, reason: '${names[i]} to ${names[i + 1]}');
+    expect(gap, closeTo(FrostGap.section, 1e-6), reason: '${names[i]} to ${names[i + 1]}');
   }
 }

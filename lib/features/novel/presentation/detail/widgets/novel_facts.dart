@@ -16,10 +16,9 @@ String novelReadingTimeLabel(BuildContext context, int minutes) {
   return rest == 0 ? t.readingTimeWholeHours(hours: hours) : t.readingTimeHours(hours: hours, minutes: rest);
 }
 
-/// The novel's facts as key–value rows: its length with the time it takes, its
-/// structure, date and reception. Every row but the date is there from what the
-/// novel itself says, so none comes or goes when the text loads; the chapter
-/// count joins the structure row then.
+/// The novel's facts in two lines: what reading it takes, its length, time,
+/// chapters and sections; then its date and reception. Every fact but the
+/// chapter count is there from what the novel itself says.
 class NovelFacts extends StatelessWidget {
   const NovelFacts({required this.novel, required this.structure, this.loading = false, super.key});
 
@@ -29,8 +28,8 @@ class NovelFacts extends StatelessWidget {
   final NovelStructure? structure;
 
   /// Whether the text is loading: the facts are there as bones, with the
-  /// chapter count of the structure row among them, so the text's arrival
-  /// moves nothing below. A text that failed leaves the count out.
+  /// chapter count among them, so the text's arrival moves nothing below. A
+  /// text that failed leaves the count out.
   final bool loading;
 
   @override
@@ -41,20 +40,26 @@ class NovelFacts extends StatelessWidget {
     final minutes = readingMinutes(structure?.totalLength ?? novel.textLength, language: structure?.language);
     final published = formatPixivDate(novel.createDate);
     final chapters = structure?.chapters ?? 0;
-    final list = FrostKeyValueList(
-      entries: [
-        FrostKeyValue(
-          label: t.novelDetail.factLength,
-          value: [t.novel.detail.totalChars(count: formatCount(novel.textLength)), if (minutes > 0) novelReadingTimeLabel(context, minutes)].join(' · '),
+    final list = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: FrostGap.inline,
+      children: [
+        FrostText(
+          [
+            t.novel.detail.totalChars(count: formatCount(novel.textLength)),
+            if (minutes > 0) novelReadingTimeLabel(context, minutes),
+            if (loading || chapters > 0) t.novelDetail.chapterCount(count: chapters),
+            t.novelDetail.sectionCount(count: novel.pageCount),
+          ].join(' · '),
         ),
-        FrostKeyValue(
-          label: t.novelDetail.factStructure,
-          value: [if (loading || chapters > 0) t.novelDetail.chapterCount(count: chapters), t.novelDetail.sectionCount(count: novel.pageCount)].join(' · '),
-        ),
-        if (published.isNotEmpty) FrostKeyValue(label: t.novelDetail.factPublished, value: published),
-        FrostKeyValue(
-          label: t.novelDetail.factReception,
-          value: '${t.novelDetail.bookmarks(count: formatCount(novel.totalBookmarks))} · ${t.novelDetail.views(count: formatCount(novel.totalView))}',
+        FrostText(
+          [
+            if (published.isNotEmpty) '${t.novelDetail.factPublished} $published',
+            t.novelDetail.bookmarks(count: formatCount(novel.totalBookmarks)),
+            t.novelDetail.views(count: formatCount(novel.totalView)),
+          ].join(' · '),
+          role: FrostTextRole.footnote,
+          tone: FrostTextTone.secondary,
         ),
       ],
     );
