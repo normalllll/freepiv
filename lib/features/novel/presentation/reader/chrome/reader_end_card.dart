@@ -72,8 +72,20 @@ class ReaderEndCard extends StatelessWidget {
           ],
         ),
         if (series != null) ...[
-          if (seriesTitle != null) AppSeriesLink(kind: AppSeriesKind.novel, seriesId: series, title: seriesTitle!),
-          if (next != null) _NextNovel(item: next!, onOpen: onOpenNovel),
+          // On a card, as the softer inks of a row need not read on every paper.
+          if (seriesTitle != null || next != null)
+            FrostSurface(
+              key: const ValueKey('reader-end-series'),
+              role: FrostSurfaceRole.module,
+              borderRadius: BorderRadius.circular(FrostRadius.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (seriesTitle != null) AppSeriesLink(kind: AppSeriesKind.novel, seriesId: series, title: seriesTitle!),
+                  if (next != null) _NextNovel(item: next!, onOpen: onOpenNovel),
+                ],
+              ),
+            ),
           Center(
             child: AppSeriesWatchButton(kind: AppSeriesKind.novel, seriesId: series, watched: seriesWatched),
           ),
@@ -106,45 +118,41 @@ class _NextNovel extends StatelessWidget {
     final openable = item.viewable && id != null;
     final cover = item.coverUrl;
     final order = item.contentOrder;
-    final body = FrostSurface(
-      role: FrostSurfaceRole.module,
-      borderRadius: BorderRadius.circular(FrostRadius.lg),
-      child: Padding(
-        padding: const EdgeInsets.all(FrostGap.related),
-        child: Row(
-          spacing: FrostGap.group,
-          children: [
-            SizedBox(
-              width: 56,
-              child: AspectRatio(
-                aspectRatio: PivMetrics.novelCoverWidth / PivMetrics.novelCoverHeight,
-                child: cover == null || cover.isEmpty || !openable
-                    ? const SizedBox.expand()
-                    : AppPixivImage(url: cover, aspectRatio: PivMetrics.novelCoverWidth / PivMetrics.novelCoverHeight, radius: FrostRadius.md),
-              ),
+    final body = Padding(
+      padding: const EdgeInsets.all(FrostGap.related),
+      child: Row(
+        spacing: FrostGap.group,
+        children: [
+          SizedBox(
+            width: 56,
+            child: AspectRatio(
+              aspectRatio: PivMetrics.novelCoverWidth / PivMetrics.novelCoverHeight,
+              child: cover == null || cover.isEmpty || !openable
+                  ? const SizedBox.expand()
+                  : AppPixivImage(url: cover, aspectRatio: PivMetrics.novelCoverWidth / PivMetrics.novelCoverHeight, radius: FrostRadius.md),
             ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: FrostGap.inline,
-                children: [
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: FrostGap.inline,
+              children: [
+                FrostText(
+                  [t.seriesNext, if (order != null && order.isNotEmpty) '#$order'].join(' · '),
+                  role: FrostTextRole.footnote,
+                  tone: FrostTextTone.secondary,
+                ),
+                FrostText(item.title, content: true, maxLines: 2, overflow: TextOverflow.ellipsis),
+                if (!openable)
                   FrostText(
-                    [t.seriesNext, if (order != null && order.isNotEmpty) '#$order'].join(' · '),
+                    item.viewableMessage?.trim().isNotEmpty == true ? item.viewableMessage! : t.seriesNextUnavailable,
                     role: FrostTextRole.footnote,
                     tone: FrostTextTone.secondary,
                   ),
-                  FrostText(item.title, content: true, maxLines: 2, overflow: TextOverflow.ellipsis),
-                  if (!openable)
-                    FrostText(
-                      item.viewableMessage?.trim().isNotEmpty == true ? item.viewableMessage! : t.seriesNextUnavailable,
-                      role: FrostTextRole.footnote,
-                      tone: FrostTextTone.secondary,
-                    ),
-                ],
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
     if (!openable) return Opacity(key: const ValueKey('reader-end-next'), opacity: .6, child: body);

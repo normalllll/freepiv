@@ -47,6 +47,7 @@ import 'package:freepiv/ui/compositions/page_error.dart';
 import 'package:freepiv/ui/compositions/pixiv_image.dart';
 import 'package:freepiv/ui/custom/reader/reader_layout.dart';
 import 'package:freepiv/ui/custom/reader/reader_paginator.dart';
+import 'package:freepiv/ui/custom/reader/reader_paper.dart';
 import 'package:freepiv/ui/custom/reader/reader_text.dart';
 import 'package:freepiv/ui/custom/reader/reader_typesetting.dart';
 import 'package:frost_ui/frost_ui.dart';
@@ -750,10 +751,12 @@ class NovelReaderContentState extends ConsumerState<NovelReaderContent> with Wid
     final block = _model.blocks[index];
     if (block is NovelEmbeddedWork) {
       return _KeepsBars(
-        child: EmbeddedWorkCard(
-          block: block,
-          height: _laid?.layout.typesetting.embeddedWorkExtent ?? 112,
-          onOpen: (id) => unawaited(GoRouter.of(context).push(AppLocations.illust(id))),
+        child: ReaderPaperLook(
+          child: EmbeddedWorkCard(
+            block: block,
+            height: _laid?.layout.typesetting.embeddedWorkExtent ?? 112,
+            onOpen: (id) => unawaited(GoRouter.of(context).push(AppLocations.illust(id))),
+          ),
         ),
       );
     }
@@ -763,7 +766,9 @@ class NovelReaderContentState extends ConsumerState<NovelReaderContent> with Wid
     final child = url == null
         ? Align(
             alignment: AlignmentDirectional.centerStart,
-            child: FrostText(t.novel.reader.embeddedImageUnavailable, role: FrostTextRole.footnote, tone: FrostTextTone.secondary),
+            child: ReaderPaperLook(
+              child: FrostText(t.novel.reader.embeddedImageUnavailable, role: FrostTextRole.footnote, tone: FrostTextTone.secondary),
+            ),
           )
         : FrostContextMenuRegion(
             entries: contentImageMenu(context, ref.read(rustMediaTransportProvider), url: viewerUrl ?? url, title: _novel.title),
@@ -792,16 +797,18 @@ class NovelReaderContentState extends ConsumerState<NovelReaderContent> with Wid
     final webview = widget.detail.webviewNovel;
     final navigation = webview.seriesNavigation;
     final router = GoRouter.of(context);
-    return ReaderEndCard(
-      novelId: _novel.id,
-      bookmarked: _novel.isBookmarked,
-      onComments: () => unawaited(router.push(AppLocations.novelComments(_novel.id))),
-      onOpenNovel: (id) => unawaited(router.pushReplacement(AppLocations.novelReader(id))),
-      seriesId: int.tryParse(webview.seriesId ?? ''),
-      seriesTitle: webview.seriesTitle,
-      seriesWatched: webview.seriesIsWatched ?? false,
-      next: navigation?.nextNovel,
-      previous: navigation?.prevNovel,
+    return ReaderPaperLook(
+      child: ReaderEndCard(
+        novelId: _novel.id,
+        bookmarked: _novel.isBookmarked,
+        onComments: () => unawaited(router.push(AppLocations.novelComments(_novel.id))),
+        onOpenNovel: (id) => unawaited(router.pushReplacement(AppLocations.novelReader(id))),
+        seriesId: int.tryParse(webview.seriesId ?? ''),
+        seriesTitle: webview.seriesTitle,
+        seriesWatched: webview.seriesIsWatched ?? false,
+        next: navigation?.nextNovel,
+        previous: navigation?.prevNovel,
+      ),
     );
   }
 
@@ -898,7 +905,9 @@ class NovelReaderContentState extends ConsumerState<NovelReaderContent> with Wid
     final Widget text;
     if (_model.blocks.isEmpty) {
       text = Center(
-        child: FrostEmptyState(icon: PivIcons.bookOpen, title: t.novel.reader.emptyBody),
+        child: ReaderPaperLook(
+          child: FrostEmptyState(icon: PivIcons.bookOpen, title: t.novel.reader.emptyBody),
+        ),
       );
     } else if (controller == null) {
       text = const SizedBox.expand();
@@ -965,16 +974,18 @@ class NovelReaderContentState extends ConsumerState<NovelReaderContent> with Wid
                   _sidebarFits = readerSidebarDocks(size: constraints.biggest, typesetting: typesetting, paged: _paged);
                   final docked = open && _sidebarFits;
                   _sidebarDocked = docked;
-                  Widget sidebar() => ReaderSidebar(
-                    controller: controller!,
-                    tab: _sidebar!,
-                    onTabChanged: (tab) => setState(() => _sidebar = tab),
-                    onClose: _closeSidebar,
-                    onGoToChapter: _sidebarChapter,
-                    illustrations: _illustrations,
-                    onGoToIllustration: _sidebarIllustration,
-                    onOpenIllustration: _openIllustration,
-                    markerPage: marker,
+                  Widget sidebar() => ReaderAppSystemIcons(
+                    child: ReaderSidebar(
+                      controller: controller!,
+                      tab: _sidebar!,
+                      onTabChanged: (tab) => setState(() => _sidebar = tab),
+                      onClose: _closeSidebar,
+                      onGoToChapter: _sidebarChapter,
+                      illustrations: _illustrations,
+                      onGoToIllustration: _sidebarIllustration,
+                      onOpenIllustration: _openIllustration,
+                      markerPage: marker,
+                    ),
                   );
                   final main = Builder(
                     builder: (context) =>
@@ -1053,23 +1064,26 @@ class NovelReaderContentState extends ConsumerState<NovelReaderContent> with Wid
         ],
       ],
     );
-    // The app theme reads on the reading surface itself.
-    final surface = _settings.theme == ReaderTheme.app ? reading : ColoredBox(color: palette.background, child: reading);
+    final surface = ReaderPaper(paper: _settings.theme == ReaderTheme.app ? null : palette, child: reading);
     if (controller == null) return surface;
     return ReaderChrome(
       controller: _chrome,
-      topBar: ReaderTopBar(title: _novel.title, subtitle: _subtitle, onBack: _close, menuEntries: _menuEntries(context), marker: _markerButton(enabled)),
-      bottomPanel: ReaderBottomPanel(
-        controller: controller,
-        enabled: enabled && _model.blocks.isNotEmpty,
-        onGoToChapter: goToChapter,
-        onJumpToFraction: _jumpToProgress,
-        onContents: () => _openSidebar(ReaderSidebarTab.contents),
-        onIllustrations: () => _openSidebar(ReaderSidebarTab.illustrations),
-        pictureBlocks: [for (final entry in _pictures) entry.block],
-        appearance: _appearanceButton,
-        autoScrolling: _paged ? null : _autoScrolling,
-        onToggleAutoScroll: _toggleAutoScroll,
+      topBar: ReaderAppSystemIcons(
+        child: ReaderTopBar(title: _novel.title, subtitle: _subtitle, onBack: _close, menuEntries: _menuEntries(context), marker: _markerButton(enabled)),
+      ),
+      bottomPanel: ReaderAppSystemIcons(
+        child: ReaderBottomPanel(
+          controller: controller,
+          enabled: enabled && _model.blocks.isNotEmpty,
+          onGoToChapter: goToChapter,
+          onJumpToFraction: _jumpToProgress,
+          onContents: () => _openSidebar(ReaderSidebarTab.contents),
+          onIllustrations: () => _openSidebar(ReaderSidebarTab.illustrations),
+          pictureBlocks: [for (final entry in _pictures) entry.block],
+          appearance: _appearanceButton,
+          autoScrolling: _paged ? null : _autoScrolling,
+          onToggleAutoScroll: _toggleAutoScroll,
+        ),
       ),
       child: surface,
     );
