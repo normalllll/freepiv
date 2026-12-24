@@ -352,7 +352,6 @@ final sampleOverrideMap = <Object, Override>{
   fanboxSupportProvider: fanboxSupportProvider.overrideWith(
     (ref, creatorId) async => FanboxSupport(creatorId: creatorId, fanCardUrl: sampleImageUrl(140, width: 960, height: 600)),
   ),
-  pixivisionBrowseProvider: pixivisionBrowseProvider.overrideWith2((_) => _SamplePixivision()),
   pixivisionPageLoaderProvider: pixivisionPageLoaderProvider.overrideWithValue(samplePixivisionPage),
   pixivisionTagsProvider: pixivisionTagsProvider.overrideWith((ref, language) async => samplePixivisionTags),
   pixivisionArticleProvider: pixivisionArticleProvider.overrideWith((ref, url) async => samplePixivisionDocument(url)),
@@ -1151,11 +1150,6 @@ List<ArticleSummary> sampleArticles({int count = 6}) => [
       tags: const [],
     ),
 ];
-
-class _SamplePixivision extends PixivisionBrowse {
-  @override
-  Future<PixivisionListing> build(String url) async => PixivisionListing(await samplePixivisionPage(url));
-}
 
 class _SampleIllustDetail extends IllustDetail {
   @override

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:freepiv/dev/sample_data.dart';
 import 'package:freepiv/features/pixivision/article_card.dart';
@@ -62,7 +63,9 @@ void main() {
   testWidgets('ranking and recommended come in one go; the tags show grouped with their counts', (tester) async {
     await _mount(tester);
     await _showSection(tester, t.pixivision.ranking);
-    expect(tester.widgetList<AppPixivisionCard>(find.byType(AppPixivisionCard)).map((card) => card.article.id).toSet(), {for (final article in sampleArticles(count: 5)) article.id});
+    expect(tester.widgetList<AppPixivisionCard>(find.byType(AppPixivisionCard)).map((card) => card.article.id).toSet(), {
+      for (final article in sampleArticles(count: 5)) article.id,
+    });
     await _showSection(tester, t.pixivision.tags);
     expect(find.text('Themes'), findsOneWidget);
     final tag = tester.widget<FrostTag>(find.widgetWithText(FrostTag, 'Landscape'));
@@ -85,13 +88,56 @@ void main() {
     expect(_title(tester), '${t.pixivision.title} · cats');
   });
 
+  testWidgets('one fetch of the front page serves the latest, the ranking and the recommendations; a refresh asks again', (tester) async {
+    const home = 'https://www.pixivision.net/en/';
+    int asked() => _loaded.where((url) => url == home).length;
+    await _mount(tester);
+    await _showSection(tester, t.pixivision.ranking);
+    await _showSection(tester, t.pixivision.recommended);
+    expect(asked(), 1);
+    final container = ProviderScope.containerOf(tester.element(find.byType(PixivisionPage)));
+    await tester.runAsync(() => container.read(pixivisionArticlesProvider((home, PixivisionSection.recommended))).refresh(false));
+    expect(asked(), 2);
+  });
+
+  testWidgets('a tag names its listing; the ranking of the whole site is not named after it', (tester) async {
+    const tag = 'https://www.pixivision.net/en/t/7';
+    await _mount(
+      tester,
+      url: tag,
+      load: (url) async {
+        final page = await samplePixivisionPage(url);
+        return ArticlePage(
+          url: url,
+          title: url == tag ? '#Landscape' : '',
+          articles: page.articles,
+          monthlyRanking: page.monthlyRanking,
+          recommended: page.recommended,
+          categories: page.categories,
+        );
+      },
+    );
+    expect(_title(tester), '${t.pixivision.title} · #Landscape');
+    await _showSection(tester, t.pixivision.ranking);
+    expect(_title(tester), '${t.pixivision.title} · ${t.pixivision.allCategories}');
+    await _showSection(tester, t.pixivision.latest);
+    expect(_title(tester), '${t.pixivision.title} · #Landscape');
+
+    final never = Completer<ArticlePage>();
+    await _mount(tester, url: tag, load: (_) => never.future);
+    expect(_title(tester), t.pixivision.title, reason: 'not all categories while the name is unknown');
+  });
+
   testWidgets('the language follows the interface', (tester) async {
     await _mount(tester, locale: AppLocale.jaJp);
     expect(_loaded.first, 'https://www.pixivision.net/ja/');
   });
 
   testWidgets('empty, loading and failed listings each show their state', (tester) async {
-    await _mount(tester, load: (url) async => ArticlePage(url: url, title: '', articles: const [], monthlyRanking: const [], recommended: const [], categories: const []));
+    await _mount(
+      tester,
+      load: (url) async => ArticlePage(url: url, title: '', articles: const [], monthlyRanking: const [], recommended: const [], categories: const []),
+    );
     expect(find.text(t.pixivision.empty), findsOneWidget);
 
     final never = Completer<ArticlePage>();
@@ -120,7 +166,10 @@ void main() {
       load: (url) async => ArticlePage(
         url: url,
         title: '',
-        articles: [for (final article in sampleArticles(count: 3)) ArticleSummary(id: article.id, title: longText, url: article.url, publishDate: '2026-11-07', tags: const [])],
+        articles: [
+          for (final article in sampleArticles(count: 3))
+            ArticleSummary(id: article.id, title: longText, url: article.url, publishDate: '2026-11-07', tags: const []),
+        ],
         monthlyRanking: const [],
         recommended: const [],
         categories: const [ArticleLink(title: longText, url: 'https://www.pixivision.net/en/c/long')],

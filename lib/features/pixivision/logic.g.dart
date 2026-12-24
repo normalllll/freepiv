@@ -151,16 +151,35 @@ abstract class _$PixivisionBrowseSelection
   }
 }
 
-@ProviderFor(PixivisionBrowse)
+/// The first page of the listing at [url]: its articles and title, and what
+/// Pixivision puts on every page of a language, the categories, the monthly
+/// ranking and the recommendations. One fetch serves all of these.
+
+@ProviderFor(pixivisionBrowse)
 final pixivisionBrowseProvider = PixivisionBrowseFamily._();
 
+/// The first page of the listing at [url]: its articles and title, and what
+/// Pixivision puts on every page of a language, the categories, the monthly
+/// ranking and the recommendations. One fetch serves all of these.
+
 final class PixivisionBrowseProvider
-    extends $AsyncNotifierProvider<PixivisionBrowse, PixivisionListing> {
+    extends
+        $FunctionalProvider<
+          AsyncValue<PixivisionListing>,
+          PixivisionListing,
+          FutureOr<PixivisionListing>
+        >
+    with
+        $FutureModifier<PixivisionListing>,
+        $FutureProvider<PixivisionListing> {
+  /// The first page of the listing at [url]: its articles and title, and what
+  /// Pixivision puts on every page of a language, the categories, the monthly
+  /// ranking and the recommendations. One fetch serves all of these.
   PixivisionBrowseProvider._({
     required PixivisionBrowseFamily super.from,
     required String super.argument,
   }) : super(
-         retry: null,
+         retry: pixivisionRetry,
          name: r'pixivisionBrowseProvider',
          isAutoDispose: true,
          dependencies: null,
@@ -179,7 +198,15 @@ final class PixivisionBrowseProvider
 
   @$internal
   @override
-  PixivisionBrowse create() => PixivisionBrowse();
+  $FutureProviderElement<PixivisionListing> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<PixivisionListing> create(Ref ref) {
+    final argument = this.argument as String;
+    return pixivisionBrowse(ref, argument);
+  }
 
   @override
   bool operator ==(Object other) {
@@ -192,53 +219,32 @@ final class PixivisionBrowseProvider
   }
 }
 
-String _$pixivisionBrowseHash() => r'b869d8d1c83dd1da4b09305be850eb396ee805f1';
+String _$pixivisionBrowseHash() => r'f2f03ed6a5a6ab451fc1231eee0ac27306d195a9';
+
+/// The first page of the listing at [url]: its articles and title, and what
+/// Pixivision puts on every page of a language, the categories, the monthly
+/// ranking and the recommendations. One fetch serves all of these.
 
 final class PixivisionBrowseFamily extends $Family
-    with
-        $ClassFamilyOverride<
-          PixivisionBrowse,
-          AsyncValue<PixivisionListing>,
-          PixivisionListing,
-          FutureOr<PixivisionListing>,
-          String
-        > {
+    with $FunctionalFamilyOverride<FutureOr<PixivisionListing>, String> {
   PixivisionBrowseFamily._()
     : super(
-        retry: null,
+        retry: pixivisionRetry,
         name: r'pixivisionBrowseProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
         isAutoDispose: true,
       );
 
+  /// The first page of the listing at [url]: its articles and title, and what
+  /// Pixivision puts on every page of a language, the categories, the monthly
+  /// ranking and the recommendations. One fetch serves all of these.
+
   PixivisionBrowseProvider call(String url) =>
       PixivisionBrowseProvider._(argument: url, from: this);
 
   @override
   String toString() => r'pixivisionBrowseProvider';
-}
-
-abstract class _$PixivisionBrowse extends $AsyncNotifier<PixivisionListing> {
-  late final _$args = ref.$arg as String;
-  String get url => _$args;
-
-  FutureOr<PixivisionListing> build(String url);
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref =
-        this.ref as $Ref<AsyncValue<PixivisionListing>, PixivisionListing>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<AsyncValue<PixivisionListing>, PixivisionListing>,
-              AsyncValue<PixivisionListing>,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, () => build(_$args));
-  }
 }
 
 @ProviderFor(pixivisionArticle)
@@ -258,7 +264,7 @@ final class PixivisionArticleProvider
     required PixivisionArticleFamily super.from,
     required String super.argument,
   }) : super(
-         retry: null,
+         retry: pixivisionRetry,
          name: r'pixivisionArticleProvider',
          isAutoDispose: true,
          dependencies: null,
@@ -298,13 +304,13 @@ final class PixivisionArticleProvider
   }
 }
 
-String _$pixivisionArticleHash() => r'7f0f60be10f9ef8b45f27ff82717a98041fc2c2b';
+String _$pixivisionArticleHash() => r'702121bca9e7ade08b2dff69a4e9230137b0b2bd';
 
 final class PixivisionArticleFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<PixivisionDocument>, String> {
   PixivisionArticleFamily._()
     : super(
-        retry: null,
+        retry: pixivisionRetry,
         name: r'pixivisionArticleProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
@@ -333,7 +339,7 @@ final class PixivisionTagsProvider
     required PixivisionTagsFamily super.from,
     required String super.argument,
   }) : super(
-         retry: null,
+         retry: pixivisionRetry,
          name: r'pixivisionTagsProvider',
          isAutoDispose: true,
          dependencies: null,
@@ -373,13 +379,13 @@ final class PixivisionTagsProvider
   }
 }
 
-String _$pixivisionTagsHash() => r'63ba9db333be6130ff0a36b105105aebef4f9be7';
+String _$pixivisionTagsHash() => r'dc14a4f090259ee44ee3ee394f33e5fbb294d84c';
 
 final class PixivisionTagsFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<TagDirectory>, String> {
   PixivisionTagsFamily._()
     : super(
-        retry: null,
+        retry: pixivisionRetry,
         name: r'pixivisionTagsProvider',
         dependencies: null,
         $allTransitiveDependencies: null,

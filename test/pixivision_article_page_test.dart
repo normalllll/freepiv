@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:freepiv/app/router/app_route.dart';
 import 'package:freepiv/dev/sample_data.dart';
 import 'package:freepiv/dev/sample_images.dart';
 import 'package:freepiv/features/pixivision/article_card.dart';
+import 'package:freepiv/features/pixivision/article_images.dart';
 import 'package:freepiv/features/pixivision/article_page.dart';
 import 'package:freepiv/features/pixivision/logic.dart';
 import 'package:freepiv/i18n/strings.g.dart';
@@ -29,10 +31,67 @@ Future<void> _mount(
   PixivisionArticlePage(url: _url, summary: summary),
   size: size,
   textScale: textScale,
-  overrides: {
-    if (load != null) pixivisionArticleProvider: pixivisionArticleProvider.overrideWith((ref, url) => load(url)),
-  },
+  overrides: {if (load != null) pixivisionArticleProvider: pixivisionArticleProvider.overrideWith((ref, url) => load(url))},
 );
+
+ArticleBlock _paragraph(String text, {String? anchor, String? html}) => ArticleBlock(
+  kind: BlockKind.paragraph,
+  anchor: anchor,
+  html: html ?? '<p>$text</p>',
+  text: text,
+  images: const [],
+  links: const [],
+  works: const [],
+  embeds: const [],
+);
+
+ArticleBlock _work(int id) => ArticleBlock(
+  kind: BlockKind.pixivWork,
+  html: '',
+  text: '',
+  images: const [],
+  links: const [],
+  works: [
+    FeaturedWork(
+      id: id,
+      kind: FeaturedWorkKind.illustration,
+      title: 'Work $id',
+      url: 'https://www.pixiv.net/artworks/$id',
+      preview: 'https://example.test/$id.jpg',
+    ),
+  ],
+  embeds: const [],
+);
+
+/// The sample article with a body and lists of its own, and no known shapes.
+PixivisionDocument _document({
+  required List<ArticleBlock> blocks,
+  List<ArticleSection> related = const [],
+  List<ArticleSummary> monthlyRanking = const [],
+  List<ArticleSummary> recommended = const [],
+  List<ArticleLink> translations = const [],
+}) {
+  final sample = samplePixivisionArticle(_url);
+  return PixivisionDocument(
+    article: Article(
+      id: sample.id,
+      url: sample.url,
+      language: sample.language,
+      title: sample.title,
+      thumbnail: sample.thumbnail,
+      publishDate: sample.publishDate,
+      tags: const [],
+      translations: translations,
+      blocks: blocks,
+      related: related,
+      monthlyRanking: monthlyRanking,
+      recommended: recommended,
+      previousUrl: sample.previousUrl,
+      nextUrl: sample.nextUrl,
+    ),
+    imageRatios: const {},
+  );
+}
 
 Future<void> _scrollTo(WidgetTester tester, Finder finder) => tester.scrollUntilVisible(finder, 300, scrollable: find.byType(Scrollable).first);
 
@@ -78,6 +137,183 @@ void main() {
     await settlePilot(tester);
     expect(tester.getTopLeft(heading).dy, lessThan(before), reason: 'the page scrolled to the heading');
     expect(openedLocations, isEmpty);
+  });
+
+  testWidgets('an anchor reaches its block however far it is, and the way back', (tester) async {
+    const contents = 'Contents';
+    final blocks = [
+      _paragraph(contents, html: '<p><a href="#far">Far part</a></p>', anchor: 'contents'),
+      for (var index = 0; index < 55; index++) index % 3 == 0 ? _work(index) : _paragraph('Paragraph $index. ' * (5 + index % 7)),
+      _paragraph('The far part', anchor: 'far', html: '<p>The far part</p>'),
+      _paragraph('A named place', html: '<p><span id="作品">A named place</span></p>'),
+      for (var index = 0; index < 20; index++) _paragraph('After $index. ' * 20),
+      _paragraph('The end', html: '<p><a href="#contents">Back to the contents</a></p>'),
+    ];
+    await _mount(
+      tester,
+      load: (_) async => _document(blocks: blocks),
+      size: phoneSize,
+    );
+    expect(find.text('The far part'), findsNothing, reason: 'not built yet');
+    void expectShown(Finder block) {
+      final header = tester.getRect(find.byType(FrostPageHeader)).bottom;
+      expect(tester.getTopLeft(block).dy, inInclusiveRange(header, header + 60), reason: 'under the header, not behind it');
+    }
+
+    Finder paragraph(String text) => find.byWidgetPredicate((widget) => widget is FrostRichText && widget.text.contains(text));
+    await tester.tapAt(tester.getTopLeft(paragraph('Far part')) + const Offset(20, 8));
+    await settlePilot(tester, frames: 30);
+    expectShown(paragraph('The far part'));
+
+    PixivisionBlock shown() => tester.widget<PixivisionBlock>(find.byType(PixivisionBlock).first);
+    shown().onLink('#contents');
+    await settlePilot(tester, frames: 30);
+    expectShown(paragraph('Far part'));
+    shown().onLink('#${Uri.encodeComponent('作品')}');
+    await settlePilot(tester, frames: 30);
+    expectShown(paragraph('A named place'));
+    shown().onLink('#');
+    await settlePilot(tester, frames: 30);
+    expectShown(paragraph('Far part'));
+    shown().onLink('#nowhere');
+    await settlePilot(tester);
+    expect(find.text(t.pixivision.openFailed), findsOneWidget);
+    expect(openedLocations, isEmpty);
+    await tester.pumpAndSettle(const Duration(seconds: 6));
+  });
+
+  testWidgets('a work starts near its usual shape, takes its own, and does not move what is read below it', (tester) async {
+    final blocks = [_work(1), _work(2), for (var index = 0; index < 12; index++) _paragraph('Paragraph $index. ' * 20)];
+    await _mount(
+      tester,
+      load: (_) async => _document(blocks: blocks),
+      size: phoneSize,
+    );
+    Finder picture(int id) => find.byWidgetPredicate((widget) => widget is AppPixivImage && widget.url == 'https://example.test/$id.jpg', skipOffstage: false);
+    void report(int id, Size size) => tester.widget<AppPixivImage>(picture(id)).onImageSize!(size);
+    double ratio(int id) => tester.getSize(picture(id)).aspectRatio;
+    expect(ratio(1), closeTo(pixivisionWorkFallbackRatio, .01));
+    report(1, const Size(600, 1000));
+    await settlePilot(tester);
+    expect(ratio(1), closeTo(.6, .01));
+
+    final reading = find.byWidgetPredicate((widget) => widget is FrostRichText && widget.text.startsWith('Paragraph 2.'));
+    await _scrollTo(tester, reading);
+    await settlePilot(tester);
+    final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+    scroll.jumpTo(scroll.pixels + tester.getTopLeft(reading).dy - 200);
+    await settlePilot(tester);
+    // The second work is above the window, still built.
+    expect(tester.getRect(picture(2)).bottom, lessThan(0));
+    final before = tester.getTopLeft(reading).dy;
+    report(2, const Size(500, 1000));
+    await settlePilot(tester);
+    expect(ratio(2), closeTo(.5, .01));
+    expect(tester.getTopLeft(reading).dy, closeTo(before, .5));
+
+    // While the page scrolls, a size waits: the way it goes stays even.
+    final start = scroll.pixels;
+    unawaited(scroll.animateTo(start + 100, duration: const Duration(milliseconds: 400), curve: Curves.linear));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    report(2, const Size(1600, 900));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(ratio(2), closeTo(.5, .01));
+    expect(tester.getTopLeft(reading).dy, closeTo(before - 50, 1));
+    await settlePilot(tester, frames: 30);
+    expect(ratio(2), closeTo(16 / 9, .01));
+    expect(tester.getTopLeft(reading).dy, closeTo(before - 100, 1));
+  });
+
+  for (final (loaded, name, ratio) in [
+    (3, 'is dropped when another picture takes the place', pixivisionWorkFallbackRatio),
+    (2, 'is kept when the page loads again', 16 / 9),
+  ]) {
+    testWidgets('a size that waits for the page to rest $name', (tester) async {
+      var second = 2;
+      await _mount(
+        tester,
+        load: (_) async => _document(blocks: [_work(1), _work(second), for (var index = 0; index < 12; index++) _paragraph('Paragraph $index. ' * 20)]),
+        size: phoneSize,
+      );
+      Finder picture(int id) =>
+          find.byWidgetPredicate((widget) => widget is AppPixivImage && widget.url == 'https://example.test/$id.jpg', skipOffstage: false);
+      ScrollPosition scroll() => tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+      await _scrollTo(tester, find.byWidgetPredicate((widget) => widget is FrostRichText && widget.text.startsWith('Paragraph 2.')));
+      await settlePilot(tester);
+      final place = tester.element(picture(2));
+      unawaited(scroll().animateTo(scroll().pixels + 40, duration: const Duration(seconds: 1), curve: Curves.linear));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      tester.widget<AppPixivImage>(picture(2)).onImageSize!(const Size(1600, 900));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      second = loaded;
+      ProviderScope.containerOf(place).invalidate(pixivisionArticleProvider);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.element(picture(loaded)), same(place), reason: 'the place is reused');
+      expect(scroll().isScrollingNotifier.value, isTrue);
+      expect(tester.getSize(picture(loaded)).aspectRatio, closeTo(pixivisionWorkFallbackRatio, .01), reason: 'nothing changes while the page moves');
+      await settlePilot(tester);
+      expect(scroll().isScrollingNotifier.value, isFalse);
+      expect(tester.getSize(picture(loaded)).aspectRatio, closeTo(ratio, .01));
+    });
+  }
+
+  testWidgets('each language shows once in its own name with the current one marked', (tester) async {
+    ArticleLink link(String title, String path) => ArticleLink(title: title, url: 'https://www.pixivision.net/$path/a/9000');
+    final document = _document(
+      blocks: [_paragraph('Text')],
+      translations: [link('ja', 'ja'), link('en', 'en'), link('zh-Hans', 'zh'), link('zh-Hant', 'zh-tw'), link('x-default', 'en')],
+    );
+    expect(pixivisionTranslations(document.article).map((item) => (item.title, item.current)), [
+      ('日本語', false),
+      ('English', true),
+      ('简体中文', false),
+      ('繁體中文', false),
+    ]);
+    await _mount(tester, load: (_) async => document);
+    await tester.tap(find.text(t.pixivision.translations).hitTestable());
+    await settlePilot(tester);
+    await tester.tap(find.text('日本語'));
+    await settlePilot(tester);
+    expect(openedLocations.last, AppLocations.pixivisionArticle('https://www.pixivision.net/ja/a/9000'));
+  });
+
+  testWidgets('the articles after the body are others, each once, two to a row on a phone', (tester) async {
+    final others = sampleArticles(count: 6);
+    final document = _document(
+      blocks: [_paragraph('Text')],
+      related: [
+        ArticleSection(title: 'Related', articles: others.take(3).toList()),
+        ArticleSection(title: 'Only this one', articles: [others.first]),
+      ],
+      monthlyRanking: others.skip(2).take(3).toList(),
+      recommended: others,
+    );
+    expect(others.first.id, document.article.id);
+    await _mount(tester, load: (_) async => document, size: const Size(390, 2400));
+    final cards = tester.widgetList<AppPixivisionCard>(find.byType(AppPixivisionCard)).map((card) => card.article.id).toList();
+    expect(cards, [for (final other in others.skip(1)) other.id]);
+    expect(find.text('Only this one'), findsNothing);
+    final first = tester.getRect(find.byType(AppPixivisionCard).at(0));
+    final second = tester.getRect(find.byType(AppPixivisionCard).at(1));
+    expect(second.top, first.top);
+    expect(second.left, greaterThan(first.right));
+    expectNoLayoutErrors(tester);
+  });
+
+  testWidgets('previous and next fit a phone at double text size', (tester) async {
+    await _mount(
+      tester,
+      load: (_) async => _document(blocks: [_paragraph('Text')]),
+      size: phoneSize,
+      textScale: 2,
+    );
+    await _scrollTo(tester, find.text(t.pixivision.next));
+    expect(find.text(t.pixivision.previous), findsOneWidget);
+    expectNoLayoutErrors(tester);
   });
 
   testWidgets('a featured work opens it; its author opens their page', (tester) async {
@@ -218,7 +454,6 @@ void main() {
                 works: const [],
                 embeds: const [],
               ),
-
             ],
             related: const [],
             monthlyRanking: const [],

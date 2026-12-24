@@ -56,6 +56,7 @@ class _PixivisionPageState extends ConsumerState<PixivisionPage> with SingleTick
 
   /// The section is remembered for the next visit to the same listing.
   void _sectionChanged() {
+    setState(() {});
     if (_tabs.indexIsChanging) return;
     ref.read(pixivisionBrowseSelectionProvider.notifier).select(url: _url, section: PixivisionSection.values[_tabs.index]);
   }
@@ -93,10 +94,13 @@ class _PixivisionPageState extends ConsumerState<PixivisionPage> with SingleTick
     final categories = ref.watch(pixivisionBrowseProvider(home)).value?.page.categories ?? const <ArticleLink>[];
     final query = _queryOf(listing);
     final category = categories.where((item) => item.url == listing).firstOrNull;
+    // A listing the categories do not name, such as a tag's, names itself. The
+    // other sections are Pixivision's own, whatever listing is open.
     final title = switch ((query, category)) {
+      _ when PixivisionSection.values[_tabs.index] != PixivisionSection.articles || listing == home => t.pixivision.allCategories,
       (final query, _) when query.isNotEmpty => query,
       (_, final category?) => category.title,
-      _ => t.pixivision.allCategories,
+      _ => pixivisionArticleTitle(ref.watch(pixivisionBrowseProvider(listing)).value?.page.title ?? ''),
     };
     FrostListSource<ArticleSummary> source(PixivisionSection section) =>
         ref.watch(pixivisionArticlesProvider((section == PixivisionSection.articles ? listing : home, section)));
@@ -107,7 +111,7 @@ class _PixivisionPageState extends ConsumerState<PixivisionPage> with SingleTick
         leading: [
           FrostTitleMenu(
             key: const ValueKey('pixivision-category'),
-            title: '${t.pixivision.title} · $title',
+            title: title.isEmpty ? t.pixivision.title : '${t.pixivision.title} · $title',
             entries: [
               FrostMenuAction(t.pixivision.allCategories, checked: listing == home, onSelected: () => _show(home)),
               for (final item in categories) FrostMenuAction(item.title, checked: listing == item.url, onSelected: () => _show(item.url)),

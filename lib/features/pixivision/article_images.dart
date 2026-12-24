@@ -1,9 +1,4 @@
-import 'dart:async';
-
-import 'package:flutter/painting.dart';
-import 'package:freepiv/core/media/logic.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixivision.dart';
-import 'package:freepiv/ui/compositions/pixiv_image.dart';
 
 /// Pixivision's images are served only to requests from its own pages.
 const pixivisionImageHeaders = {'Referer': 'https://www.pixivision.net/'};
@@ -15,28 +10,9 @@ Map<String, double> pixivisionKnownImageRatios(Article article) => Map.unmodifia
       if ((image.width ?? 0) > 0 && (image.height ?? 0) > 0) image.url: image.width! / image.height!,
 });
 
-/// Observe the same image stream used by the visible media widget, so slow
-/// sources do not trigger a second download. The listener has a finite life;
-/// the reserved slot remains stable if a ratio cannot be obtained in time.
-Future<double?> probePixivisionImageRatio(RustMediaTransport transport, String url, {Duration timeout = const Duration(seconds: 20)}) async {
-  final provider = pixivImageProviderFor(transport, url, headers: pixivisionImageHeaders);
-  final stream = provider.resolve(ImageConfiguration.empty);
-  final result = Completer<double?>();
-  late final ImageStreamListener listener;
-  listener = ImageStreamListener(
-    (info, _) {
-      final ratio = info.image.width / info.image.height;
-      info.dispose();
-      if (!result.isCompleted) result.complete(ratio.isFinite && ratio > 0 ? ratio : null);
-    },
-    onError: (Object _, StackTrace? _) {
-      if (!result.isCompleted) result.complete(null);
-    },
-  );
-  stream.addListener(listener);
-  try {
-    return await result.future.timeout(timeout, onTimeout: () => null);
-  } finally {
-    stream.removeListener(listener);
-  }
-}
+/// The shape a featured work's picture is given until its own is known. Most
+/// works Pixivision features stand upright, so the page moves least from here.
+const pixivisionWorkFallbackRatio = 0.71;
+
+/// The shape any other picture of an article is given until its own is known.
+const pixivisionImageFallbackRatio = 16 / 9;

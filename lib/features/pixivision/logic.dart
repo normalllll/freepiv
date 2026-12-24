@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import 'article_images.dart';
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:freepiv/core/services/app_settings_providers.dart';
 import 'package:freepiv/i18n/strings.g.dart';
@@ -33,12 +35,18 @@ Future<PixivisionApi> pixivisionApi(Ref ref, String language) => PixivisionApi.n
   ),
 );
 
+/// The first page of a listing, and when it was fetched.
 class PixivisionListing {
-  const PixivisionListing(this.page, {this.loadingMore = false, this.error});
+  const PixivisionListing(this.page, {required this.fetchedAt});
   final ArticlePage page;
-  final bool loadingMore;
-  final Object? error;
+  final DateTime fetchedAt;
 }
+
+/// How long the first page of a listing serves everything that shows it.
+const pixivisionListingFreshFor = Duration(minutes: 10);
+
+/// A failed page says so and waits for the reader to retry.
+Duration? pixivisionRetry(int retryCount, Object error) => null;
 
 enum PixivisionSection { articles, ranking, recommended, tags }
 
@@ -49,53 +57,18 @@ class PixivisionBrowseSelection extends _$PixivisionBrowseSelection {
   void select({required String? url, required PixivisionSection section}) => state = (url: url, section: section);
 }
 
-@riverpod
-class PixivisionBrowse extends _$PixivisionBrowse {
-  @override
-  Future<PixivisionListing> build(String url) async {
-    final retention = ref.keepAlive();
-    Timer? expiry;
-    ref.onCancel(() => expiry = Timer(const Duration(minutes: 10), retention.close));
-    ref.onResume(() => expiry?.cancel());
-    ref.onDispose(() => expiry?.cancel());
-    final language = Uri.parse(url).pathSegments.first;
-    final api = await ref.watch(pixivisionApiProvider(language).future);
-    return PixivisionListing(await api.getNextArticlePage(url: url));
-  }
-
-  Future<void> loadMore() async {
-    final current = state.asData?.value;
-    if (current == null || current.loadingMore || current.page.nextUrl == null) return;
-    final loading = PixivisionListing(current.page, loadingMore: true);
-    state = AsyncData(loading);
-    try {
-      final api = await ref.read(pixivisionApiProvider(Uri.parse(url).pathSegments.first).future);
-      final next = await api.getNextArticlePage(url: current.page.nextUrl!);
-      if (!ref.mounted || !identical(state.asData?.value, loading)) return;
-      final articles = {for (final item in current.page.articles) item.id: item};
-      for (final item in next.articles) {
-        articles[item.id] = item;
-      }
-      final old = current.page;
-      state = AsyncData(
-        PixivisionListing(
-          ArticlePage(
-            url: old.url,
-            title: old.title,
-            description: old.description,
-            articles: articles.values.toList(growable: false),
-            nextUrl: next.nextUrl == current.page.nextUrl || articles.length == current.page.articles.length ? null : next.nextUrl,
-            previousUrl: old.previousUrl,
-            monthlyRanking: old.monthlyRanking,
-            recommended: old.recommended,
-            categories: old.categories,
-          ),
-        ),
-      );
-    } catch (error) {
-      if (ref.mounted && identical(state.asData?.value, loading)) state = AsyncData(PixivisionListing(current.page, error: error));
-    }
-  }
+/// The first page of the listing at [url]: its articles and title, and what
+/// Pixivision puts on every page of a language, the categories, the monthly
+/// ranking and the recommendations. One fetch serves all of these.
+@Riverpod(retry: pixivisionRetry)
+Future<PixivisionListing> pixivisionBrowse(Ref ref, String url) async {
+  final retention = ref.keepAlive();
+  Timer? expiry;
+  ref.onCancel(() => expiry = Timer(pixivisionListingFreshFor, retention.close));
+  ref.onResume(() => expiry?.cancel());
+  ref.onDispose(() => expiry?.cancel());
+  final page = await ref.watch(pixivisionPageLoaderProvider)(url);
+  return PixivisionListing(page, fetchedAt: DateTime.now());
 }
 
 class PixivisionDocument {
@@ -104,32 +77,36 @@ class PixivisionDocument {
   final Map<String, double> imageRatios;
 }
 
-@riverpod
+@Riverpod(retry: pixivisionRetry)
 Future<PixivisionDocument> pixivisionArticle(Ref ref, String url) async {
   final api = await ref.watch(pixivisionApiProvider(Uri.parse(url).pathSegments.first).future);
   final article = await api.getArticleByUrl(url: url);
   return PixivisionDocument(article: article, imageRatios: pixivisionKnownImageRatios(article));
 }
 
-@riverpod
+@Riverpod(retry: pixivisionRetry)
 Future<TagDirectory> pixivisionTags(Ref ref, String language) async => (await ref.watch(pixivisionApiProvider(language).future)).getTagDirectory();
 
 /// Fetches one listing page of Pixivision by its address; sample data answers
 /// its own.
 final pixivisionPageLoaderProvider = Provider<Future<ArticlePage> Function(String url)>(
-  (ref) => (url) async => (await ref.read(pixivisionApiProvider(Uri.parse(url).pathSegments.first).future)).getNextArticlePage(url: url),
+  (ref) =>
+      (url) async => (await ref.read(pixivisionApiProvider(Uri.parse(url).pathSegments.first).future)).getNextArticlePage(url: url),
 );
 
 /// The articles one section of a listing shows: the latest (or a category's,
 /// or a search's) page by page from the next link; the monthly ranking and
-/// the recommendations of the page in one go. An article another page
-/// already brought is not shown twice.
+/// the recommendations in one go. An article another page already brought is
+/// not shown twice. The first page is the one the listing already has;
+/// loading it again, to refresh or to retry, always asks Pixivision.
 class PixivisionArticleListSource extends FrostCursorListSource<ArticleSummary, ArticlePage> {
-  PixivisionArticleListSource({required this.url, required this.section, required this.load});
+  PixivisionArticleListSource({required this.url, required this.section, required this.first, required this.load});
 
   final String url;
   final PixivisionSection section;
+  final Future<ArticlePage> Function({required bool fresh}) first;
   final Future<ArticlePage> Function(String url) load;
+  bool _asked = false;
   final _seen = <int>{};
   final _visited = <String>{};
 
@@ -139,7 +116,9 @@ class PixivisionArticleListSource extends FrostCursorListSource<ArticleSummary, 
     _visited
       ..clear()
       ..add(url);
-    return load(url);
+    final fresh = _asked;
+    _asked = true;
+    return first(fresh: fresh);
   }
 
   @override
@@ -168,7 +147,16 @@ class PixivisionArticleListSource extends FrostCursorListSource<ArticleSummary, 
 
 /// The list of [PixivisionArticleListSource] for a listing address and section.
 final pixivisionArticlesProvider = Provider.autoDispose.family<PixivisionArticleListSource, (String, PixivisionSection)>((ref, key) {
-  final source = PixivisionArticleListSource(url: key.$1, section: key.$2, load: ref.watch(pixivisionPageLoaderProvider));
+  final listing = pixivisionBrowseProvider(key.$1);
+  Future<ArticlePage> first({required bool fresh}) async {
+    if (fresh) ref.invalidate(listing);
+    final known = await ref.read(listing.future);
+    if (DateTime.now().difference(known.fetchedAt) < pixivisionListingFreshFor) return known.page;
+    ref.invalidate(listing);
+    return (await ref.read(listing.future)).page;
+  }
+
+  final source = PixivisionArticleListSource(url: key.$1, section: key.$2, first: first, load: ref.watch(pixivisionPageLoaderProvider));
   ref.onDispose(source.dispose);
   return source;
 });

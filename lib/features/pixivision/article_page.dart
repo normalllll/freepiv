@@ -1,12 +1,14 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freepiv/app/frost_config.dart';
 import 'package:freepiv/app/refresh/app_refresh.dart';
 import 'package:freepiv/app/router/app_route.dart';
 import 'package:freepiv/core/downloads/download_models.dart';
+import 'package:freepiv/core/media/image_size_store.dart';
 import 'package:freepiv/core/media/logic.dart';
 import 'package:freepiv/features/downloads/presentation/content_image_entries.dart';
 import 'package:freepiv/features/downloads/presentation/download_source_scope.dart';
@@ -18,6 +20,7 @@ import 'package:freepiv/features/pixivision/navigation.dart';
 import 'package:freepiv/i18n/strings.g.dart';
 import 'package:freepiv/shared/widgets/original_image_viewer_page.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixivision.dart';
+import 'package:freepiv/ui/compositions/adjacent_links.dart';
 import 'package:freepiv/ui/compositions/page_error.dart';
 import 'package:freepiv/ui/compositions/pixiv_image.dart';
 import 'package:frost_ui/frost_ui.dart';
@@ -76,16 +79,54 @@ class _PixivisionArticlePageState extends ConsumerState<PixivisionArticlePage> {
   void _open(Article article, String value) {
     final base = Uri.parse(article.url);
     final uri = base.resolve(value);
-    if (uri.fragment.isNotEmpty && uri.replace(fragment: '') == base.replace(fragment: '')) {
-      final index = article.blocks.indexWhere((block) => block.anchor == uri.fragment);
-      final target = _blocks[index]?.currentContext;
-      if (target != null) {
-        unawaited(Scrollable.ensureVisible(target, duration: FrostMotion.duration(context, FrostMotion.navigation), alignment: .05));
+    if (uri.hasFragment && uri.replace(fragment: '') == base.replace(fragment: '')) {
+      final index = pixivisionAnchorBlock(article, uri.fragment);
+      if (index == null) {
+        FrostToast.error(context.t.pixivision.openFailed);
+      } else {
+        unawaited(_scrollToBlock(index));
       }
       return;
     }
     unawaited(openPixivisionLink(context, uri.toString()));
   }
+
+  /// Scrolls block [index] to just under the page header. The list builds only
+  /// what is near the window, so a far block has no place yet: the page jumps
+  /// towards it, by the size of the blocks it has, until the list built it.
+  Future<void> _scrollToBlock(int index) async {
+    final duration = FrostMotion.duration(context, FrostMotion.navigation);
+    for (var jump = 0; jump < _maxJumps && mounted; jump++) {
+      final position = _scroll.position;
+      double? place(int block) {
+        final box = _blocks[block]?.currentContext?.findRenderObject();
+        return box == null ? null : RenderAbstractViewport.of(box).getOffsetToReveal(box, 0).offset;
+      }
+
+      if (place(index) case final offset?) {
+        final header = MediaQuery.paddingOf(_blocks[index]!.currentContext!).top;
+        final target = (offset - header - FrostGap.group).clamp(position.minScrollExtent, position.maxScrollExtent);
+        if (duration == Duration.zero) return position.jumpTo(target);
+        return position.animateTo(target, duration: duration, curve: Curves.easeInOut);
+      }
+      final built = [
+        for (final block in _blocks.keys)
+          if (place(block) case final offset?) (block, offset),
+      ]..sort((a, b) => a.$1.compareTo(b.$1));
+      final forward = built.isEmpty || index > built.last.$1;
+      final near = built.isEmpty ? null : (forward ? built.last : built.first);
+      final each = built.length < 2 ? position.viewportDimension : (built.last.$2 - built.first.$2) / (built.last.$1 - built.first.$1);
+      final guess = near == null ? position.pixels + position.viewportDimension : near.$2 + each * (index - near.$1);
+      final least = position.pixels + (forward ? 1 : -1) * position.viewportDimension / 2;
+      final next = (forward ? math.max(guess, least) : math.min(guess, least)).clamp(position.minScrollExtent, position.maxScrollExtent);
+      if (next == position.pixels) return;
+      position.jumpTo(next);
+      await WidgetsBinding.instance.endOfFrame;
+    }
+  }
+
+  /// Far more jumps than the longest article takes.
+  static const _maxJumps = 60;
 
   Future<void> _refresh() async {
     ref.invalidate(pixivisionArticleProvider(widget.url));
@@ -111,7 +152,10 @@ class _PixivisionArticlePageState extends ConsumerState<PixivisionArticlePage> {
           if (article != null && article.translations.isNotEmpty)
             FrostToolbarItem.menu(
               label: t.pixivision.translations,
-              entries: [for (final item in article.translations) FrostMenuAction(item.title, onSelected: () => _open(article, item.url))],
+              entries: [
+                for (final item in pixivisionTranslations(article))
+                  FrostMenuAction(item.title, checked: item.current, onSelected: item.current ? () {} : () => _open(article, item.url)),
+              ],
               priority: FrostToolbarPriority.low,
             ),
           FrostToolbarItem.action(
@@ -125,7 +169,12 @@ class _PixivisionArticlePageState extends ConsumerState<PixivisionArticlePage> {
       ),
     );
     final body = article == null
-        ? [KeyedSubtree(key: _headKey, child: _Head(summary: widget.summary))]
+        ? [
+            KeyedSubtree(
+              key: _headKey,
+              child: _Head(summary: widget.summary),
+            ),
+          ]
         : [
             KeyedSubtree(
               key: _headKey,
@@ -150,40 +199,39 @@ class _PixivisionArticlePageState extends ConsumerState<PixivisionArticlePage> {
                 children: [for (final tag in article.tags) FrostTag(label: '#${tag.name}', onPressed: () => _open(article, tag.url))],
               ),
             if (article.previousUrl != null || article.nextUrl != null)
-              Row(
-                spacing: FrostGap.related,
-                children: [
-                  if (article.previousUrl case final url?)
-                    FrostButton.outlined(label: t.pixivision.previous, icon: PivIcons.chevronLeft, onPressed: () => _open(article, url)),
-                  const Spacer(),
-                  if (article.nextUrl case final url?)
-                    FrostButton.outlined(label: t.pixivision.next, icon: PivIcons.chevronRight, onPressed: () => _open(article, url)),
-                ],
+              AppAdjacentLinks(
+                previous: switch (article.previousUrl) {
+                  final url? => (label: t.pixivision.previous, onPressed: () => _open(article, url)),
+                  null => null,
+                },
+                next: switch (article.nextUrl) {
+                  final url? => (label: t.pixivision.next, onPressed: () => _open(article, url)),
+                  null => null,
+                },
               ),
-            for (final section in [
+            for (final section in pixivisionMoreArticles(article, [
               ...article.related,
               ArticleSection(title: t.pixivision.ranking, articles: article.monthlyRanking),
               ArticleSection(title: t.pixivision.recommended, articles: article.recommended),
-            ])
-              if (section.articles.isNotEmpty)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: FrostGap.related,
-                  children: [
-                    FrostSectionHeader(
-                      title: section.title,
-                      actionLabel: section.url == null ? null : t.pixivision.loadMore,
-                      onAction: switch (section.url) {
-                        final url? => () => _open(article, url),
-                        null => null,
-                      },
-                    ),
-                    FrostGrid(
-                      minItemWidth: _relatedWidth,
-                      children: [for (final item in section.articles) AppPixivisionCard(article: item)],
-                    ),
-                  ],
-                ),
+            ]))
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: FrostGap.related,
+                children: [
+                  FrostSectionHeader(
+                    title: section.title,
+                    actionLabel: section.url == null ? null : t.pixivision.loadMore,
+                    onAction: switch (section.url) {
+                      final url? => () => _open(article, url),
+                      null => null,
+                    },
+                  ),
+                  FrostGrid(
+                    minItemWidth: _relatedWidth,
+                    children: [for (final item in section.articles) AppPixivisionCard(article: item)],
+                  ),
+                ],
+              ),
           ];
     final page = AppRefreshScope(
       onRefresh: _refresh,
@@ -197,6 +245,9 @@ class _PixivisionArticlePageState extends ConsumerState<PixivisionArticlePage> {
           builder: (context, physics, locators) => FrostLoadingScrollView(
             controller: _scroll,
             physics: physics,
+            // A picture says its shape in its first bytes: started a window
+            // ahead, most take their place before they are seen.
+            cacheExtent: MediaQuery.sizeOf(context).height,
             slivers: [
               const FrostChromeSpacer(),
               ?locators.sliverHeader,
@@ -228,8 +279,64 @@ class _PixivisionArticlePageState extends ConsumerState<PixivisionArticlePage> {
     return DownloadSourceScope(source: source, child: page);
   }
 
-  /// Related article cards share a row at this width.
-  static const _relatedWidth = 220.0;
+  /// Related article cards share a row at this width, two on a phone.
+  static const _relatedWidth = 160.0;
+}
+
+/// The block [fragment] of an article's address points to: the one it names,
+/// or the one that holds the element it names, or the next after it when that
+/// one shows nothing. Null when nothing in the article has the name; an empty
+/// one is the start of the article.
+int? pixivisionAnchorBlock(Article article, String fragment) {
+  String name;
+  try {
+    name = Uri.decodeComponent(fragment);
+  } on ArgumentError {
+    name = fragment;
+  }
+  final blocks = article.blocks;
+  final named = name.isEmpty
+      ? 0
+      : switch (blocks.indexWhere((block) => block.anchor == name || block.anchor == fragment)) {
+          -1 => blocks.indexWhere(
+            (block) =>
+                html.parseFragment(block.html).querySelectorAll('[id], a[name]').any((element) => element.id == name || element.attributes['name'] == name),
+          ),
+          final index => index,
+        };
+  if (named < 0) return null;
+  final shown = blocks.indexWhere((block) => pixivisionBlockHasContent(block, headBanner: article.thumbnail), named);
+  return shown < 0 ? null : shown;
+}
+
+/// What each language of Pixivision calls itself, by its path.
+const _languageNames = {'ja': '日本語', 'en': 'English', 'zh': '简体中文', 'zh-tw': '繁體中文', 'ko': '한국어', 'th': 'ภาษาไทย', 'ms': 'Bahasa Melayu'};
+
+/// The languages [article] is in, each once and in its own name, with the one
+/// it is shown in marked. Pixivision also lists a default, which is one of them.
+List<({String title, String url, bool current})> pixivisionTranslations(Article article) {
+  String path(String url) => Uri.tryParse(url)?.pathSegments.firstOrNull ?? '';
+  final current = path(article.url);
+  final seen = <String>{};
+  return [
+    for (final item in article.translations)
+      if (seen.add(path(item.url))) (title: _languageNames[path(item.url)] ?? item.title, url: item.url, current: path(item.url) == current),
+  ];
+}
+
+/// [sections] without [article] itself or an article an earlier one shows, and
+/// without those that this leaves empty.
+List<ArticleSection> pixivisionMoreArticles(Article article, List<ArticleSection> sections) {
+  final seen = {article.id};
+  return [
+    for (final section in sections)
+      if ([
+            for (final item in section.articles)
+              if (seen.add(item.id)) item,
+          ]
+          case final articles when articles.isNotEmpty)
+        ArticleSection(title: section.title, url: section.url, articles: articles),
+  ];
 }
 
 /// The title, the category and date, the banner and the opening. Whatever the
@@ -281,10 +388,7 @@ class _Head extends StatelessWidget {
           _ArticleImage(url: banner, title: title, ratio: pixivisionBannerRatio)
         else if (loaded == null)
           const FrostMediaFrame(aspectRatio: pixivisionBannerRatio, child: SizedBox.expand()),
-        if (opening != null)
-          FrostText(opening, content: true)
-        else if (loaded == null)
-          const _OpeningSkeleton(),
+        if (opening != null) FrostText(opening, content: true) else if (loaded == null) const _OpeningSkeleton(),
       ],
     );
     return known ? column : column.frostSkeleton(true);
@@ -321,8 +425,12 @@ String? pixivisionHeaderDescription(Article article) {
 
 /// The images of [block] that the body shows: not the picture the header's
 /// banner already is.
-List<ArticleImage> pixivisionBodyImages(ArticleBlock block, String? headBanner) =>
-    headBanner == null ? block.images : [for (final image in block.images) if (!_sameImage(image.url, headBanner)) image];
+List<ArticleImage> pixivisionBodyImages(ArticleBlock block, String? headBanner) => headBanner == null
+    ? block.images
+    : [
+        for (final image in block.images)
+          if (!_sameImage(image.url, headBanner)) image,
+      ];
 
 bool _sameImage(String left, String right) {
   final first = Uri.tryParse(left);
@@ -499,7 +607,9 @@ class _ArticleTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final headed = rows.first.every((cell) => cell.localName == 'th');
-    final body = [for (final row in headed ? rows.skip(1) : rows) [for (final cell in row) _text(cell)]];
+    final body = [
+      for (final row in headed ? rows.skip(1) : rows) [for (final cell in row) _text(cell)],
+    ];
     final width = rows.map((row) => row.length).reduce(math.max);
     final header = [for (var column = 0; column < width; column++) headed && column < rows.first.length ? _text(rows.first[column]) : ''];
     return FrostTable<List<String>>(
@@ -554,7 +664,13 @@ class _FeaturedWork extends ConsumerWidget {
         if (work.preview case final preview? when headBanner == null || !_sameImage(preview, headBanner!))
           Padding(
             padding: const EdgeInsets.only(top: FrostGap.related),
-            child: _ArticleImage(url: preview, title: work.title, ratio: imageRatios[preview], onPressed: () => onLink(work.url)),
+            child: _ArticleImage(
+              url: preview,
+              title: work.title,
+              ratio: imageRatios[preview],
+              fallbackRatio: pixivisionWorkFallbackRatio,
+              onPressed: () => onLink(work.url),
+            ),
           ),
       ],
     );
@@ -582,15 +698,25 @@ class _FeaturedWork extends ConsumerWidget {
   return (name: name.isEmpty ? t.pixivision.userId(id: id.toString()) : name, avatar: avatar);
 }
 
-/// An image of an article: at its known shape, else at [ratio] or a wide
-/// frame until it has loaded and its shape is read once. Its menu downloads
-/// or copies it; a tap opens it in the image viewer, or runs [onPressed].
+/// An image of an article, at [ratio] where the article gives it, else at the
+/// shape it had when last seen, else at [fallbackRatio] until its first bytes
+/// say what it is. A picture above the window takes its shape without moving
+/// what is being read. Its menu downloads or copies it; a tap opens it in the
+/// image viewer, or runs [onPressed].
 class _ArticleImage extends ConsumerStatefulWidget {
-  const _ArticleImage({required this.url, required this.title, this.ratio, this.onPressed, this.fit = BoxFit.contain});
+  const _ArticleImage({
+    required this.url,
+    required this.title,
+    this.ratio,
+    this.fallbackRatio = pixivisionImageFallbackRatio,
+    this.onPressed,
+    this.fit = BoxFit.contain,
+  });
 
   final String url;
   final String title;
   final double? ratio;
+  final double fallbackRatio;
   final VoidCallback? onPressed;
 
   final BoxFit fit;
@@ -600,18 +726,86 @@ class _ArticleImage extends ConsumerStatefulWidget {
 }
 
 class _ArticleImageState extends ConsumerState<_ArticleImage> {
-  double? _probed;
+  late double? _known = _remembered();
+
+  /// The scroll whose rest the shape [_late] waits for.
+  ScrollPosition? _waiting;
+  double? _late;
+
+  double? _remembered() => switch (ref.read(imageSizeStoreProvider).sizeOf(widget.url)) {
+    final size? => size.width / size.height,
+    null => null,
+  };
 
   @override
-  void initState() {
-    super.initState();
-    if (widget.ratio == null) unawaited(_probe());
+  void didUpdateWidget(_ArticleImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.url == widget.url) return;
+    // A size still waiting for the page to rest is the previous picture's.
+    _stopWaiting();
+    _known = _remembered();
   }
 
-  Future<void> _probe() async {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // A page that loads again scrolls on under a new position; the old one
+    // never tells that it rests.
+    if (_late case final late? when Scrollable.maybeOf(context)?.position != _waiting) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && late == _late) _reshape(late);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _stopWaiting();
+    super.dispose();
+  }
+
+  void _measured(Size size) {
+    if (size.isEmpty) return;
     final url = widget.url;
-    final ratio = await probePixivisionImageRatio(ref.read(rustMediaTransportProvider), url);
-    if (mounted && ratio != null && url == widget.url) setState(() => _probed = ratio);
+    unawaited(ref.read(imageSizeStoreProvider).record(url, size));
+    // The picture may report while the page is building.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && url == widget.url) _reshape(size.width / size.height);
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  /// Takes the shape [ratio]. A picture wholly above the window moves the page
+  /// by what it grew, so what is on screen stays; one passed in a fling, which
+  /// nothing can move, waits until the page rests.
+  void _reshape(double ratio) {
+    _stopWaiting();
+    final old = _known ?? widget.fallbackRatio;
+    if (ratio == old) return;
+    final position = Scrollable.maybeOf(context)?.position;
+    final box = context.findRenderObject();
+    if (position != null && box is RenderBox && box.hasSize) {
+      final bottom = box.localToGlobal(Offset(0, box.size.height), ancestor: RenderAbstractViewport.of(box)).dy;
+      if (bottom <= MediaQuery.paddingOf(context).top) {
+        if (position.isScrollingNotifier.value) {
+          _late = ratio;
+          _waiting = position..isScrollingNotifier.addListener(_rested);
+          return;
+        }
+        position.correctBy(math.max(box.size.width / ratio - box.size.width / old, -position.pixels));
+      }
+    }
+    setState(() => _known = ratio);
+  }
+
+  void _rested() {
+    if (_late case final late? when !_waiting!.isScrollingNotifier.value) _reshape(late);
+  }
+
+  void _stopWaiting() {
+    _waiting?.isScrollingNotifier.removeListener(_rested);
+    _waiting = null;
+    _late = null;
   }
 
   void _view() => unawaited(
@@ -634,7 +828,7 @@ class _ArticleImageState extends ConsumerState<_ArticleImage> {
 
   @override
   Widget build(BuildContext context) {
-    final ratio = widget.ratio ?? _probed ?? 16 / 9;
+    final ratio = widget.ratio ?? _known ?? widget.fallbackRatio;
     return FrostContextMenuRegion(
       entries: contentImageMenu(context, ref.read(rustMediaTransportProvider), url: widget.url, title: widget.title, headers: pixivisionImageHeaders),
       child: Semantics(
@@ -649,6 +843,7 @@ class _ArticleImageState extends ConsumerState<_ArticleImage> {
             fit: widget.fit,
             headers: pixivisionImageHeaders,
             semanticLabel: widget.title,
+            onImageSize: widget.ratio == null ? _measured : null,
             // The card decoded the cover at its layout size; the same request is reused.
             decodeAtLayoutSize: widget.fit == BoxFit.cover,
           ),
