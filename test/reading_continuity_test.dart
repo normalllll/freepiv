@@ -14,6 +14,8 @@ import 'package:freepiv/core/services/pixiv_service.dart';
 import 'package:freepiv/dev/sample_data.dart';
 import 'package:freepiv/dev/sample_images.dart';
 import 'package:freepiv/features/fanbox/logic.dart';
+import 'package:freepiv/features/novel/presentation/detail/widgets/novel_series_block.dart';
+import 'package:freepiv/features/novel/presentation/reader/novel_reader_page.dart';
 import 'package:freepiv/features/pixivision/logic.dart';
 import 'package:freepiv/features/ranking/logic/ranking_logic.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/enums.dart';
@@ -70,6 +72,33 @@ Map<String, double> _seen(WidgetTester tester) => {
 };
 
 void main() {
+  testWidgets('reading on to the next novel shows in the series of the page it began from', (tester) async {
+    await _mount(tester);
+    await _open(tester, AppLocations.novel(70000));
+    final series = find.byType(NovelSeriesBlock, skipOffstage: false);
+    // Every row has the room of a bar; only a novel begun shows one.
+    int bars() => [
+      for (final bar in find.descendant(of: series, matching: find.byType(FrostProgressBar, skipOffstage: false)).evaluate())
+        if (bar.findAncestorWidgetOfExactType<Opacity>()!.opacity == 1) bar,
+    ].length;
+    expect(bars(), 0);
+
+    await _open(tester, AppLocations.novelReader(70000));
+    NovelReaderContentState reader() => tester.state<NovelReaderContentState>(find.byType(NovelReaderContent));
+    reader().controller!.goToEnd();
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('reader-end-next')));
+    await _settle(tester);
+    expect(tester.widget<NovelReaderContent>(find.byType(NovelReaderContent)).detail.novel.id, 70001);
+    reader().controller!.nextScreen();
+    await _settle(tester);
+
+    AppRouter.router.pop();
+    await _settle(tester);
+    expect(find.byType(NovelReaderContent), findsNothing);
+    expect(bars(), 2, reason: 'the novel it began with, and the one read on to');
+  });
+
   group('a failed refresh', () {
     const failure = 'offline';
     final article = AppLocations.pixivisionArticle('https://www.pixivision.net/en/a/9000');

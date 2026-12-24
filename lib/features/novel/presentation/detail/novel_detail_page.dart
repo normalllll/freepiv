@@ -13,7 +13,6 @@ import 'package:freepiv/features/comments/logic/work_comments_source.dart';
 import 'package:freepiv/features/comments/presentation/comment_thread_item.dart';
 import 'package:freepiv/features/downloads/presentation/download_source_scope.dart';
 import 'package:freepiv/features/novel/logic/novel_detail_logic.dart';
-import 'package:freepiv/features/novel/logic/novel_series_progress.dart';
 import 'package:freepiv/features/novel/logic/novel_structure.dart';
 import 'package:freepiv/features/novel/logic/reading_progress.dart';
 import 'package:freepiv/features/novel/presentation/detail/widgets/novel_about.dart';
@@ -140,14 +139,6 @@ class _NovelDetailContentState extends ConsumerState<NovelDetailContent> {
     if (gone != _titleGone) setState(() => _titleGone = gone);
   }
 
-  Future<void> _read() async {
-    await GoRouter.of(context).pushOrReturn(AppLocations.novelReader(_novel.id), extra: _novel);
-    if (!mounted) return;
-    // The reader may have moved the progress of this novel in its series.
-    ref.invalidate(novelBatchReadingProgressProvider);
-    setState(() {});
-  }
-
   @override
   Widget build(BuildContext context) {
     final t = context.t;
@@ -158,7 +149,7 @@ class _NovelDetailContentState extends ConsumerState<NovelDetailContent> {
     final phone = FrostSizeClass.of(context) == FrostSizeClass.compact;
     final readLabel = progress == null ? t.novel.detail.startReading : t.novel.detail.continueReading(percent: progress.percent);
     final related = ref.watch(novelRelatedWorksProvider(_novel.id));
-    void read() => unawaited(_read());
+    void read() => unawaited(GoRouter.of(context).pushOrReturn(AppLocations.novelReader(_novel.id), extra: _novel));
     final onRead = readable ? read : null;
     final textFailed = text.hasError && !text.isLoading;
     final structure = ref.watch(novelStructureProvider(_novel.id));

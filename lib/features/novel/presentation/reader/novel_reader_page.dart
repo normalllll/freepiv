@@ -24,6 +24,7 @@ import 'package:freepiv/features/novel/domain/novel_text.dart';
 import 'package:freepiv/features/novel/domain/reader_model.dart';
 import 'package:freepiv/features/novel/logic/novel_detail_logic.dart';
 import 'package:freepiv/features/novel/logic/novel_marker_logic.dart';
+import 'package:freepiv/features/novel/logic/novel_series_progress.dart';
 import 'package:freepiv/features/novel/logic/reading_progress.dart';
 import 'package:freepiv/features/novel/presentation/detail/widgets/novel_not_found_page.dart';
 import 'package:freepiv/features/novel/presentation/novel_download_source.dart';
@@ -283,10 +284,13 @@ class NovelReaderContentState extends ConsumerState<NovelReaderContent> with Wid
         save: (offset, totalLength, depth) async {
           if (_accountChanged) return;
           await saveReadingProgress(account, novelId, offset: offset, totalLength: totalLength, depth: depth);
-          // The detail page under the reader shows the progress; the scope of
-          // an account that was switched away from while saving is gone.
+          // The page under the reader shows the progress, of this novel or of
+          // one before it in the series; the scope of an account that was
+          // switched away from while saving is gone.
           if (_accountChanged) return;
-          container.invalidate(novelReadingProgressProvider(novelId));
+          container
+            ..invalidate(novelReadingProgressProvider(novelId))
+            ..invalidate(novelBatchReadingProgressProvider);
         },
       );
     });
