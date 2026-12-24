@@ -141,7 +141,11 @@ void main() {
     await _mount(tester, plans: true);
     expect(tester.widget<FrostTabBar>(find.byType(FrostTabBar)).controller!.index, 1);
     final page = find.byType(FrostPageHeader);
-    expect(find.descendant(of: page, matching: find.text('Studio Kite')), findsNothing, reason: 'the header holds nothing at the top');
+    expect(
+      find.descendant(of: page, matching: find.text('Studio Kite')),
+      findsNothing,
+      reason: 'the header holds nothing at the top',
+    );
     bool named() => tester
         .widget<Visibility>(
           find
@@ -158,7 +162,10 @@ void main() {
   });
 
   testWidgets('while every post is being collected, Download all is off and says so', (tester) async {
-    await _mount(tester, collecting: {'sample_creator': (source: fanboxCreatorDownloadSource(sampleFanboxCreator('sample_creator')), posts: 3, startedAt: DateTime(2026, 11, 7))});
+    await _mount(
+      tester,
+      collecting: {'sample_creator': (source: fanboxCreatorDownloadSource(sampleFanboxCreator('sample_creator')), posts: 3, startedAt: DateTime(2026, 11, 7))},
+    );
     final header = tester.widget<AppIdentityHeader>(find.byType(AppIdentityHeader));
     final download = header.more.whereType<FrostMenuAction>().first;
     expect(download.label, t.fanboxPage.collecting);
@@ -199,6 +206,31 @@ void main() {
     await tester.tap(find.text(t.common.retry));
     await settlePilot(tester);
     expect(find.text('@sample_creator'), findsOneWidget);
+  });
+
+  testWidgets('the tabs stay put when a creator with a longer description arrives', (tester) async {
+    for (final size in [phoneSize, desktopSize]) {
+      final answer = Completer<FanboxCreator>();
+      final sample = sampleFanboxCreator('sample_creator');
+      await _mount(tester, load: (_) => answer.future, size: size);
+      final tabs = find.byType(FrostTabBar);
+      final before = tester.getTopLeft(tabs).dy;
+      answer.complete(
+        FanboxCreator(
+          user: sample.user,
+          creatorId: sample.creatorId,
+          description: List.filled(6, 'What this creator draws, and how often it is posted here.').join('\n'),
+          isFollowed: sample.isFollowed,
+          isSupported: sample.isSupported,
+          hasAdultContent: sample.hasAdultContent,
+          profileLinks: sample.profileLinks,
+          profileImages: sample.profileImages,
+        ),
+      );
+      await settlePilot(tester);
+      expect(find.text(sample.user.name), findsWidgets);
+      expect(tester.getTopLeft(tabs).dy, before, reason: '$size');
+    }
   });
 
   testWidgets('a long name fits a phone at double text size', (tester) async {

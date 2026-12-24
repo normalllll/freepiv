@@ -730,6 +730,15 @@ class _Translations$fanbox$ja_JP extends Translations$fanbox$en_US {
 	@override String get sessionExpired => 'FANBOX セッションが無効か期限切れです。再ログインしてください。';
 	@override String get requestFailed => 'FANBOX を読み込めません。接続を確認して再試行してください。';
 	@override String get accessDenied => 'FANBOX がリクエストを拒否しました。閲覧権限を確認するかサイトを開いてください。';
+	@override String get environmentBlocked => 'FANBOX が現在の環境からのリクエストを拒否しました。ネットワークやプロキシが原因の可能性があります。';
+	@override String get sessionKeyRequired => 'FANBOX は、ブラウザでログイン状態のセキュリティ確認を済ませるまで投稿を開けません。このアプリではその確認ができません。閲覧権限がないという意味ではありません。';
+	@override String get postRefused => 'この投稿を開けませんでした';
+	@override String get plansUnlocking => 'この投稿を閲覧できるプラン';
+	@override String get plansLower => 'この投稿を閲覧できないプラン';
+	@override String noPlanUnlocks({required Object fee}) => '現在、月額 ¥${fee} 以上のプランはありません';
+	@override String postId({required Object id}) => '投稿 ${id}';
+	@override String get removeSaved => '保存から削除';
+	@override String get removeSavedConfirm => 'この投稿を保存した投稿から削除しますか？';
 	@override String get rateLimited => 'リクエストが多すぎます。しばらくお待ちください。';
 	@override String get loginFailed => 'セッションを確認できません。Cookie とプロキシ設定を確認してください。';
 	@override String get working => '処理中';
@@ -2870,6 +2879,15 @@ extension on TranslationsJaJp {
 			'fanbox.sessionExpired' => 'FANBOX セッションが無効か期限切れです。再ログインしてください。',
 			'fanbox.requestFailed' => 'FANBOX を読み込めません。接続を確認して再試行してください。',
 			'fanbox.accessDenied' => 'FANBOX がリクエストを拒否しました。閲覧権限を確認するかサイトを開いてください。',
+			'fanbox.environmentBlocked' => 'FANBOX が現在の環境からのリクエストを拒否しました。ネットワークやプロキシが原因の可能性があります。',
+			'fanbox.sessionKeyRequired' => 'FANBOX は、ブラウザでログイン状態のセキュリティ確認を済ませるまで投稿を開けません。このアプリではその確認ができません。閲覧権限がないという意味ではありません。',
+			'fanbox.postRefused' => 'この投稿を開けませんでした',
+			'fanbox.plansUnlocking' => 'この投稿を閲覧できるプラン',
+			'fanbox.plansLower' => 'この投稿を閲覧できないプラン',
+			'fanbox.noPlanUnlocks' => ({required Object fee}) => '現在、月額 ¥${fee} 以上のプランはありません',
+			'fanbox.postId' => ({required Object id}) => '投稿 ${id}',
+			'fanbox.removeSaved' => '保存から削除',
+			'fanbox.removeSavedConfirm' => 'この投稿を保存した投稿から削除しますか？',
 			'fanbox.rateLimited' => 'リクエストが多すぎます。しばらくお待ちください。',
 			'fanbox.loginFailed' => 'セッションを確認できません。Cookie とプロキシ設定を確認してください。',
 			'fanbox.working' => '処理中',
@@ -3084,6 +3102,8 @@ extension on TranslationsJaJp {
 			'profileEdit.website' => 'ウェブサイト',
 			'profileEdit.twitter' => 'Twitter',
 			'profileEdit.bio' => '自己紹介',
+			_ => null,
+		} ?? switch (path) {
 			'profileEdit.save' => '保存',
 			'profileEdit.saved' => '保存しました',
 			'profileEdit.failed' => '保存できませんでした',
@@ -3093,8 +3113,6 @@ extension on TranslationsJaJp {
 			'profileEdit.keepEditing' => '編集を続ける',
 			'profileEdit.avatar' => 'プロフィール画像',
 			'profileEdit.avatarChange' => '画像を変更',
-			_ => null,
-		} ?? switch (path) {
 			'profileEdit.avatarHint' => 'JPEG / PNG / WebP、30 MB まで',
 			'profileEdit.avatarWorking' => '画像を準備しています',
 			'profileEdit.avatarChanged' => '変更済み。保存すると反映されます',

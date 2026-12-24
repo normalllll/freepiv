@@ -9,10 +9,10 @@ import 'package:freepiv/core/utils/text_format.dart';
 import 'package:freepiv/features/fanbox/logic.dart';
 import 'package:freepiv/features/fanbox/login_panel.dart';
 import 'package:freepiv/features/fanbox/navigation.dart' show FanboxGroup, fanboxSectionLabel, fanboxSectionTitle;
-import 'package:freepiv/features/fanbox/fanbox_actions.dart' show openFanboxCreator, openFanboxPost, openFanboxTag;
+import 'package:freepiv/features/fanbox/fanbox_actions.dart' show fanboxError, fanboxPostUrl, openFanboxCreator, openFanboxLink, openFanboxPost, openFanboxTag;
 import 'package:freepiv/features/fanbox/fanbox_plans.dart';
 import 'package:freepiv/i18n/strings.g.dart';
-import 'package:freepiv/src/rust/third_party/pixiv_rs/fanbox.dart' show FanboxNotice, FanboxPost, FanboxUser;
+import 'package:freepiv/src/rust/third_party/pixiv_rs/fanbox.dart' show FanboxNotice, FanboxPost, FanboxTag, FanboxUser;
 import 'package:freepiv/ui/compositions/content_rows.dart';
 import 'package:freepiv/ui/compositions/fanbox_rows.dart';
 import 'package:freepiv/ui/compositions/skeletons.dart';
@@ -184,7 +184,7 @@ class _FanboxBrowsePageState extends ConsumerState<FanboxBrowsePage> {
             FrostMenuAction(
               t.fanboxPage.accountSettings,
               leading: const FrostGlyph.icon(PivIcons.settings),
-              onSelected: () => unawaited(GoRouter.of(context).push(AppRoute.settings.path)),
+              onSelected: () => unawaited(GoRouter.of(context).push(AppLocations.settings(account: true))),
             ),
           ],
         ),
@@ -332,11 +332,7 @@ class FanboxEntryView extends ConsumerWidget {
         onCreator: () => openFanboxCreator(context, post.creatorId),
       ),
       FanboxBookmarkEntry(:final postId) => switch (ref.watch(fanboxPostProvider(postId))) {
-        AsyncError(:final error, isLoading: false) => FrostCompactMessage.error(
-          error: error,
-          actionLabel: t.fanbox.retry,
-          onAction: () => ref.invalidate(fanboxPostProvider(postId)),
-        ),
+        AsyncError(:final error, isLoading: false) => _FailedBookmark(postId: postId, error: error),
         AsyncValue(:final value?) => AppFanboxPostCard(
           post: value,
           onOpen: () => openFanboxPost(context, value.id, summary: value),
@@ -374,6 +370,77 @@ class FanboxEntryView extends ConsumerWidget {
         },
       ),
     };
+  }
+}
+
+/// A saved post that could not load: what it was called when last seen, or its
+/// number, why it failed, and the ways on: another try, the post on the web,
+/// and taking it off the list.
+class _FailedBookmark extends ConsumerWidget {
+  const _FailedBookmark({required this.postId, required this.error});
+
+  final String postId;
+  final Object error;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.t;
+    final known = ref.watch(fanboxSavedPostsProvider).value?[postId];
+    return FrostSurface(
+      role: FrostSurfaceRole.module,
+      borderRadius: BorderRadius.circular(FrostRadius.lg),
+      child: Padding(
+        padding: const EdgeInsets.all(FrostGap.group),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: FrostGap.related,
+          children: [
+            FrostText(
+              known?.title ?? t.fanbox.postId(id: postId),
+              content: known != null,
+              role: FrostTextRole.headline,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            if (known != null)
+              FrostText(
+                known.creatorName.isEmpty ? known.creatorId : known.creatorName,
+                content: true,
+                role: FrostTextRole.footnote,
+                tone: FrostTextTone.secondary,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            FrostText(fanboxError(context, error), role: FrostTextRole.footnote, tone: FrostTextTone.negative),
+            Wrap(
+              spacing: FrostGap.related,
+              runSpacing: FrostGap.related,
+              children: [
+                FrostButton(label: t.fanbox.retry, onPressed: () => ref.invalidate(fanboxPostProvider(postId))),
+                if (known != null)
+                  FrostButton.outlined(
+                    label: t.fanbox.openOriginal,
+                    onPressed: () => unawaited(openFanboxLink(context, fanboxPostUrl(known.creatorId, postId))),
+                  ),
+                FrostButton.quiet(
+                  label: t.fanbox.removeSaved,
+                  onPressed: () async {
+                    final bookmarks = ref.read(fanboxBookmarksProvider.notifier);
+                    final confirmed = await showFrostConfirm(
+                      context: context,
+                      title: t.fanbox.removeSavedConfirm,
+                      confirmLabel: t.fanbox.removeSaved,
+                      destructive: true,
+                    );
+                    if (confirmed) await bookmarks.remove(postId);
+                  },
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -417,8 +484,23 @@ class FanboxCollectionSkeleton extends StatelessWidget {
   /// A post card is never shorter than this.
   static const _shortestCard = 160.0;
 
+  /// A tag is one line, never lower than this.
+  static const _tagRow = 40.0;
+
   @override
   Widget build(BuildContext context) {
+    if (section == FanboxSection.searchTags) {
+      return appBones(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: FrostGap.related,
+          children: [
+            for (var index = 0; index < appSkeletonCount(context, shortestExtent: _tagRow); index++)
+              const FanboxEntryView(entry: FanboxTagEntry(FanboxTag(name: 'A tag name', count: 1000))),
+          ],
+        ),
+      );
+    }
     if (!_posts.contains(section)) return const AppRowsSkeleton();
     final cards = appSkeletonCount(context, shortestExtent: _shortestCard);
     return Column(

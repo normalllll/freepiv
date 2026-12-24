@@ -732,6 +732,15 @@ class Translations$fanbox$en_US {
 	String get sessionExpired => 'Your FANBOX session is invalid or expired. Please sign in again.';
 	String get requestFailed => 'Unable to load FANBOX. Check your connection or retry.';
 	String get accessDenied => 'FANBOX denied this request. Check your access or open the website.';
+	String get environmentBlocked => 'FANBOX refused the request from the current environment. Your network or proxy may be the reason.';
+	String get sessionKeyRequired => 'FANBOX opens posts only after a security check of your sign-in in a browser. This app cannot do that check. It does not mean the post is closed to you.';
+	String get postRefused => 'This post could not be opened';
+	String get plansUnlocking => 'Plans that unlock this post';
+	String get plansLower => 'Plans that do not include this post';
+	String noPlanUnlocks({required Object fee}) => 'No plan offered now reaches ¥${fee}/month';
+	String postId({required Object id}) => 'Post ${id}';
+	String get removeSaved => 'Remove from saved';
+	String get removeSavedConfirm => 'Remove this post from your saved posts?';
 	String get rateLimited => 'Too many requests. Please try again later.';
 	String get loginFailed => 'Could not validate the session. Check the Cookie and proxy settings.';
 	String get working => 'Working';
@@ -2872,6 +2881,15 @@ extension on Translations {
 			'fanbox.sessionExpired' => 'Your FANBOX session is invalid or expired. Please sign in again.',
 			'fanbox.requestFailed' => 'Unable to load FANBOX. Check your connection or retry.',
 			'fanbox.accessDenied' => 'FANBOX denied this request. Check your access or open the website.',
+			'fanbox.environmentBlocked' => 'FANBOX refused the request from the current environment. Your network or proxy may be the reason.',
+			'fanbox.sessionKeyRequired' => 'FANBOX opens posts only after a security check of your sign-in in a browser. This app cannot do that check. It does not mean the post is closed to you.',
+			'fanbox.postRefused' => 'This post could not be opened',
+			'fanbox.plansUnlocking' => 'Plans that unlock this post',
+			'fanbox.plansLower' => 'Plans that do not include this post',
+			'fanbox.noPlanUnlocks' => ({required Object fee}) => 'No plan offered now reaches ¥${fee}/month',
+			'fanbox.postId' => ({required Object id}) => 'Post ${id}',
+			'fanbox.removeSaved' => 'Remove from saved',
+			'fanbox.removeSavedConfirm' => 'Remove this post from your saved posts?',
 			'fanbox.rateLimited' => 'Too many requests. Please try again later.',
 			'fanbox.loginFailed' => 'Could not validate the session. Check the Cookie and proxy settings.',
 			'fanbox.working' => 'Working',
@@ -3086,6 +3104,8 @@ extension on Translations {
 			'profileEdit.website' => 'Website',
 			'profileEdit.twitter' => 'Twitter',
 			'profileEdit.bio' => 'Bio',
+			_ => null,
+		} ?? switch (path) {
 			'profileEdit.save' => 'Save',
 			'profileEdit.saved' => 'Saved',
 			'profileEdit.failed' => 'Could not save',
@@ -3095,8 +3115,6 @@ extension on Translations {
 			'profileEdit.keepEditing' => 'Keep editing',
 			'profileEdit.avatar' => 'Profile image',
 			'profileEdit.avatarChange' => 'Change image',
-			_ => null,
-		} ?? switch (path) {
 			'profileEdit.avatarHint' => 'JPEG / PNG / WebP, up to 30 MB',
 			'profileEdit.avatarWorking' => 'Preparing the image',
 			'profileEdit.avatarChanged' => 'Changed. Takes effect after you save.',

@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'package:freepiv/i18n/strings.g.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/error.dart';
 
@@ -39,7 +40,32 @@ String plainTextFromHtml(String value) {
       .trim();
 }
 
+/// Why FANBOX refused a request, where that says nothing of what the account
+/// may see. pixiv_rs marks such an answer in the error's body.
+enum FanboxRefusal {
+  /// The environment the request came from, such as its network.
+  environment('fanbox_environment_blocked'),
+
+  /// The session has not registered a key in a browser.
+  sessionKey('fanbox_session_key_required');
+
+  const FanboxRefusal(this._mark);
+
+  final String _mark;
+
+  /// The refusal [error] is; null for a denial of the account and any other
+  /// error.
+  static FanboxRefusal? of(Object? error) =>
+      error is PixivError && error.status == 403 ? values.where((refusal) => refusal._mark == error.body).firstOrNull : null;
+
+  String get message => switch (this) {
+    environment => t.fanbox.environmentBlocked,
+    sessionKey => t.fanbox.sessionKeyRequired,
+  };
+}
+
 String formatPixivError(Object error) => switch (error) {
+  _ when FanboxRefusal.of(error) != null => FanboxRefusal.of(error)!.message,
   PixivError(status: 401) || PixivError(kind: PixivErrorKind.missingAccount) => t.errors.session,
   PixivError(status: 403) => t.errors.forbidden,
   PixivError(status: 404) => t.errors.missing,

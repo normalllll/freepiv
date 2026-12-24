@@ -341,6 +341,7 @@ final sampleOverrideMap = <Object, Override>{
   }),
   fanboxSessionProvider: fanboxSessionProvider.overrideWith(_SampleFanboxSession.new),
   fanboxBrowseProvider: fanboxBrowseProvider.overrideWith2((_) => _SampleFanboxBrowse()),
+  fanboxSavedPostsProvider: fanboxSavedPostsProvider.overrideWith(_SampleFanboxSavedPosts.new),
   fanboxPostProvider: fanboxPostProvider.overrideWith((ref, id) async => sampleFanboxPost(id)),
   fanboxCreatorProvider: fanboxCreatorProvider.overrideWith((ref, id) async => sampleFanboxCreator(id)),
   fanboxCommentsProvider: fanboxCommentsProvider.overrideWith2((_) => SampleFanboxComments()),
@@ -1108,6 +1109,11 @@ List<FanboxPost> sampleFanboxPosts({int count = 8}) => [
 class _SampleFanboxSession extends FanboxSession {
   @override
   Future<String?> build() async => 'sample';
+}
+
+class _SampleFanboxSavedPosts extends FanboxSavedPosts {
+  @override
+  Future<Map<String, FanboxSavedPost>> build() async => const {};
 }
 
 class _SampleFanboxBrowse extends FanboxBrowse {

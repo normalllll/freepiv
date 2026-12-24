@@ -190,6 +190,19 @@ void main() {
     expect(find.text(sampleFanboxPosts().first.title), findsNothing);
   });
 
+  testWidgets('tags take the place of their bones', (tester) async {
+    const location = (section: FanboxSection.searchTags, creatorId: '', query: 'sea');
+    List<double> tops() => [for (final row in find.byType(FrostListRow).evaluate().take(4)) tester.getTopLeft(find.byWidget(row.widget)).dy];
+    await _mount(tester, location: location, load: (_) => Completer<FanboxCollection>().future);
+    final bones = tops();
+    await _mount(
+      tester,
+      location: location,
+      load: (_) async => FanboxCollection([for (var index = 0; index < 4; index++) FanboxTagEntry(FanboxTag(name: 'sea $index', count: 40 + index))]),
+    );
+    expect(tops(), bones);
+  });
+
   testWidgets('error', (tester) async {
     await _mount(tester, load: (_) async => throw StateError('offline'));
     expect(find.byType(FrostErrorContent), findsOneWidget);
@@ -203,7 +216,8 @@ void main() {
       overrides: {fanboxPostProvider: fanboxPostProvider.overrideWith((ref, id) async => id == 'a' ? _post('a') : throw StateError('gone'))},
     );
     expect(find.byType(AppFanboxPostCard), findsOneWidget);
-    expect(find.byType(FrostCompactMessage), findsOneWidget);
+    expect(find.text(t.fanbox.postId(id: 'b')), findsOneWidget);
+    expect(find.text(t.fanbox.retry), findsOneWidget);
   });
 
   testWidgets('without a FANBOX session the page asks to sign in', (tester) async {

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:freepiv/app/router/app_route.dart';
+import 'package:freepiv/core/utils/text_format.dart';
 import 'package:freepiv/dev/sample_data.dart';
 import 'package:freepiv/dev/sample_images.dart';
 import 'package:freepiv/features/fanbox/logic.dart';
@@ -12,6 +13,7 @@ import 'package:freepiv/features/fanbox/fanbox_plans.dart';
 import 'package:freepiv/features/fanbox/post_page.dart';
 import 'package:freepiv/i18n/strings.g.dart';
 import 'package:freepiv/shared/widgets/original_image_viewer_page.dart';
+import 'package:freepiv/src/rust/third_party/pixiv_rs/error.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/fanbox.dart';
 import 'package:freepiv/ui/compositions/composer_bar.dart';
 import 'package:freepiv/ui/compositions/fanbox_image.dart';
@@ -278,6 +280,131 @@ void main() {
     await tester.tap(find.text(t.illust.comments.continueEditing));
     await settlePilot(tester);
     expect(_draft(tester), 'Half written');
+  });
+
+  testWidgets('only a restricted post is replaced by its card when FANBOX denies it; every other refusal says why and asks once', (tester) async {
+    final posts = sampleFanboxPosts();
+    final open = posts.firstWhere((post) => !post.isRestricted);
+    final restricted = posts.firstWhere((post) => post.isRestricted);
+    const denied = PixivError(kind: PixivErrorKind.httpStatus, message: '', status: 403, body: '');
+    const blocked = PixivError(kind: PixivErrorKind.httpStatus, message: '', status: 403, body: 'fanbox_environment_blocked');
+    const unkeyed = PixivError(kind: PixivErrorKind.httpStatus, message: '', status: 403, body: 'fanbox_session_key_required');
+    final refusal = find.byKey(const ValueKey('fanbox-refusal'));
+    for (final (summary, error, message) in [
+      (open, denied, t.fanbox.accessDenied),
+      (open, blocked, t.fanbox.environmentBlocked),
+      (restricted, blocked, t.fanbox.environmentBlocked),
+      (open, unkeyed, t.fanbox.sessionKeyRequired),
+      (restricted, unkeyed, t.fanbox.sessionKeyRequired),
+    ]) {
+      var asked = 0;
+      await _mount(
+        tester,
+        postId: summary.id,
+        summary: summary,
+        size: phoneSize,
+        load: (_) async {
+          asked++;
+          throw error;
+        },
+      );
+      await settlePilot(tester, frames: 30);
+      expect(asked, 1, reason: 'nothing is asked again on its own');
+      expect(find.text(summary.title), findsOneWidget);
+      expect(refusal, findsOneWidget);
+      expect(find.text(message), findsOneWidget);
+      expect(find.text(t.fanbox.openOriginal), findsOneWidget);
+      expect(find.text(t.fanbox.plansUnlocking), findsNothing, reason: 'nothing says a plan would help');
+      expect(find.byKey(const ValueKey('fanbox-like')), findsNothing, reason: 'the card is not the post');
+      expect(find.byType(AppComposerBar), findsNothing);
+      await tester.ensureVisible(find.text(t.fanbox.retry));
+      await tester.tap(find.text(t.fanbox.retry));
+      await settlePilot(tester);
+      expect(asked, 2);
+    }
+
+    await _mount(tester, postId: restricted.id, summary: restricted, load: (_) async => throw denied);
+    expect(refusal, findsNothing);
+    await _scrollTo(tester, find.text(t.fanbox.plansUnlocking));
+
+    await _mount(tester, load: (_) async => throw blocked);
+    expect(find.text(t.fanbox.environmentBlocked), findsOneWidget, reason: 'opened by address, without a card');
+  });
+
+  testWidgets('a restricted post tells the plans that open it from the cheaper ones, and lists them once', (tester) async {
+    final restricted = sampleFanboxPosts().firstWhere((post) => post.isRestricted);
+    FanboxPlan plan(int fee) => FanboxPlan(id: '$fee', creatorId: restricted.creatorId, user: restricted.user, title: 'Plan $fee', description: '', fee: fee);
+    final fee = restricted.feeRequired;
+    Future<void> mount(List<int> fees) => _mount(
+      tester,
+      postId: restricted.id,
+      size: const Size(390, 3000),
+      overrides: {
+        fanboxPlansProvider: fanboxPlansProvider.overrideWith((ref, _) async => [for (final fee in fees) plan(fee)]),
+      },
+    );
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+    await mount([fee - 100, fee, fee + 500]);
+    expect(top(t.fanbox.plansUnlocking), lessThan(top('Plan $fee')));
+    expect(top('Plan ${fee + 500}'), lessThan(top(t.fanbox.plansLower)));
+    expect(top(t.fanbox.plansLower), lessThan(top('Plan ${fee - 100}')));
+    expect(find.text(t.fanbox.viewPlans), findsNothing);
+    await mount([fee - 100]);
+    expect(find.text(t.fanbox.noPlanUnlocks(fee: formatCount(fee))), findsOneWidget);
+  });
+
+  testWidgets('previous and next fit a phone in every language at double text size, alone or together', (tester) async {
+    final sample = sampleFanboxPost('5000');
+    FanboxPost post(String? previous, String? next) => FanboxPost(
+      id: sample.id,
+      creatorId: sample.creatorId,
+      user: sample.user,
+      title: sample.title,
+      excerpt: '',
+      publishedDatetime: sample.publishedDatetime,
+      updatedDatetime: sample.updatedDatetime,
+      feeRequired: 500,
+      isRestricted: true,
+      isLiked: false,
+      likeCount: 0,
+      commentCount: 0,
+      tags: const [],
+      blocks: const [],
+      previousPostId: previous,
+      nextPostId: next,
+    );
+    for (final locale in AppLocale.values) {
+      for (final (previous, next) in [('1', '2'), ('1', null), (null, '2')]) {
+        await mountPilotPage(
+          tester,
+          const FanboxPostDetailPage(postId: '5000'),
+          size: const Size(390, 4000),
+          textScale: 2,
+          locale: locale,
+          overrides: {fanboxPostProvider: fanboxPostProvider.overrideWith((ref, id) async => post(previous, next))},
+        );
+        expectNoLayoutErrors(tester, where: '$locale $previous $next');
+        final before = find.text(t.fanbox.previous);
+        final after = find.text(t.fanbox.next);
+        expect(before, previous == null ? findsNothing : findsOneWidget);
+        expect(after, next == null ? findsNothing : findsOneWidget);
+        Rect button(Finder label) => tester.getRect(find.ancestor(of: label, matching: find.byType(FrostButton)));
+        if (next != null) expect(button(after).right, lessThanOrEqualTo(374));
+        if (previous == null) expect(button(after).right, 374, reason: 'next keeps its edge');
+        if (previous != null) expect(button(before).left, 16);
+      }
+    }
+  });
+
+  testWidgets('the cover does not move when the post behind a card arrives', (tester) async {
+    final summary = sampleFanboxPosts().first;
+    final answer = Completer<FanboxPost>();
+    await _mount(tester, load: (_) => answer.future, summary: summary, size: phoneSize);
+    final cover = find.byWidgetPredicate((widget) => widget is AppFanboxImage && widget.url == summary.coverUrl);
+    final before = tester.getRect(cover);
+    answer.complete(sampleFanboxPost(summary.id));
+    await settlePilot(tester);
+    expect(tester.getRect(cover), before);
   });
 
   testWidgets('a restricted post shows what it needs and the plans, and no comments', (tester) async {

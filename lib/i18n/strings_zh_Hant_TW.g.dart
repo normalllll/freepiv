@@ -730,6 +730,15 @@ class Translations$fanbox$zh_Hant_TW extends Translations$fanbox$en_US {
 	@override String get sessionExpired => 'FANBOX 工作階段無效或已過期，請重新登入。';
 	@override String get requestFailed => '無法載入 FANBOX，請檢查網路或重試。';
 	@override String get accessDenied => 'FANBOX 拒絕了請求，請檢查存取權限或開啟網站。';
+	@override String get environmentBlocked => 'FANBOX 拒絕了來自目前環境的請求，可能與網路或代理有關。';
+	@override String get sessionKeyRequired => 'FANBOX 要求先在瀏覽器中對登入狀態做安全驗證，才會提供文章。本應用程式無法完成該驗證，這並不代表你沒有閱讀權限。';
+	@override String get postRefused => '無法開啟這篇文章';
+	@override String get plansUnlocking => '可解鎖本文的方案';
+	@override String get plansLower => '不包含本文的方案';
+	@override String noPlanUnlocks({required Object fee}) => '目前沒有達到 ¥${fee}／月的方案';
+	@override String postId({required Object id}) => '文章 ${id}';
+	@override String get removeSaved => '取消收藏';
+	@override String get removeSavedConfirm => '要從本機收藏中移除這篇文章嗎？';
 	@override String get rateLimited => '請求過於頻繁，請稍後重試。';
 	@override String get loginFailed => '無法驗證工作階段，請檢查 Cookie 和代理設定。';
 	@override String get working => '處理中';
@@ -2870,6 +2879,15 @@ extension on TranslationsZhHantTw {
 			'fanbox.sessionExpired' => 'FANBOX 工作階段無效或已過期，請重新登入。',
 			'fanbox.requestFailed' => '無法載入 FANBOX，請檢查網路或重試。',
 			'fanbox.accessDenied' => 'FANBOX 拒絕了請求，請檢查存取權限或開啟網站。',
+			'fanbox.environmentBlocked' => 'FANBOX 拒絕了來自目前環境的請求，可能與網路或代理有關。',
+			'fanbox.sessionKeyRequired' => 'FANBOX 要求先在瀏覽器中對登入狀態做安全驗證，才會提供文章。本應用程式無法完成該驗證，這並不代表你沒有閱讀權限。',
+			'fanbox.postRefused' => '無法開啟這篇文章',
+			'fanbox.plansUnlocking' => '可解鎖本文的方案',
+			'fanbox.plansLower' => '不包含本文的方案',
+			'fanbox.noPlanUnlocks' => ({required Object fee}) => '目前沒有達到 ¥${fee}／月的方案',
+			'fanbox.postId' => ({required Object id}) => '文章 ${id}',
+			'fanbox.removeSaved' => '取消收藏',
+			'fanbox.removeSavedConfirm' => '要從本機收藏中移除這篇文章嗎？',
 			'fanbox.rateLimited' => '請求過於頻繁，請稍後重試。',
 			'fanbox.loginFailed' => '無法驗證工作階段，請檢查 Cookie 和代理設定。',
 			'fanbox.working' => '處理中',
@@ -3084,6 +3102,8 @@ extension on TranslationsZhHantTw {
 			'profileEdit.website' => '網站',
 			'profileEdit.twitter' => 'Twitter',
 			'profileEdit.bio' => '簡介',
+			_ => null,
+		} ?? switch (path) {
 			'profileEdit.save' => '儲存',
 			'profileEdit.saved' => '已儲存',
 			'profileEdit.failed' => '儲存失敗',
@@ -3093,8 +3113,6 @@ extension on TranslationsZhHantTw {
 			'profileEdit.keepEditing' => '繼續編輯',
 			'profileEdit.avatar' => '頭像',
 			'profileEdit.avatarChange' => '更換頭像',
-			_ => null,
-		} ?? switch (path) {
 			'profileEdit.avatarHint' => 'JPEG / PNG / WebP，30 MB 以內',
 			'profileEdit.avatarWorking' => '正在處理圖片',
 			'profileEdit.avatarChanged' => '已更換，儲存後生效',

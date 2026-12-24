@@ -13,6 +13,7 @@ import 'package:freepiv/ui/compositions/fanbox_image.dart';
 import 'package:freepiv/ui/compositions/fanbox_rows.dart';
 import 'package:freepiv/ui/compositions/identity_header.dart';
 import 'package:freepiv/ui/compositions/page_error.dart';
+import 'package:freepiv/ui/compositions/skeletons.dart';
 import 'package:frost_ui/frost_ui.dart';
 
 import 'browse_page.dart' show fanboxCollectionSlivers;
@@ -212,18 +213,34 @@ class _Identity extends ConsumerWidget {
   }
 }
 
+/// The identity while the creator loads, laid out as [_Identity] with a
+/// description longer than it shows, as most creators write.
 class _IdentitySkeleton extends StatelessWidget {
   const _IdentitySkeleton();
 
+  static const _description =
+      'What the creator draws and posts here, and how often.\nWhat each plan brings.\nWhere else to find them.\nThank you for the support.';
+
   @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.symmetric(vertical: FrostGap.group),
-    child: AppIdentityHeader(
-      avatar: FrostAvatar(semanticLabel: '', size: FrostAvatarSize.xxlarge),
-      name: 'Sample creator',
-      subtitle: '@sample_creator',
+  Widget build(BuildContext context) => appBones(
+    Padding(
+      padding: const EdgeInsets.symmetric(vertical: FrostGap.group),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: FrostGap.related,
+        children: [
+          AppIdentityHeader(
+            avatar: const FrostAvatar(semanticLabel: '', size: FrostAvatarSize.xxlarge),
+            name: 'Creator',
+            subtitle: '@sample_creator',
+            primary: FrostButton.prominent(label: context.t.fanbox.follow, onPressed: () {}),
+            more: [FrostMenuAction(context.t.fanbox.openOriginal, onSelected: () {})],
+          ),
+          const FrostExpandableText(text: _description, maxLines: 2),
+        ],
+      ),
     ),
-  ).frostSkeleton(true);
+  );
 }
 
 /// The creator's tags while they load.

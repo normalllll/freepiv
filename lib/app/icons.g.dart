@@ -72,6 +72,8 @@ abstract final class FreepivIcons {
   static const bookOpen = IconData(0xE942, fontFamily: 'FreepivIcons');
   static const history = IconData(0xE943, fontFamily: 'FreepivIcons');
   static const arrowLeftRight = IconData(0xE944, fontFamily: 'FreepivIcons');
+  static const bookmark = IconData(0xE945, fontFamily: 'FreepivIcons');
+  static const bookmarkFilled = IconData(0xE946, fontFamily: 'FreepivIcons');
 
   static const all = <IconData>[
     clock,
@@ -143,6 +145,8 @@ abstract final class FreepivIcons {
     bookOpen,
     history,
     arrowLeftRight,
+    bookmark,
+    bookmarkFilled,
   ];
   static const names = <String>[
     'clock',
@@ -214,5 +218,7 @@ abstract final class FreepivIcons {
     'book-open',
     'history',
     'arrow-left-right',
+    'bookmark',
+    'bookmark-filled',
   ];
 }

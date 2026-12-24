@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
+
 import 'login_logic.dart';
 
 import 'package:hive_ce_flutter/hive_flutter.dart';
@@ -13,6 +14,7 @@ import 'package:freepiv/app/drafts.dart';
 import 'package:freepiv/core/services/app_settings.dart';
 import 'package:freepiv/core/services/app_settings_providers.dart';
 import 'package:freepiv/i18n/strings.g.dart';
+import 'package:freepiv/src/rust/third_party/pixiv_rs/error.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/fanbox.dart';
 
 part 'logic.g.dart';
@@ -22,6 +24,16 @@ Future<Box<String>> fanboxStore(Ref ref) => Hive.openBox<String>('fanbox');
 
 class FanboxSignedOut implements Exception {}
 
+/// One quiet second try for a lost connection or a FANBOX server error. An
+/// answer such as a denial, a missing post or an unreadable one would be the
+/// same again, so it shows at once and waits for the reader to retry.
+Duration? fanboxRetry(int retryCount, Object error) => switch (error) {
+  _ when retryCount > 0 => null,
+  PixivError(kind: PixivErrorKind.httpClient) => const Duration(seconds: 1),
+  PixivError(:final status?) when status >= 500 => const Duration(seconds: 1),
+  _ => null,
+};
+
 @riverpod
 class FanboxOperation extends _$FanboxOperation {
   /// An operation of another FANBOX session neither holds this one up nor
@@ -30,6 +42,7 @@ class FanboxOperation extends _$FanboxOperation {
   Future<void> build(String scope) async {
     ref.watch(fanboxSessionLifeProvider);
   }
+
   Future<bool> run(Future<void> Function() operation) async {
     if (state.isLoading) return false;
     state = const AsyncLoading();
@@ -180,7 +193,7 @@ class FanboxBrowseSelection extends _$FanboxBrowseSelection {
   void select(FanboxLocation location) => state = location;
 }
 
-@riverpod
+@Riverpod(retry: fanboxRetry)
 class FanboxBrowse extends _$FanboxBrowse {
   int _revision = 0;
   @override
@@ -265,7 +278,7 @@ class FanboxBrowse extends _$FanboxBrowse {
         final result = await api.searchCreators(keyword: location.query, page: page);
         return FanboxCollection(result.creators.map(FanboxCreatorEntry.new).toList(growable: false), nextPage: result.nextPage);
       case FanboxSection.searchTags:
-        return FanboxCollection((await api.searchTags(keyword: location.query)).map(FanboxTagEntry.new).toList(growable: false));
+        return FanboxCollection(_named(await api.searchTags(keyword: location.query)).map(FanboxTagEntry.new).toList(growable: false));
       case FanboxSection.plans:
       case FanboxSection.creatorPlans:
         return FanboxCollection(
@@ -282,10 +295,21 @@ class FanboxBrowse extends _$FanboxBrowse {
   }
 }
 
+/// The tags that have a name to show and open. An answer that names none of
+/// its tags is one that could not be read, not an empty one.
+List<FanboxTag> _named(List<FanboxTag> tags) {
+  final named = [
+    for (final tag in tags)
+      if (tag.name.trim().isNotEmpty) tag,
+  ];
+  if (named.isEmpty && tags.isNotEmpty) throw const FormatException('FANBOX tags without names');
+  return named;
+}
+
 /// A loaded post stays for ten minutes after nothing shows it, like the
 /// collections, so a bookmark row scrolled back into view is not fetched again.
 /// A failed load is dropped as soon as nothing shows it.
-@riverpod
+@Riverpod(retry: fanboxRetry)
 Future<FanboxPost> fanboxPost(Ref ref, String id) async {
   final retention = ref.keepAlive();
   Timer? expiry;
@@ -293,25 +317,28 @@ Future<FanboxPost> fanboxPost(Ref ref, String id) async {
   ref.onResume(() => expiry?.cancel());
   ref.onDispose(() => expiry?.cancel());
   try {
-    return await (await ref.watch(fanboxApiProvider.future)).getPost(postId: id);
+    final post = await (await ref.watch(fanboxApiProvider.future)).getPost(postId: id);
+    if (ref.mounted) ref.read(fanboxSavedPostsProvider.notifier).describe(post).ignore();
+    return post;
   } catch (_) {
     retention.close();
     rethrow;
   }
 }
 
-@riverpod
+@Riverpod(retry: fanboxRetry)
 Future<FanboxCreator> fanboxCreator(Ref ref, String id) async => (await ref.watch(fanboxApiProvider.future)).getCreator(creatorId: id);
-@riverpod
+@Riverpod(retry: fanboxRetry)
 Future<List<FanboxPlan>> fanboxPlans(Ref ref, String creatorId) async => (await ref.watch(fanboxApiProvider.future)).getPlans(creatorId: creatorId);
-@riverpod
-Future<List<FanboxTag>> fanboxTags(Ref ref, String creatorId) async => (await ref.watch(fanboxApiProvider.future)).getCreatorTags(creatorId: creatorId);
-@riverpod
+@Riverpod(retry: fanboxRetry)
+Future<List<FanboxTag>> fanboxTags(Ref ref, String creatorId) async =>
+    _named(await (await ref.watch(fanboxApiProvider.future)).getCreatorTags(creatorId: creatorId));
+@Riverpod(retry: fanboxRetry)
 Future<FanboxSupport> fanboxSupport(Ref ref, String creatorId) async => (await ref.watch(fanboxApiProvider.future)).getCreatorSupport(creatorId: creatorId);
 @riverpod
 Future<Uint8List> fanboxMedia(Ref ref, String url) async => (await ref.watch(fanboxApiProvider.future)).getMediaBytes(url: url);
 
-@riverpod
+@Riverpod(retry: fanboxRetry)
 class FanboxComments extends _$FanboxComments {
   bool _loading = false;
   @override
@@ -340,18 +367,85 @@ class FanboxBookmarks extends _$FanboxBookmarks {
     return (jsonDecode(store.get('bookmarks', defaultValue: '[]')!) as List<Object?>).cast<String>();
   }
 
-  Future<void> toggle(String id) {
-    final next = _pending.then((_) => _toggle(id));
+  /// Saves [post], or removes it when it is saved.
+  Future<void> toggle(FanboxPost post) => _change((current) {
+    if (current.contains(post.id)) return _without(current, post.id);
+    return [post.id, ...current];
+  }, then: () => ref.read(fanboxSavedPostsProvider.notifier).describe(post));
+
+  /// Removes a saved post, which need not have loaded.
+  Future<void> remove(String id) => _change((current) => _without(current, id), then: () => ref.read(fanboxSavedPostsProvider.notifier).forget(id));
+
+  List<String> _without(List<String> ids, String id) => [
+    for (final other in ids)
+      if (other != id) other,
+  ];
+
+  Future<void> _change(List<String> Function(List<String> current) change, {required Future<void> Function() then}) {
+    final next = _pending.then((_) async {
+      final changed = change(await future);
+      final store = await ref.read(fanboxStoreProvider.future);
+      await store.put('bookmarks', jsonEncode(changed));
+      if (!ref.mounted) return;
+      state = AsyncData(List.unmodifiable(changed));
+      then().ignore();
+    });
     _pending = next.catchError((Object _) {});
     return next;
   }
+}
 
-  Future<void> _toggle(String id) async {
-    final current = await future;
-    final next = current.contains(id) ? current.where((e) => e != id).toList() : [id, ...current];
+/// What a saved post was called when it was last seen, for its row while the
+/// post itself cannot load.
+class FanboxSavedPost {
+  const FanboxSavedPost({required this.title, required this.creatorId, required this.creatorName});
+
+  FanboxSavedPost.of(FanboxPost post) : title = post.title, creatorId = post.creatorId, creatorName = post.user.name;
+
+  FanboxSavedPost.fromJson(Map<String, Object?> json)
+    : title = json['title']! as String,
+      creatorId = json['creatorId']! as String,
+      creatorName = json['creatorName']! as String;
+
+  final String title;
+  final String creatorId;
+  final String creatorName;
+
+  Map<String, Object?> toJson() => {'title': title, 'creatorId': creatorId, 'creatorName': creatorName};
+}
+
+/// The names of the saved posts by post id, kept beside [FanboxBookmarks]. A
+/// post saved before names were kept has none until it loads once.
+@Riverpod(keepAlive: true)
+class FanboxSavedPosts extends _$FanboxSavedPosts {
+  static const _key = 'bookmark_names';
+
+  @override
+  Future<Map<String, FanboxSavedPost>> build() async {
+    final store = await ref.watch(fanboxStoreProvider.future);
+    final json = jsonDecode(store.get(_key, defaultValue: '{}')!) as Map<String, Object?>;
+    return {for (final MapEntry(:key, :value) in json.entries) key: FanboxSavedPost.fromJson(value! as Map<String, Object?>)};
+  }
+
+  /// Keeps [post]'s name when it is saved, and drops it when it is not.
+  Future<void> describe(FanboxPost post) async {
+    final saved = (await ref.read(fanboxBookmarksProvider.future)).contains(post.id);
+    if (!saved) return forget(post.id);
+    final known = (await future)[post.id];
+    if (known != null && known.title == post.title && known.creatorId == post.creatorId && known.creatorName == post.user.name) return;
+    await _store((names) => {...names, post.id: FanboxSavedPost.of(post)});
+  }
+
+  Future<void> forget(String id) async {
+    if ((await future).containsKey(id)) await _store((names) => {...names}..remove(id));
+  }
+
+  Future<void> _store(Map<String, FanboxSavedPost> Function(Map<String, FanboxSavedPost> names) change) async {
     final store = await ref.read(fanboxStoreProvider.future);
-    await store.put('bookmarks', jsonEncode(next));
-    if (ref.mounted) state = AsyncData(List.unmodifiable(next));
+    if (!ref.mounted) return;
+    final names = change(state.requireValue);
+    state = AsyncData(names);
+    await store.put(_key, jsonEncode(names));
   }
 }
 

@@ -24,7 +24,8 @@ import 'logic.dart';
 /// What FANBOX's pages share: where its links go, what its failures say,
 /// how its images are fetched, and how posts, creators and files download.
 
-void openFanboxPost(BuildContext context, String id, {FanboxPost? summary}) => unawaited(GoRouter.of(context).push(AppLocations.fanboxPost(id), extra: summary));
+void openFanboxPost(BuildContext context, String id, {FanboxPost? summary}) =>
+    unawaited(GoRouter.of(context).push(AppLocations.fanboxPost(id), extra: summary));
 
 void openFanboxCreator(BuildContext context, String id, {FanboxCreator? summary, bool plans = false}) =>
     unawaited(GoRouter.of(context).push(AppLocations.fanboxCreator(id, plans: plans), extra: summary));
@@ -54,6 +55,7 @@ String fanboxCreatorUrl(String creatorId) => 'https://www.fanbox.cc/@${Uri.encod
 /// What a failed FANBOX request says.
 String fanboxError(BuildContext context, Object error) {
   if (error is FanboxSignedOut) return context.t.fanbox.sessionExpired;
+  if (FanboxRefusal.of(error) case final refusal?) return refusal.message;
   if (error is PixivError) {
     return switch (error.status) {
       401 => context.t.fanbox.sessionExpired,
@@ -91,7 +93,11 @@ Map<String, String> fanboxImageHeaders(Uri uri, String? session) => {
 /// asked for; the post's cover flies from there to the download badge.
 Future<void> downloadFanboxPost(WidgetRef ref, FanboxPost post, {Rect? origin}) async {
   final source = fanboxPostDownloadSource(post);
-  await _downloadBatch(origin: origin, artworkUrl: source.thumbnailUrl, queue: () => ref.read(fanboxDownloadsProvider.notifier).downloadPost(post, source: source));
+  await _downloadBatch(
+    origin: origin,
+    artworkUrl: source.thumbnailUrl,
+    queue: () => ref.read(fanboxDownloadsProvider.notifier).downloadPost(post, source: source),
+  );
 }
 
 /// Collects and queues every post of [creator] the session can read.
@@ -104,7 +110,10 @@ Future<void> downloadFanboxCreator(WidgetRef ref, FanboxCreator creator, {Rect? 
 Future<void> _downloadBatch({required Rect? origin, required String? artworkUrl, required Future<int> Function() queue}) async {
   try {
     await downloadManager.ensureReadyForDownloads();
-    DownloadFlight.launch(origin: origin, artwork: artworkUrl == null ? null : AppFanboxImage(url: artworkUrl, radius: 0));
+    DownloadFlight.launch(
+      origin: origin,
+      artwork: artworkUrl == null ? null : AppFanboxImage(url: artworkUrl, radius: 0),
+    );
     final queued = await queue();
     FrostToast.info(queued > 0 ? t.fanbox.downloadQueued(count: queued) : t.fanbox.downloadNothingNew);
   } catch (error) {
@@ -114,11 +123,21 @@ Future<void> _downloadBatch({required Rect? origin, required String? artworkUrl,
 
 /// Downloads one FANBOX image or attachment, filed under [source], and
 /// reports the saved file. An image flies from [origin] to the download badge.
-Future<void> downloadFanboxFile(WidgetRef ref, {required String url, required String filename, required DownloadSource source, bool image = true, Rect? origin}) async {
+Future<void> downloadFanboxFile(
+  WidgetRef ref, {
+  required String url,
+  required String filename,
+  required DownloadSource source,
+  bool image = true,
+  Rect? origin,
+}) async {
   final downloads = ref.read(fanboxDownloadsProvider.notifier);
   try {
     await downloadManager.ensureReadyForDownloads();
-    DownloadFlight.launch(origin: origin, artwork: image ? AppFanboxImage(url: url, radius: 0) : null);
+    DownloadFlight.launch(
+      origin: origin,
+      artwork: image ? AppFanboxImage(url: url, radius: 0) : null,
+    );
     final file = await downloads.downloadFile(url: url, filename: filename, source: source, image: image);
     toastDownloadSaved(file.path);
   } on DownloadAlreadyQueued {
@@ -169,9 +188,8 @@ List<FrostMenuEntry> fanboxImageMenu(BuildContext context, WidgetRef ref, {requi
     FrostMenuAction(
       t.illust.contextMenu.download,
       leading: const FrostGlyph.icon(PivIcons.download),
-      onSelected: () => unawaited(
-        downloadFanboxFile(ref, url: url, filename: filename ?? uri.pathSegments.last, source: source, origin: DownloadFlight.originOf(context)),
-      ),
+      onSelected: () =>
+          unawaited(downloadFanboxFile(ref, url: url, filename: filename ?? uri.pathSegments.last, source: source, origin: DownloadFlight.originOf(context))),
     ),
     if (isDesktopPlatform)
       FrostMenuAction(

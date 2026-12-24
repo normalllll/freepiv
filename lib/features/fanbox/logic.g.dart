@@ -89,7 +89,7 @@ final class FanboxOperationProvider
   }
 }
 
-String _$fanboxOperationHash() => r'679604249499d6f67b27ea720fb7864b23d0f5e8';
+String _$fanboxOperationHash() => r'eb30cc1a002be6aea6a99bcba91198c325c56545';
 
 final class FanboxOperationFamily extends $Family
     with
@@ -281,7 +281,7 @@ final class FanboxBrowseProvider
     required FanboxBrowseFamily super.from,
     required FanboxLocation super.argument,
   }) : super(
-         retry: null,
+         retry: fanboxRetry,
          name: r'fanboxBrowseProvider',
          isAutoDispose: true,
          dependencies: null,
@@ -313,7 +313,7 @@ final class FanboxBrowseProvider
   }
 }
 
-String _$fanboxBrowseHash() => r'87d8558a8bc0a38e6a3387c54c6f38ede0efacb1';
+String _$fanboxBrowseHash() => r'8cbf01412992a5023579784bd56a5f773920323f';
 
 final class FanboxBrowseFamily extends $Family
     with
@@ -326,7 +326,7 @@ final class FanboxBrowseFamily extends $Family
         > {
   FanboxBrowseFamily._()
     : super(
-        retry: null,
+        retry: fanboxRetry,
         name: r'fanboxBrowseProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
@@ -388,7 +388,7 @@ final class FanboxPostProvider
     required FanboxPostFamily super.from,
     required String super.argument,
   }) : super(
-         retry: null,
+         retry: fanboxRetry,
          name: r'fanboxPostProvider',
          isAutoDispose: true,
          dependencies: null,
@@ -427,7 +427,7 @@ final class FanboxPostProvider
   }
 }
 
-String _$fanboxPostHash() => r'479df603b866f6ca665e23fb2f8049016be47a82';
+String _$fanboxPostHash() => r'5a96f6981ed9812b1a743c8ecb8356d95ce2aa73';
 
 /// A loaded post stays for ten minutes after nothing shows it, like the
 /// collections, so a bookmark row scrolled back into view is not fetched again.
@@ -437,7 +437,7 @@ final class FanboxPostFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<FanboxPost>, String> {
   FanboxPostFamily._()
     : super(
-        retry: null,
+        retry: fanboxRetry,
         name: r'fanboxPostProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
@@ -470,7 +470,7 @@ final class FanboxCreatorProvider
     required FanboxCreatorFamily super.from,
     required String super.argument,
   }) : super(
-         retry: null,
+         retry: fanboxRetry,
          name: r'fanboxCreatorProvider',
          isAutoDispose: true,
          dependencies: null,
@@ -510,13 +510,13 @@ final class FanboxCreatorProvider
   }
 }
 
-String _$fanboxCreatorHash() => r'ad01f5c0ea5ac93a767e536584704a41277566a9';
+String _$fanboxCreatorHash() => r'4c22ccfe827fccb705df0dd895cd8a73a6a33a66';
 
 final class FanboxCreatorFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<FanboxCreator>, String> {
   FanboxCreatorFamily._()
     : super(
-        retry: null,
+        retry: fanboxRetry,
         name: r'fanboxCreatorProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
@@ -545,7 +545,7 @@ final class FanboxPlansProvider
     required FanboxPlansFamily super.from,
     required String super.argument,
   }) : super(
-         retry: null,
+         retry: fanboxRetry,
          name: r'fanboxPlansProvider',
          isAutoDispose: true,
          dependencies: null,
@@ -585,13 +585,13 @@ final class FanboxPlansProvider
   }
 }
 
-String _$fanboxPlansHash() => r'7ecf8b3a34aa7ecd41ecac85b148f6c60178b796';
+String _$fanboxPlansHash() => r'7b5f93cf2db652d47ab6581b41a3b3541f7f4f2a';
 
 final class FanboxPlansFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<List<FanboxPlan>>, String> {
   FanboxPlansFamily._()
     : super(
-        retry: null,
+        retry: fanboxRetry,
         name: r'fanboxPlansProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
@@ -620,7 +620,7 @@ final class FanboxTagsProvider
     required FanboxTagsFamily super.from,
     required String super.argument,
   }) : super(
-         retry: null,
+         retry: fanboxRetry,
          name: r'fanboxTagsProvider',
          isAutoDispose: true,
          dependencies: null,
@@ -660,13 +660,13 @@ final class FanboxTagsProvider
   }
 }
 
-String _$fanboxTagsHash() => r'ea701ef689797ee391d842ba58c6e04689111174';
+String _$fanboxTagsHash() => r'407e6477ec8cb25a618b40a7248214d154405934';
 
 final class FanboxTagsFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<List<FanboxTag>>, String> {
   FanboxTagsFamily._()
     : super(
-        retry: null,
+        retry: fanboxRetry,
         name: r'fanboxTagsProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
@@ -695,7 +695,7 @@ final class FanboxSupportProvider
     required FanboxSupportFamily super.from,
     required String super.argument,
   }) : super(
-         retry: null,
+         retry: fanboxRetry,
          name: r'fanboxSupportProvider',
          isAutoDispose: true,
          dependencies: null,
@@ -735,13 +735,13 @@ final class FanboxSupportProvider
   }
 }
 
-String _$fanboxSupportHash() => r'ee5ebab2f04a350ee4f4d3fd1999f6dade3651d9';
+String _$fanboxSupportHash() => r'e7482699f1dc7ec36f288f4a8f33d04757eb2f69';
 
 final class FanboxSupportFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<FanboxSupport>, String> {
   FanboxSupportFamily._()
     : super(
-        retry: null,
+        retry: fanboxRetry,
         name: r'fanboxSupportProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
@@ -838,7 +838,7 @@ final class FanboxCommentsProvider
     required FanboxCommentsFamily super.from,
     required String super.argument,
   }) : super(
-         retry: null,
+         retry: fanboxRetry,
          name: r'fanboxCommentsProvider',
          isAutoDispose: true,
          dependencies: null,
@@ -870,7 +870,7 @@ final class FanboxCommentsProvider
   }
 }
 
-String _$fanboxCommentsHash() => r'f7f0c19323095720a10364881c910857aa78c2a9';
+String _$fanboxCommentsHash() => r'5175c3cc96f0b3bbf61ae57eee80227b0e1b7797';
 
 final class FanboxCommentsFamily extends $Family
     with
@@ -883,7 +883,7 @@ final class FanboxCommentsFamily extends $Family
         > {
   FanboxCommentsFamily._()
     : super(
-        retry: null,
+        retry: fanboxRetry,
         name: r'fanboxCommentsProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
@@ -943,7 +943,7 @@ final class FanboxBookmarksProvider
   FanboxBookmarks create() => FanboxBookmarks();
 }
 
-String _$fanboxBookmarksHash() => r'6f6f364f3c1477ff3124addfd7743823a57171f7';
+String _$fanboxBookmarksHash() => r'32f8cc69a8a9dfe42c0dc70c9e94527055a19a61';
 
 abstract class _$FanboxBookmarks extends $AsyncNotifier<List<String>> {
   FutureOr<List<String>> build();
@@ -956,6 +956,70 @@ abstract class _$FanboxBookmarks extends $AsyncNotifier<List<String>> {
             as $ClassProviderElement<
               AnyNotifier<AsyncValue<List<String>>, List<String>>,
               AsyncValue<List<String>>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// The names of the saved posts by post id, kept beside [FanboxBookmarks]. A
+/// post saved before names were kept has none until it loads once.
+
+@ProviderFor(FanboxSavedPosts)
+final fanboxSavedPostsProvider = FanboxSavedPostsProvider._();
+
+/// The names of the saved posts by post id, kept beside [FanboxBookmarks]. A
+/// post saved before names were kept has none until it loads once.
+final class FanboxSavedPostsProvider
+    extends
+        $AsyncNotifierProvider<FanboxSavedPosts, Map<String, FanboxSavedPost>> {
+  /// The names of the saved posts by post id, kept beside [FanboxBookmarks]. A
+  /// post saved before names were kept has none until it loads once.
+  FanboxSavedPostsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'fanboxSavedPostsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$fanboxSavedPostsHash();
+
+  @$internal
+  @override
+  FanboxSavedPosts create() => FanboxSavedPosts();
+}
+
+String _$fanboxSavedPostsHash() => r'aa9f7e41eb71305a1a159598f063bd67fc843086';
+
+/// The names of the saved posts by post id, kept beside [FanboxBookmarks]. A
+/// post saved before names were kept has none until it loads once.
+
+abstract class _$FanboxSavedPosts
+    extends $AsyncNotifier<Map<String, FanboxSavedPost>> {
+  FutureOr<Map<String, FanboxSavedPost>> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref =
+        this.ref
+            as $Ref<
+              AsyncValue<Map<String, FanboxSavedPost>>,
+              Map<String, FanboxSavedPost>
+            >;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<
+                AsyncValue<Map<String, FanboxSavedPost>>,
+                Map<String, FanboxSavedPost>
+              >,
+              AsyncValue<Map<String, FanboxSavedPost>>,
               Object?,
               Object?
             >;
@@ -1016,7 +1080,7 @@ final class FanboxDownloadsProvider
   }
 }
 
-String _$fanboxDownloadsHash() => r'6fc0b8dfe277a56631c67caad383d735a6cf3582';
+String _$fanboxDownloadsHash() => r'320e8622e9e0c5276a7dfe6e967eb7d3cf3c0ab4';
 
 /// FANBOX downloads, run by the download manager like every other download.
 ///

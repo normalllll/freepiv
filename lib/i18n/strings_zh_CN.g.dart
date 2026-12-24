@@ -730,6 +730,15 @@ class Translations$fanbox$zh_CN extends Translations$fanbox$en_US {
 	@override String get sessionExpired => 'FANBOX 会话无效或已过期，请重新登录。';
 	@override String get requestFailed => '无法加载 FANBOX，请检查网络或重试。';
 	@override String get accessDenied => 'FANBOX 拒绝了请求，请检查访问权限或打开网站。';
+	@override String get environmentBlocked => 'FANBOX 拒绝了来自当前环境的请求，可能与网络或代理有关。';
+	@override String get sessionKeyRequired => 'FANBOX 要求先在浏览器中对登录状态做安全验证，才会提供文章。本应用无法完成该验证，这并不代表你没有阅读权限。';
+	@override String get postRefused => '无法打开这篇文章';
+	@override String get plansUnlocking => '可解锁本文的方案';
+	@override String get plansLower => '不包含本文的方案';
+	@override String noPlanUnlocks({required Object fee}) => '目前没有达到 ¥${fee}／月的方案';
+	@override String postId({required Object id}) => '文章 ${id}';
+	@override String get removeSaved => '取消收藏';
+	@override String get removeSavedConfirm => '要从本地收藏中移除这篇文章吗？';
 	@override String get rateLimited => '请求过于频繁，请稍后重试。';
 	@override String get loginFailed => '无法验证会话，请检查 Cookie 和代理设置。';
 	@override String get working => '处理中';
@@ -2870,6 +2879,15 @@ extension on TranslationsZhCn {
 			'fanbox.sessionExpired' => 'FANBOX 会话无效或已过期，请重新登录。',
 			'fanbox.requestFailed' => '无法加载 FANBOX，请检查网络或重试。',
 			'fanbox.accessDenied' => 'FANBOX 拒绝了请求，请检查访问权限或打开网站。',
+			'fanbox.environmentBlocked' => 'FANBOX 拒绝了来自当前环境的请求，可能与网络或代理有关。',
+			'fanbox.sessionKeyRequired' => 'FANBOX 要求先在浏览器中对登录状态做安全验证，才会提供文章。本应用无法完成该验证，这并不代表你没有阅读权限。',
+			'fanbox.postRefused' => '无法打开这篇文章',
+			'fanbox.plansUnlocking' => '可解锁本文的方案',
+			'fanbox.plansLower' => '不包含本文的方案',
+			'fanbox.noPlanUnlocks' => ({required Object fee}) => '目前没有达到 ¥${fee}／月的方案',
+			'fanbox.postId' => ({required Object id}) => '文章 ${id}',
+			'fanbox.removeSaved' => '取消收藏',
+			'fanbox.removeSavedConfirm' => '要从本地收藏中移除这篇文章吗？',
 			'fanbox.rateLimited' => '请求过于频繁，请稍后重试。',
 			'fanbox.loginFailed' => '无法验证会话，请检查 Cookie 和代理设置。',
 			'fanbox.working' => '处理中',
@@ -3084,6 +3102,8 @@ extension on TranslationsZhCn {
 			'profileEdit.website' => '网站',
 			'profileEdit.twitter' => 'Twitter',
 			'profileEdit.bio' => '简介',
+			_ => null,
+		} ?? switch (path) {
 			'profileEdit.save' => '保存',
 			'profileEdit.saved' => '已保存',
 			'profileEdit.failed' => '保存失败',
@@ -3093,8 +3113,6 @@ extension on TranslationsZhCn {
 			'profileEdit.keepEditing' => '继续编辑',
 			'profileEdit.avatar' => '头像',
 			'profileEdit.avatarChange' => '更换头像',
-			_ => null,
-		} ?? switch (path) {
 			'profileEdit.avatarHint' => 'JPEG / PNG / WebP，30 MB 以内',
 			'profileEdit.avatarWorking' => '正在处理图片',
 			'profileEdit.avatarChanged' => '已更换，保存后生效',

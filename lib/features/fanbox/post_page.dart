@@ -12,6 +12,7 @@ import 'package:freepiv/features/downloads/presentation/download_source_scope.da
 import 'package:freepiv/i18n/strings.g.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/error.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/fanbox.dart';
+import 'package:freepiv/ui/compositions/adjacent_links.dart';
 import 'package:freepiv/ui/compositions/composer_bar.dart';
 import 'package:freepiv/ui/compositions/fanbox_image.dart';
 import 'package:freepiv/ui/compositions/fanbox_rows.dart';
@@ -32,7 +33,8 @@ import 'logic.dart';
 /// they cannot show yet), then Like, the local bookmark, Download all, the
 /// plans and the original, the previous and next posts, and the comments
 /// with their input bar. A post the session cannot read shows what it needs
-/// and the plans instead of a body, and no comments.
+/// and the plans instead of a body, and no comments. One FANBOX refuses to
+/// send for any other reason keeps the card's head over that reason.
 class FanboxPostDetailPage extends ConsumerStatefulWidget {
   const FanboxPostDetailPage({required this.postId, this.summary, super.key});
 
@@ -81,13 +83,20 @@ class _FanboxPostDetailPageState extends ConsumerState<FanboxPostDetailPage> {
   Widget build(BuildContext context) {
     final t = context.t;
     final fetched = ref.watch(fanboxPostProvider(widget.postId));
-    // A restricted post the card already described stays readable as such.
+    // A restricted post the card already described stays readable as such,
+    // unless the refusal says nothing of what the account may see.
     final state = switch (fetched.error) {
-      PixivError(status: 403) when widget.summary?.isRestricted == true => AsyncData<FanboxPost>(widget.summary!),
+      final error? when error is PixivError && error.status == 403 && FanboxRefusal.of(error) == null && widget.summary?.isRestricted == true =>
+        AsyncData<FanboxPost>(widget.summary!),
       _ => fetched,
     };
     final post = state.value;
-    if (post == null && state.hasError) {
+    // The card is no substitute for the post: it only heads the refusal.
+    final refusal = switch (state.error) {
+      final PixivError error when error.status == 403 && post == null && widget.summary != null => error,
+      _ => null,
+    };
+    if (post == null && state.hasError && refusal == null) {
       return AppPageError.fromError(error: state.error!, onRetry: () => ref.invalidate(fanboxPostProvider(widget.postId)));
     }
     final title = post?.title ?? widget.summary?.title ?? '';
@@ -95,13 +104,22 @@ class _FanboxPostDetailPageState extends ConsumerState<FanboxPostDetailPage> {
       maxWidth: FrostMetrics.readingMaxWidth,
       child: FrostPageHeader(title: _headGone ? FrostText(title) : null),
     );
+    final gallery = post == null ? const <String>[] : fanboxPostImageUrls(post);
     final children = post == null
         ? [
             KeyedSubtree(
               key: _headKey,
-              child: _Head(title: title, summary: widget.summary),
+              child: widget.summary == null ? const _HeadSkeleton() : _Head(title: title, summary: widget.summary),
             ),
-            const _BodySkeleton(),
+            if (refusal == null)
+              const _BodySkeleton()
+            else
+              _Refusal(
+                error: refusal,
+                loading: fetched.isLoading,
+                onRetry: () => ref.invalidate(fanboxPostProvider(widget.postId)),
+                url: fanboxPostUrl(widget.summary!.creatorId, widget.postId),
+              ),
           ]
         : [
             KeyedSubtree(
@@ -114,22 +132,22 @@ class _FanboxPostDetailPageState extends ConsumerState<FanboxPostDetailPage> {
                 title: t.fanbox.restricted(fee: formatCount(post.feeRequired)),
                 message: [t.fanbox.restrictedInfo, if (post.excerpt.trim().isNotEmpty) post.excerpt.trim()].join('\n\n'),
               ),
-              FrostSectionHeader(title: t.fanbox.creatorPlans),
-              FanboxPlansList(creatorId: post.creatorId),
+              FanboxPlansList(creatorId: post.creatorId, unlocksFee: post.feeRequired),
             ] else ...[
-              for (final block in post.blocks) FanboxBlockView(block: block, title: post.title, gallery: fanboxPostImageUrls(post)),
+              for (final block in post.blocks) FanboxBlockView(block: block, title: post.title, gallery: gallery),
               if (post.unknownBodyJson != null) FrostText(t.fanbox.unknown, role: FrostTextRole.footnote, tone: FrostTextTone.secondary),
             ],
             _PostActions(post: post),
             if (post.previousPostId != null || post.nextPostId != null)
-              Row(
-                children: [
-                  if (post.previousPostId case final id?)
-                    FrostButton.outlined(label: t.fanbox.previous, icon: PivIcons.chevronLeft, onPressed: () => openFanboxPost(context, id)),
-                  const Spacer(),
-                  if (post.nextPostId case final id?)
-                    FrostButton.outlined(label: t.fanbox.next, icon: PivIcons.chevronRight, onPressed: () => openFanboxPost(context, id)),
-                ],
+              AppAdjacentLinks(
+                previous: switch (post.previousPostId) {
+                  final id? => (label: t.fanbox.previous, onPressed: () => openFanboxPost(context, id)),
+                  null => null,
+                },
+                next: switch (post.nextPostId) {
+                  final id? => (label: t.fanbox.next, onPressed: () => openFanboxPost(context, id)),
+                  null => null,
+                },
               ),
             if (!post.isRestricted) _Comments(postId: post.id),
           ];
@@ -214,7 +232,7 @@ class _Head extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              if (post != null) FanboxFollowButton(creatorId: shown.creatorId),
+              FanboxFollowButton(creatorId: shown.creatorId),
             ],
           ),
           Row(
@@ -247,6 +265,71 @@ class _Head extends ConsumerWidget {
                   entries: fanboxImageMenu(context, ref, url: cover),
                   child: AppFanboxImage(url: cover, aspectRatio: AppFanboxPostCard.coverRatio, fit: BoxFit.contain),
                 ),
+      ],
+    );
+  }
+}
+
+/// The head of a post opened by its address alone, while it loads.
+class _HeadSkeleton extends StatelessWidget {
+  const _HeadSkeleton();
+
+  @override
+  Widget build(BuildContext context) => appBones(
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: FrostGap.related,
+      children: [
+        const FrostText('The title of the post', role: FrostTextRole.title1),
+        Row(
+          spacing: FrostGap.related,
+          children: [
+            const FrostAvatar(semanticLabel: ''),
+            const Expanded(child: FrostText('Creator name', role: FrostTextRole.subheadline)),
+            FrostButton.prominent(label: context.t.fanbox.follow, onPressed: () {}),
+          ],
+        ),
+        Row(
+          spacing: FrostGap.related,
+          children: [
+            FrostBadge(label: context.t.fanbox.free),
+            const Expanded(child: FrostMetaLine(items: ['2026-01-01'])),
+          ],
+        ),
+        const AppFanboxImage(url: null, aspectRatio: AppFanboxPostCard.coverRatio),
+      ],
+    ),
+  );
+}
+
+/// Why FANBOX did not send the post, with another try and the post on the web.
+class _Refusal extends StatelessWidget {
+  const _Refusal({required this.error, required this.loading, required this.onRetry, required this.url});
+
+  final PixivError error;
+
+  /// Another try is under way.
+  final bool loading;
+  final VoidCallback onRetry;
+  final String url;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    return Column(
+      key: const ValueKey('fanbox-refusal'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: FrostGap.related,
+      children: [
+        FrostInlineBanner(tone: FrostBannerTone.caution, title: t.fanbox.postRefused, message: fanboxError(context, error)),
+        Wrap(
+          spacing: FrostGap.related,
+          runSpacing: FrostGap.related,
+          children: [
+            FrostButton(label: t.fanbox.retry, state: loading ? const FrostActionState.running() : FrostActionState.idle, onPressed: loading ? null : onRetry),
+            FrostButton.outlined(label: t.fanbox.openOriginal, icon: PivIcons.externalLink, onPressed: () => unawaited(openFanboxLink(context, url))),
+          ],
+        ),
       ],
     );
   }
@@ -308,10 +391,10 @@ class _PostActions extends ConsumerWidget {
               ),
             FrostButton.icon(
               key: const ValueKey('fanbox-bookmark'),
-              icon: saved ? PivIcons.heartFilled : PivIcons.bookOpen,
+              icon: saved ? PivIcons.bookmarkFilled : PivIcons.bookmark,
               label: saved ? t.fanbox.saved : t.fanbox.save,
               selected: saved,
-              onPressed: () => unawaited(ref.read(fanboxBookmarksProvider.notifier).toggle(post.id)),
+              onPressed: () => unawaited(ref.read(fanboxBookmarksProvider.notifier).toggle(post)),
             ),
             if (!post.isRestricted)
               Builder(
@@ -321,14 +404,16 @@ class _PostActions extends ConsumerWidget {
                   onPressed: () => unawaited(downloadFanboxPost(ref, post, origin: DownloadFlight.originOf(buttonContext))),
                 ),
               ),
-            FrostPopover(
-              title: t.fanbox.creatorPlans,
-              builder: (context, focusNode, toggle) => Focus(
-                focusNode: focusNode,
-                child: FrostButton.quiet(label: t.fanbox.viewPlans, onPressed: toggle),
+            // A restricted post lists the plans itself.
+            if (!post.isRestricted)
+              FrostPopover(
+                title: t.fanbox.creatorPlans,
+                builder: (context, focusNode, toggle) => Focus(
+                  focusNode: focusNode,
+                  child: FrostButton.quiet(label: t.fanbox.viewPlans, onPressed: toggle),
+                ),
+                contentBuilder: (context, close) => FanboxPlansList(creatorId: post.creatorId),
               ),
-              contentBuilder: (context, close) => FanboxPlansList(creatorId: post.creatorId),
-            ),
             FrostMenuAnchor(
               entries: [
                 FrostMenuAction(
@@ -347,16 +432,45 @@ class _PostActions extends ConsumerWidget {
   }
 }
 
-/// A creator's plans with their prices.
+/// A creator's plans with their prices. For a post that needs [unlocksFee] a
+/// month, those that reach it come first and the others are told apart.
 class FanboxPlansList extends ConsumerWidget {
-  const FanboxPlansList({required this.creatorId, super.key});
+  const FanboxPlansList({required this.creatorId, this.unlocksFee, super.key});
 
   final String creatorId;
+  final int? unlocksFee;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.t;
-    return switch (ref.watch(fanboxPlansProvider(creatorId))) {
+    final plans = ref.watch(fanboxPlansProvider(creatorId));
+    if (unlocksFee case final fee?) {
+      if (plans.value case final value? when value.isNotEmpty) {
+        final unlocking = [...value.where((plan) => plan.fee >= fee)];
+        final lower = [...value.where((plan) => plan.fee < fee)];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            FrostSectionHeader(title: t.fanbox.plansUnlocking),
+            if (unlocking.isEmpty) FrostText(t.fanbox.noPlanUnlocks(fee: formatCount(fee)), tone: FrostTextTone.secondary),
+            for (final plan in unlocking) FanboxPlanRow(plan: plan),
+            if (lower.isNotEmpty) ...[
+              const SizedBox(height: FrostGap.group),
+              FrostSectionHeader(title: t.fanbox.plansLower),
+              for (final plan in lower) FanboxPlanRow(plan: plan),
+            ],
+          ],
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FrostSectionHeader(title: t.fanbox.creatorPlans),
+          FanboxPlansList(creatorId: creatorId),
+        ],
+      );
+    }
+    return switch (plans) {
       AsyncValue(:final value?) when value.isEmpty => FrostText(t.fanbox.noPlans, tone: FrostTextTone.secondary),
       AsyncValue(:final value?) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
