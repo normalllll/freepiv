@@ -120,17 +120,21 @@ void main() {
     expect(find.descendant(of: card(), matching: find.byType(FrostClickSurface)), findsNothing);
   });
 
-  testWidgets('the card fits a phone at double text size', (tester) async {
-    await mountReader(
-      tester,
-      history,
-      text: readerText(
-        '$readerParagraph\n\n[pixivimage:9001]\n\n$readerParagraph',
-        works: [work(xRestrict: 1, title: 'A very long title of a work that cannot fit one line of the card')],
-      ),
-      size: phoneSize,
-      textScale: 2,
-    );
-    expectNoLayoutErrors(tester);
-  });
+  for (final scale in [1.0, 1.3, 2.0]) {
+    testWidgets('a long title, the author and a badge fit the card on a phone at text size $scale', (tester) async {
+      await mountReader(
+        tester,
+        history,
+        text: readerText(
+          '[pixivimage:9001]\n\n$readerParagraph',
+          works: [work(xRestrict: 1, title: 'A very long title of a work that cannot fit one line of the card')],
+        ),
+        size: phoneSize,
+        textScale: scale,
+      );
+      expect(find.descendant(of: card(), matching: find.text('R-18')), findsOneWidget);
+      expect(tester.getSize(card()).height, readerState(tester).layout!.typesetting.embeddedWorkExtent);
+      expectNoLayoutErrors(tester);
+    });
+  }
 }

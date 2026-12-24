@@ -103,8 +103,9 @@ class ReaderTypesetting {
   /// turns the page instead and gives it no extent.
   double get pageBreakExtent => 2 * bodyLinePx;
 
-  /// The embedded work card is built to fit this height.
-  double get embeddedWorkExtent => 112;
+  /// The embedded work card is built to fit this height: two lines of title,
+  /// the author and a badge at the text's size, between its paddings.
+  double get embeddedWorkExtent => 32 + 82 * math.max(1, textScaler.scale(14) / 14);
 
   double get horizontalPadding => switch (margins) {
     ReaderMargins.narrow => 16,

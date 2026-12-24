@@ -388,7 +388,7 @@ void main() {
     test('an embedded card taller than the page is scaled to fit', () {
       final setup = _Setup([_work], pageHeight: 100);
       final item = setup.pages(0).single.items.single as ReaderBlockItem;
-      expect(item.scale, inInclusiveRange(100 / (112 + _gap) - 1e-6, 100 / 112 + 1e-6));
+      expect(item.scale, inInclusiveRange(100 / (114 + _gap) - 1e-6, 100 / 114 + 1e-6));
       expect(item.height, lessThanOrEqualTo(100 + _eps));
     });
 

@@ -184,14 +184,14 @@ void main() {
       expect(layout.extentOf(0), closeTo(800 + _gap, _eps));
     });
 
-    test('an embedded work is a fixed card height plus the paragraph gap', () {
+    test('an embedded work is the height of its card plus the paragraph gap', () {
       final layout = _layout([const NovelEmbeddedWork('9001', 9001, 1, null), _lineOf(19)]);
-      expect(layout.extentOf(0), closeTo(112 + _gap, _eps));
+      expect(layout.extentOf(0), closeTo(114 + _gap, _eps));
     });
 
     test('an embedded work has the same extent in paged flow', () {
       final layout = _layout([const NovelEmbeddedWork('9001', 9001, 1, null)], flow: ReaderFlow.paged);
-      expect(layout.extentOf(0), closeTo(112 + _gap, _eps));
+      expect(layout.extentOf(0), closeTo(114 + _gap, _eps));
     });
 
     test('the column is capped at 36 text sizes on a wide viewport', () async {

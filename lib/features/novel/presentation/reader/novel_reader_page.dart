@@ -764,7 +764,7 @@ class NovelReaderContentState extends ConsumerState<NovelReaderContent> with Wid
         child: ReaderPaperLook(
           child: EmbeddedWorkCard(
             block: block,
-            height: _laid?.layout.typesetting.embeddedWorkExtent ?? 112,
+            height: _laid!.layout.typesetting.embeddedWorkExtent,
             onOpen: (id) => unawaited(GoRouter.of(context).push(AppLocations.illust(id))),
           ),
         ),

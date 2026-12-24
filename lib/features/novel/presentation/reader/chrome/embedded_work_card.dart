@@ -15,13 +15,14 @@ import 'package:frost_ui/frost_ui.dart';
 ///
 /// The card is [height] tall, the extent the layout reserves for it.
 class EmbeddedWorkCard extends StatelessWidget {
-  const EmbeddedWorkCard({required this.block, required this.onOpen, this.height = 112, super.key});
+  const EmbeddedWorkCard({required this.block, required this.onOpen, required this.height, super.key});
 
   final NovelEmbeddedWork block;
   final ValueChanged<int> onOpen;
   final double height;
 
   static const _padding = 16.0;
+  static const _thumbnail = 80.0;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +43,6 @@ class EmbeddedWorkCard extends StatelessWidget {
       meta = [if (block.page > 1) t.workPage(page: block.page), if (work.userName.trim().isNotEmpty) work.userName.trim()].join(' · ');
     }
     final badges = visible ? workRestrictionBadges(context, xRestrict: work.xRestrict, aiGenerated: false) : const <Widget>[];
-    final side = height - 2 * _padding;
     final body = FrostSurface(
       role: FrostSurfaceRole.module,
       borderRadius: BorderRadius.circular(FrostRadius.lg),
@@ -52,7 +52,7 @@ class EmbeddedWorkCard extends StatelessWidget {
           spacing: FrostGap.group,
           children: [
             SizedBox.square(
-              dimension: side,
+              dimension: _thumbnail,
               child: thumbnail == null
                   ? Center(child: FrostIcon(visible ? PivIcons.image : PivIcons.eye, size: 24))
                   : AppPixivImage(url: thumbnail, aspectRatio: 1, radius: FrostRadius.md, fit: BoxFit.cover),
