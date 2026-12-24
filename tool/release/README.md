@@ -15,6 +15,24 @@ In-app updates and the release tools come from [flutter_release_updater](https:/
 
 `pubspec.yaml` and `rust/Cargo.toml` pin the same revision. The workflow checks the tools out at that revision through `.github/actions/release-tools`, which refuses two different ones. To update, change both. To build against a local checkout, override both as the README of flutter_release_updater describes.
 
+## Releasing
+
+Pushing a version tag publishes to every user. Push one only when the owner asks for that release.
+
+1. Raise both parts of the version in `pubspec.yaml`, as [Version](#version) describes.
+2. Run the workflow by hand on `main` with `publish_release` off. Every platform has to pass, because a tag build publishes only after all of them. A job that "was not acquired by Runner" never started: GitHub had no free machine. Rerun the failed jobs later; the code is not the cause.
+3. Test an update on an Android device, as [below](#testing-on-a-device).
+4. Write the release notes. Version 0.4.1 and earlier cannot update themselves, so the notes of the first release after it tell their users to install it once by hand: on Android over the existing app, on Windows with Setup or by extracting the ZIP into a fresh folder, never over the old one.
+5. Push the tag. The workflow creates the release without a text; add the notes to it.
+6. Update real copies of the previous release right away: Windows from Setup, Windows portable and an Android phone. Use a separate Windows account or a virtual machine, since Setup shares the data of the user. Where the previous release cannot update itself, start on Windows from a local package of a lower version, built with `--dart-define=FREEPIV_UPDATE_CHANNEL=win-x64`; on Android the first update from one release to another is the next one, since a local APK has another certificate.
+7. If updating fails, mark the previous release as the latest (`gh release edit <tag> --latest`), so that no more copies are offered the new one, and publish a fixed, higher version.
+
+These stay as they are, or installed copies find no further update: the address of the repository, the application ID, the Android keystore, the Velopack package ID and the names of the assets. The channels are written both in `release_rules.json` and in the build commands of the workflow; change them together.
+
+## Version
+
+The tag is `v` and the version of `pubspec.yaml`, `x.y.z+build`. **Both parts must rise above every earlier release**: `0.4.2+11` may follow `0.4.1+10`, but neither `0.4.1+11` nor `0.4.2+10` may. Android compares the build, Windows compares `x.y.z`. The workflow stops at a version that breaks this, and refuses to publish a tag twice. Never replace the files of a release; publish a higher version.
+
 ## Release assets
 
 The published names stay as they are, since older versions look for them. The order in `release_rules.json` decides which one a manual download offers.

@@ -24,12 +24,19 @@
   the sibling checkout in `.cargo/config.toml`; inspect staged `rust/Cargo.toml`
   before every commit.
 
+## Releases
+
+- Before you change the version, the release workflow or `release_rules.json`, or
+  prepare or publish a release, read `tool/release/README.md` and follow its
+  release steps. Never push a version tag unless the owner asks for the release.
+
 ## Local material
 
 - `docs/FUNCTION_INVENTORY.md` lists pages, data, operations, states,
   persistence, and the app profile.
 - `docs/IMPLEMENTATION_GUIDE.md` maps source responsibilities;
   `docs/DEVELOPMENT.md` describes tools and local dependencies;
-  `docs/PIXIV_SEARCH_API.md` records the verified Pixiv search API contract.
+  `docs/PIXIV_SEARCH_API.md` records the verified Pixiv search API contract;
+  `docs/RELEASE.md` says how to write release notes.
 - `docs/`, `design/`, `.cargo/config.toml`, and `pubspec_overrides.yaml` are
   local and are never staged.
