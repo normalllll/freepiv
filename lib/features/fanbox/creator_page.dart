@@ -62,7 +62,7 @@ class _FanboxCreatorDetailPageState extends ConsumerState<FanboxCreatorDetailPag
     super.dispose();
   }
 
-  Future<void> _refresh(_CreatorTab tab) async {
+  Future<bool> _refresh(_CreatorTab tab) async {
     switch (tab) {
       case _CreatorTab.profile:
         ref.invalidate(fanboxCreatorProvider(widget.creatorId));
@@ -73,6 +73,7 @@ class _FanboxCreatorDetailPageState extends ConsumerState<FanboxCreatorDetailPag
         ref.invalidate(provider);
         await ref.read(provider.future);
     }
+    return true;
   }
 
   @override
@@ -117,10 +118,7 @@ class _FanboxCreatorDetailPageState extends ConsumerState<FanboxCreatorDetailPag
                     FrostChromeActiveBody(
                       active: _tabs.index == tab.index,
                       child: FrostNestedRefreshView(
-                        onRefresh: () async {
-                          await _refresh(tab);
-                          return true;
-                        },
+                        onRefresh: () => _refresh(tab),
                         // Every tab starts at the tab bar's left edge.
                         builder: (context, refresh) => FrostColumnPlacement(
                           alignment: FrostColumnAlignment.start,

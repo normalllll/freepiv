@@ -141,7 +141,7 @@ class _PixivisionPageState extends ConsumerState<PixivisionPage> with SingleTick
         FrostTab(label: t.pixivision.tags),
       ],
       onRefresh: (section) async => switch (PixivisionSection.values[section]) {
-        PixivisionSection.tags => ref.refresh(pixivisionTagsProvider(language).future),
+        PixivisionSection.tags => ref.refresh(pixivisionTagsProvider(language).future).then((_) => true),
         final section => source(section).refresh(false),
       },
       // Another listing starts its latest articles afresh at the top.

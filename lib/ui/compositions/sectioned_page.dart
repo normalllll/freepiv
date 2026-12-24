@@ -27,8 +27,9 @@ class AppSectionedPage extends StatefulWidget {
   /// The section's slivers under the chrome spacer and the refresh header.
   final List<Widget> Function(BuildContext context, int section) slivers;
 
-  /// Refreshes a section; null for sections that do not refresh.
-  final Future<void> Function(int section)? onRefresh;
+  /// Refreshes a section as an [AppRefresh] does; null for sections that do
+  /// not refresh.
+  final Future<bool> Function(int section)? onRefresh;
 
   /// The current section's menu, at the end of the tab row.
   final Widget? trailing;
@@ -45,7 +46,7 @@ class AppSectionedPage extends StatefulWidget {
 }
 
 class _AppSectionedPageState extends State<AppSectionedPage> {
-  Future<void> _refreshCurrent() async => widget.onRefresh?.call(widget.controller.index);
+  Future<bool> _refreshCurrent() async => await widget.onRefresh?.call(widget.controller.index) ?? true;
 
   @override
   Widget build(BuildContext context) {
@@ -79,10 +80,7 @@ class _AppSectionedPageState extends State<AppSectionedPage> {
                         if (refresh == null) return view(null, null);
                         return FrostRefreshView(
                           scrollController: scroll,
-                          onRefresh: () async {
-                            await refresh(section);
-                            return true;
-                          },
+                          onRefresh: () => refresh(section),
                           builder: (context, physics, locators) => view(physics, locators.sliverHeader),
                         );
                       },

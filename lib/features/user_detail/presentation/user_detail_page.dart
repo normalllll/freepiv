@@ -122,9 +122,9 @@ class _UserDetailContentState extends ConsumerState<UserDetailContent> with Sing
   }
 
   /// Reads the own bookmark tags again along with the list.
-  Future<void> _refresh(UserContentTabKind kind) async {
+  Future<bool> _refresh(UserContentTabKind kind) async {
     if (kind == UserContentTabKind.bookmarks && _ownPage) ref.invalidate(bookmarkTagsProvider(_tagsKey));
-    await _source(kind)?.refresh(false);
+    return await _source(kind)?.refresh(false) ?? true;
   }
 
   /// The current tab's list; Details has none.
@@ -334,7 +334,7 @@ class _UserTab extends StatelessWidget {
   /// Brings the tab back to where it was; the tab itself is not kept alive.
   final Key storageKey;
   final List<Widget> slivers;
-  final Future<void> Function()? onRefresh;
+  final AppRefresh? onRefresh;
 
   @override
   Widget build(BuildContext context) {
@@ -352,13 +352,7 @@ class _UserTab extends StatelessWidget {
     );
     final refresh = onRefresh;
     if (refresh == null) return view(null, null);
-    return FrostNestedRefreshView(
-      onRefresh: () async {
-        await refresh();
-        return true;
-      },
-      builder: (context, refresh) => view(refresh.physics, refresh.locators.sliverHeader),
-    );
+    return FrostNestedRefreshView(onRefresh: refresh, builder: (context, refresh) => view(refresh.physics, refresh.locators.sliverHeader));
   }
 }
 

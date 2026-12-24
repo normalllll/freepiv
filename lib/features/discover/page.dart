@@ -75,10 +75,11 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
     final inCaption = FrostShell.titleContentInCaptionOf(context);
     final actions = AppSearchActions(ref, context);
     final pixivision = discoverPixivision(t);
-    Future<void> refresh() async {
+    Future<bool> refresh() async {
       ref.read(discoverFreshnessProvider).fetched();
       ref.invalidate(pixivision);
       await Future.wait([ref.read(searchTrendingTagsProvider.notifier).reload(keepPreviousData: true), ref.read(pixivision.future)]);
+      return !ref.read(searchTrendingTagsProvider).hasError;
     }
 
     final history = ref.watch(searchHistoryProvider);
@@ -107,10 +108,7 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
         ),
         body: FrostRefreshView(
           scrollController: _scroll,
-          onRefresh: () async {
-            await refresh();
-            return true;
-          },
+          onRefresh: refresh,
           builder: (context, physics, locators) => FrostLoadingScrollView(
             key: const PageStorageKey('discover'),
             controller: _scroll,

@@ -337,7 +337,8 @@ class FanboxBrowse extends _$FanboxBrowse {
   }
 
   Future<void> loadMore() async {
-    final current = state.asData?.value;
+    // A failed refresh keeps the pages there were, and they go on.
+    final current = state.isLoading ? null : state.value;
     if (current == null || current.loadingMore || !current.hasMore) return;
     final revision = _revision;
     state = AsyncData(FanboxCollection(current.entries, nextUrl: current.nextUrl, nextPage: current.nextPage, loadingMore: true));
@@ -465,13 +466,14 @@ class FanboxComments extends _$FanboxComments {
   @override
   Future<FanboxCommentPage> build(String postId) => fanboxRead(ref, (api) => api.getComments(postId: postId));
   Future<void> loadMore() async {
-    final current = state.asData?.value;
+    // A failed refresh keeps the comments there were, and they go on.
+    final current = state.isLoading ? null : state.value;
     final url = current?.nextUrl;
     if (_loading || current == null || url == null) return;
     _loading = true;
     try {
       final next = await fanboxRead(ref, watch: false, (api) => api.getNextComments(url: url));
-      if (ref.mounted && identical(state.asData?.value, current)) {
+      if (ref.mounted && !state.isLoading && identical(state.value, current)) {
         state = AsyncData(FanboxCommentPage(comments: [...current.comments, ...next.comments], nextUrl: next.nextUrl, canComment: next.canComment));
       }
     } finally {

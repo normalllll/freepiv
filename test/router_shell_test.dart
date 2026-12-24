@@ -889,7 +889,13 @@ void main() {
     final scope = OverlayEntry(
       builder: (_) => Align(
         alignment: Alignment.bottomCenter,
-        child: AppRefreshScope(onRefresh: () async => refreshed.add('top'), child: const Text('scope')),
+        child: AppRefreshScope(
+          onRefresh: () async {
+            refreshed.add('top');
+            return true;
+          },
+          child: const Text('scope'),
+        ),
       ),
     );
     AppRouter.rightNavigatorKey.currentState!.overlay!.insert(scope);

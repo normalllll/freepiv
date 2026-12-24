@@ -77,10 +77,11 @@ class _FanboxPostDetailPageState extends ConsumerState<FanboxPostDetailPage> {
     if (gone != _headGone) setState(() => _headGone = gone);
   }
 
-  Future<void> _refresh() async {
+  Future<bool> _refresh() async {
     ref.invalidate(fanboxPostProvider(widget.postId));
     ref.invalidate(fanboxCommentsProvider(widget.postId));
     await ref.read(fanboxPostProvider(widget.postId).future);
+    return true;
   }
 
   @override
@@ -167,10 +168,7 @@ class _FanboxPostDetailPageState extends ConsumerState<FanboxPostDetailPage> {
             child: FrostPinnedChrome(
               chrome: header,
               body: FrostRefreshView(
-                onRefresh: () async {
-                  await _refresh();
-                  return true;
-                },
+                onRefresh: _refresh,
                 builder: (context, physics, locators) => FrostLoadingScrollView(
                   controller: _scroll,
                   physics: physics,

@@ -135,7 +135,11 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> with SingleTicker
         FrostTab(label: t.downloadsPage.unfinished),
         FrostTab(label: labels.completed),
       ],
-      onRefresh: (_) => _sync(),
+      onRefresh: (_) async {
+        // It names its own failure.
+        await _sync();
+        return true;
+      },
       slivers: (context, section) {
         if (!tasks.hasValue) {
           if (tasks.error case final error?) {

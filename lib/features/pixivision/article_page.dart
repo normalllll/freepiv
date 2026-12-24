@@ -128,9 +128,10 @@ class _PixivisionArticlePageState extends ConsumerState<PixivisionArticlePage> {
   /// Far more jumps than the longest article takes.
   static const _maxJumps = 60;
 
-  Future<void> _refresh() async {
+  Future<bool> _refresh() async {
     ref.invalidate(pixivisionArticleProvider(widget.url));
     await ref.read(pixivisionArticleProvider(widget.url).future);
+    return true;
   }
 
   @override
@@ -238,10 +239,7 @@ class _PixivisionArticlePageState extends ConsumerState<PixivisionArticlePage> {
       child: FrostPinnedChrome(
         chrome: header,
         body: FrostRefreshView(
-          onRefresh: () async {
-            await _refresh();
-            return true;
-          },
+          onRefresh: _refresh,
           builder: (context, physics, locators) => FrostLoadingScrollView(
             controller: _scroll,
             physics: physics,

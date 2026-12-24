@@ -196,6 +196,7 @@ class _FanboxBrowsePageState extends ConsumerState<FanboxBrowsePage> {
       onRefresh: () async {
         ref.invalidate(provider);
         await ref.read(provider.future);
+        return true;
       },
       child: FrostPinnedChrome(
         // The header lines up with the centred column below it.

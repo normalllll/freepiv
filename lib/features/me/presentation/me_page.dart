@@ -68,8 +68,10 @@ class _MePageState extends ConsumerState<MePage> {
       builder: (context, account, _) {
         final userId = int.tryParse(account?.user.id ?? '');
         final details = userId == null ? null : userDetailProvider(UserDetailArgs(userId: userId));
-        Future<void> refresh() async {
-          if (details != null) await ref.read(details.notifier).reload();
+        Future<bool> refresh() async {
+          if (details == null) return true;
+          await ref.read(details.notifier).reload();
+          return !ref.read(details).hasError;
         }
 
         return AppRefreshScope(
@@ -81,10 +83,7 @@ class _MePageState extends ConsumerState<MePage> {
             ),
             body: FrostRefreshView(
               scrollController: _scroll,
-              onRefresh: () async {
-                await refresh();
-                return true;
-              },
+              onRefresh: refresh,
               builder: (context, physics, locators) => FrostLoadingScrollView(
                 controller: _scroll,
                 physics: physics,

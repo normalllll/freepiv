@@ -111,15 +111,13 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
       ],
       onRefresh: (section) async {
         final type = HomePage.types[section];
-        if (type != HomeType.illustrations) {
-          await _source(type).refresh(false);
-          return;
-        }
+        if (type != HomeType.illustrations) return _source(type).refresh(false);
         // Illustrations carry the Pixivision shelf: refresh it alongside. Its
         // failure only hides the shelf.
         final pixivision = discoverPixivision(t);
         ref.invalidate(pixivision);
-        await Future.wait([_source(type).refresh(false), ref.read(pixivision.future).then<void>((_) {}, onError: (Object _) {})]);
+        final (refreshed, _) = await (_source(type).refresh(false), ref.read(pixivision.future).then<void>((_) {}, onError: (Object _) {})).wait;
+        return refreshed;
       },
       slivers: (context, section) => switch (HomePage.types[section]) {
         HomeType.illustrations => _artworkSlivers(context, ref.watch(homeIllustSourceProvider), AppRankingKind.illust),
