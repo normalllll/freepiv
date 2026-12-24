@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:freepiv/src/rust/third_party/pixiv_rs/pixiv/models.dart';
 import 'package:freepiv/ui/compositions/skeletons.dart';
 import 'package:freepiv/ui/compositions/artwork_card.dart';
 import 'package:freepiv/ui/compositions/content_rows.dart';
@@ -7,6 +8,7 @@ import 'package:freepiv/ui/compositions/pixiv_image.dart';
 import 'package:frost_ui/frost_ui.dart';
 
 import 'support/pilot_harness.dart';
+import 'support/work_fakes.dart';
 
 void main() {
   testWidgets('a skeleton card has the loaded card\'s height, two lines and bookmark', (tester) async {
@@ -107,6 +109,27 @@ void main() {
       expect(height(tester, 'bones', AppNovelRow), height(tester, 'real', AppNovelRow));
       expect(find.descendant(of: find.byKey(const ValueKey('bones')), matching: find.byType(AppPixivImage)), findsOneWidget);
       expectNoLayoutErrors(tester);
+    });
+
+    testWidgets('novel rows on a phone take the room of usual ones, between short and long', (tester) async {
+      Future<double> room(Widget child) async {
+        await mountPilotPage(tester, SingleChildScrollView(child: child), size: phoneSize);
+        expectNoLayoutErrors(tester);
+        return tester.getSize(find.byWidget(child)).height;
+      }
+
+      final short = fakeNovel(1, tags: ['original']);
+      final long = fakeNovel(
+        1,
+        title: 'A title that goes on ' * 8,
+        caption: 'What the author says about it. ' * 12,
+        tags: ['a tag that is rather long', 'another tag that is long', 'the last tag, also long'],
+      );
+      final bones = await room(const AppNovelRowsSkeleton(count: 2));
+      expect(tester.getSize(find.byType(AppNovelRow).first).height, greaterThan(tester.getSize(find.byType(AppNovelRow).last).height));
+      Future<double> pair(Novel novel) => room(Column(children: List.filled(2, AppNovelRow(novel: novel))));
+      expect(bones, greaterThan(await pair(short)));
+      expect(bones, lessThan(await pair(long)));
     });
 
     testWidgets('novel skeletons fill a taller window', (tester) async {

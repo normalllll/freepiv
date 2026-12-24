@@ -191,7 +191,6 @@ class AppNovelCardsSkeleton extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final columns = _novelCardColumns(context, constraints.maxWidth);
-      final novel = novelPlaceholder();
       final shortest = AppNovelRow.coverWidth / AppNovelRow.coverRatio + _novelCardPadding * 2 + FrostGap.grid;
       return appBones(
         FrostWaterfallGrid<int>(
@@ -201,7 +200,7 @@ class AppNovelCardsSkeleton extends StatelessWidget {
           preferredTileWidth: _novelCardMinWidth,
           columns: columns,
           maxColumns: _novelCardMaxColumns,
-          itemBuilder: (context, _, index) => AppNovelCard(novel: novel),
+          itemBuilder: (context, _, index) => AppNovelCard(novel: novelPlaceholder(id: index)),
         ),
       );
     },
@@ -240,12 +239,17 @@ class AppNovelRowsSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final novel = novelPlaceholder(tall: tall);
     final rows = count ?? appSkeletonCount(context, shortestExtent: AppNovelRow.coverWidth / AppNovelRow.coverRatio);
     return appBones(
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [for (var index = 0; index < rows; index++) AppNovelRow(novel: novel, showAuthor: showAuthor)],
+        children: [
+          for (var index = 0; index < rows; index++)
+            AppNovelRow(
+              novel: novelPlaceholder(id: index, tall: tall),
+              showAuthor: showAuthor,
+            ),
+        ],
       ),
     );
   }

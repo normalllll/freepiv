@@ -36,10 +36,10 @@ Illust fakeIllust(int id, {int by = 1, List<String> tags = const []}) => Illust(
 );
 
 /// A novel by user [by] carrying [tags].
-Novel fakeNovel(int id, {int by = 1, List<String> tags = const []}) => Novel(
+Novel fakeNovel(int id, {int by = 1, String? title, String caption = '', List<String> tags = const []}) => Novel(
   id: id,
-  title: 'Novel $id',
-  caption: '',
+  title: title ?? 'Novel $id',
+  caption: caption,
   restrict: 0,
   xRestrict: 0,
   isOriginal: true,

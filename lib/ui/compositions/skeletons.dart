@@ -53,6 +53,10 @@ const _noImages = ImageUrls(squareMedium: '', medium: '', large: '');
 
 const _placeholderTags = [Tag(name: 'original'), Tag(name: 'landscape')];
 
+/// Three tags of usual length: two runs beside a cover on a phone, one in a
+/// wide window.
+const _novelTags = [Tag(name: 'original character'), Tag(name: 'school life'), Tag(name: 'long story')];
+
 const _tallTags = [Tag(name: 'original character'), Tag(name: 'landscape photography'), Tag(name: 'reference material')];
 
 /// A work of usual size standing in while the real one loads. Only its
@@ -83,19 +87,25 @@ Illust illustPlaceholder({int id = 0}) => Illust(
   illustAiType: 1,
 );
 
-/// A novel to lay out and paint as bones while the real one loads. With
-/// [tall] its title fills two lines and its three tags wrap: the tallest a
-/// row gets.
+/// A novel to lay out and paint as bones while the real one loads. On a phone
+/// about half of the titles run over a second line, so an even [id] gives one
+/// that does and an odd [id] a short one: a list of both is as tall as a
+/// usual list. With [tall] the title fills two lines and the three tags wrap
+/// further: the tallest a row usually gets.
 Novel novelPlaceholder({int id = 0, bool tall = false}) => Novel(
   id: id,
-  title: tall ? 'A novel title that runs over two lines of its row, as the longest titles of a series or an author do, and then some' : 'A novel title',
+  title: tall
+      ? 'A novel title that runs over two lines of its row, as the longest titles of a series or an author do, and then some'
+      : id.isEven
+      ? 'A novel title of the usual length, over a line on a phone'
+      : 'A novel title',
   caption: 'The first line of what the author says about this novel, as long as a usual caption, and the line after it.',
   restrict: 0,
   xRestrict: 0,
   isOriginal: true,
   imageUrls: _noImages,
   createDate: '2026-01-01T00:00:00+09:00',
-  tags: tall ? _tallTags : _placeholderTags,
+  tags: tall ? _tallTags : _novelTags,
   pageCount: 1,
   textLength: 10000,
   user: appPlaceholderUser,
