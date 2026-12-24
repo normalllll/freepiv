@@ -82,6 +82,9 @@ class ReaderTypesetting {
   final ReaderPalette palette;
   final Locale? locale;
 
+  /// Whether the text is set in square glyphs of one width.
+  bool get setsWholeGlyphs => locale?.languageCode == 'zh' || locale?.languageCode == 'ja';
+
   /// Whether Korean lines break only at spaces: consecutive Hangul characters
   /// are joined, which no line break can split.
   final bool joinsHangul;
@@ -110,8 +113,18 @@ class ReaderTypesetting {
   };
 
   /// The text column for an available [width]: the width less the margins,
-  /// at most [maxColumnGlyphs] glyphs of the body size.
-  double columnWidth(double width) => math.max(0, math.min(width - 2 * horizontalPadding, _scaledSize * maxColumnGlyphs));
+  /// at most [maxColumnGlyphs] glyphs of the body size. Chinese and Japanese
+  /// lines are a whole number of glyphs, so what is left over goes to both
+  /// margins instead of to the end of every line.
+  double columnWidth(double width) {
+    final room = math.max(0.0, math.min(width - 2 * horizontalPadding, _scaledSize * maxColumnGlyphs));
+    final glyphs = (room / _scaledSize).floor();
+    if (glyphs == 0 || !setsWholeGlyphs) return room;
+    return math.min(room, glyphs * _scaledSize + _lineSlack);
+  }
+
+  /// Keeps the rounding of a line's glyphs from pushing its last one down.
+  static const _lineSlack = .5;
 }
 
 /// The colours of a reading theme.
