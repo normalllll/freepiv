@@ -21,6 +21,7 @@ enum AppRoute {
   fanboxPost('/fanbox/post/:${AppRouteParam.postId}'),
   fanboxCreator('/fanbox/creator/:${AppRouteParam.creatorId}'),
   fanboxWebLogin('/fanbox/sign-in'),
+  fanboxWebPost('/fanbox/website/:${AppRouteParam.postId}'),
   pixivision('/pixivision'),
   pixivisionBrowse('/pixivision/browse'),
   pixivisionArticle('/pixivision/article'),
@@ -119,7 +120,6 @@ abstract final class AppRouteQuery {
   /// Set to [on] to open the discover page with its search focused.
   static const focus = 'focus';
   static const on = '1';
-
 }
 
 /// The section an author's page opens on; its name is the [AppRouteQuery.tab]
@@ -155,10 +155,8 @@ abstract final class AppLocations {
   };
 
   /// An author's page, opened on [tab].
-  static String user(Object id, {AppUserTab tab = AppUserTab.illust}) => AppRoute.userDetail._location(
-    parameters: {AppRouteParam.id: id},
-    query: {AppRouteQuery.tab: tab == AppUserTab.illust ? null : tab.name},
-  );
+  static String user(Object id, {AppUserTab tab = AppUserTab.illust}) =>
+      AppRoute.userDetail._location(parameters: {AppRouteParam.id: id}, query: {AppRouteQuery.tab: tab == AppUserTab.illust ? null : tab.name});
 
   /// The authors related to the author [id].
   static String userRelated(Object id) => AppRoute.userRelated._location(parameters: {AppRouteParam.id: id});
@@ -191,7 +189,14 @@ abstract final class AppLocations {
 
   static String downloads({String? item}) => AppRoute.downloads._location(query: {AppRouteQuery.item: item});
 
-  static String fanboxPost(String postId) => AppRoute.fanboxPost._location(parameters: {AppRouteParam.postId: postId});
+  /// A FANBOX post; its creator, when known, gives the post its web address
+  /// even while it cannot load.
+  static String fanboxPost(String postId, {String? creatorId}) =>
+      AppRoute.fanboxPost._location(parameters: {AppRouteParam.postId: postId}, query: {AppRouteQuery.creator: creatorId});
+
+  /// The post on FANBOX's own page inside the app.
+  static String fanboxWebPost(String postId, {required String creatorId}) =>
+      AppRoute.fanboxWebPost._location(parameters: {AppRouteParam.postId: postId}, query: {AppRouteQuery.creator: creatorId});
 
   static String fanboxCreator(String creatorId, {bool plans = false}) =>
       AppRoute.fanboxCreator._location(parameters: {AppRouteParam.creatorId: creatorId}, query: {AppRouteQuery.plans: plans ? 'true' : null});

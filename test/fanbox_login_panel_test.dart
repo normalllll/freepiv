@@ -18,7 +18,7 @@ class _Session extends FanboxSession {
   Future<String?> build() async => null;
 
   @override
-  Future<bool> signIn(String input, {bool Function()? canCommit}) async {
+  Future<bool> signIn(String input, {bool Function()? canCommit, bool inBrowser = false}) async {
     _given.add(input);
     if (input != 'good') throw StateError('rejected');
     state = const AsyncData('good');
@@ -32,11 +32,7 @@ Future<int> _mount(WidgetTester tester, {Uint8List? file, Size size = desktopSiz
   await mountPilotPage(
     tester,
     Center(
-      child: FanboxLoginPanel(
-        onSignedIn: () => signedIn++,
-        browserAvailable: () async => true,
-        readSessionFile: () async => file,
-      ),
+      child: FanboxLoginPanel(onSignedIn: () => signedIn++, browserAvailable: () async => true, readSessionFile: () async => file),
     ),
     size: size,
     textScale: textScale,
@@ -60,7 +56,9 @@ void main() {
     _given.clear();
     await mountPilotPage(
       tester,
-      Center(child: FanboxLoginPanel(onSignedIn: () => signedIn++, browserAvailable: () async => true)),
+      Center(
+        child: FanboxLoginPanel(onSignedIn: () => signedIn++, browserAvailable: () async => true),
+      ),
       overrides: {fanboxSessionProvider: fanboxSessionProvider.overrideWith(_Session.new)},
     );
     await tester.tap(find.text(t.fanbox.manualLogin));

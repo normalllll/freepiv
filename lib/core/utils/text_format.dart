@@ -46,8 +46,11 @@ enum FanboxRefusal {
   /// The environment the request came from, such as its network.
   environment('fanbox_environment_blocked'),
 
-  /// The session has not registered a key in a browser.
-  sessionKey('fanbox_session_key_required');
+  /// The session has not registered a key.
+  sessionKey('fanbox_session_key_required'),
+
+  /// The session has to prove it holds the key it registered, and could not.
+  sessionProof('fanbox_session_proof_required');
 
   const FanboxRefusal(this._mark);
 
@@ -58,9 +61,12 @@ enum FanboxRefusal {
   static FanboxRefusal? of(Object? error) =>
       error is PixivError && error.status == 403 ? values.where((refusal) => refusal._mark == error.body).firstOrNull : null;
 
+  /// Whether only the session's key stands in the way.
+  bool get concernsKey => this == sessionKey || this == sessionProof;
+
   String get message => switch (this) {
     environment => t.fanbox.environmentBlocked,
-    sessionKey => t.fanbox.sessionKeyRequired,
+    sessionKey || sessionProof => t.fanbox.signInAgainRequired,
   };
 }
 

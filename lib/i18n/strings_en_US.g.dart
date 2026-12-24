@@ -733,7 +733,10 @@ class Translations$fanbox$en_US {
 	String get requestFailed => 'Unable to load FANBOX. Check your connection or retry.';
 	String get accessDenied => 'FANBOX denied this request. Check your access or open the website.';
 	String get environmentBlocked => 'FANBOX refused the request from the current environment. Your network or proxy may be the reason.';
-	String get sessionKeyRequired => 'FANBOX opens posts only after a security check of your sign-in in a browser. This app cannot do that check. It does not mean the post is closed to you.';
+	String get signInAgainRequired => 'FANBOX sends this post only after a new sign-in in the app. You can also read it on FANBOX\'s own page. It does not mean the post is closed to you.';
+	String get signInAgain => 'Sign in again';
+	String get readOnWebsite => 'Read on FANBOX\'s page';
+	String get readOnWebsiteHelp => 'FANBOX\'s own page, with its own sign-in. It may ask to check this browser.';
 	String get postRefused => 'This post could not be opened';
 	String get plansUnlocking => 'Plans that unlock this post';
 	String get plansLower => 'Plans that do not include this post';
@@ -2885,7 +2888,10 @@ extension on Translations {
 			'fanbox.requestFailed' => 'Unable to load FANBOX. Check your connection or retry.',
 			'fanbox.accessDenied' => 'FANBOX denied this request. Check your access or open the website.',
 			'fanbox.environmentBlocked' => 'FANBOX refused the request from the current environment. Your network or proxy may be the reason.',
-			'fanbox.sessionKeyRequired' => 'FANBOX opens posts only after a security check of your sign-in in a browser. This app cannot do that check. It does not mean the post is closed to you.',
+			'fanbox.signInAgainRequired' => 'FANBOX sends this post only after a new sign-in in the app. You can also read it on FANBOX\'s own page. It does not mean the post is closed to you.',
+			'fanbox.signInAgain' => 'Sign in again',
+			'fanbox.readOnWebsite' => 'Read on FANBOX\'s page',
+			'fanbox.readOnWebsiteHelp' => 'FANBOX\'s own page, with its own sign-in. It may ask to check this browser.',
 			'fanbox.postRefused' => 'This post could not be opened',
 			'fanbox.plansUnlocking' => 'Plans that unlock this post',
 			'fanbox.plansLower' => 'Plans that do not include this post',
@@ -3104,11 +3110,11 @@ extension on Translations {
 			'profileEdit.genderFemale' => 'Female',
 			'profileEdit.birthday' => 'Birthday',
 			'profileEdit.notSet' => 'Not set',
+			_ => null,
+		} ?? switch (path) {
 			'profileEdit.region' => 'Region',
 			'profileEdit.country' => 'Country',
 			'profileEdit.job' => 'Occupation',
-			_ => null,
-		} ?? switch (path) {
 			'profileEdit.website' => 'Website',
 			'profileEdit.twitter' => 'Twitter',
 			'profileEdit.bio' => 'Bio',

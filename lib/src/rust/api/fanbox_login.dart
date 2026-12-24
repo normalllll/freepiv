@@ -4,6 +4,7 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `eq`, `fmt`, `fmt`
@@ -22,6 +23,16 @@ abstract class FanboxBrowserLogin implements RustOpaqueInterface {
 
   factory FanboxBrowserLogin() =>
       RustLib.instance.api.crateApiFanboxLoginFanboxBrowserLoginNew();
+
+  /// Shows one page of FANBOX in the window the sign-in uses, with the
+  /// browser's own session. Nothing is taken from it.
+  Future<void> read({
+    required String supportDirectory,
+    String? proxy,
+    required String url,
+    required String title,
+    required String closeLabel,
+  });
 
   Future<String?> run({
     required String supportDirectory,

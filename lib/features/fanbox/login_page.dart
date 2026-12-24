@@ -1,5 +1,7 @@
 import 'package:freepiv/app/frost_config.dart';
+
 import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freepiv/core/services/app_settings_providers.dart';
@@ -7,6 +9,7 @@ import 'package:freepiv/i18n/strings.g.dart';
 import 'package:frost_ui/frost_ui.dart';
 import 'package:freepiv/src/rust/api/fanbox_login.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+
 import 'login_logic.dart';
 import 'login_platform.dart';
 
@@ -28,6 +31,10 @@ class _FanboxWebLoginPageState extends ConsumerState<FanboxWebLoginPage> {
   bool _loading = true;
   bool _navigatingBack = false;
   bool _expired = false;
+
+  /// FANBOX's page is checking this browser. The session is its own until it
+  /// has finished.
+  bool _browserChecked = false;
   String? _lastCandidate;
   Object? _pageError;
 
@@ -57,6 +64,7 @@ class _FanboxWebLoginPageState extends ConsumerState<FanboxWebLoginPage> {
             final uri = Uri.tryParse(request.url);
             return uri != null && uri.scheme == 'https' && uri.userInfo.isEmpty ? NavigationDecision.navigate : NavigationDecision.prevent;
           },
+          onUrlChange: (change) => _browserChecked = isFanboxBrowserCheck(change.url),
           onPageStarted: (_) {
             if (mounted && !_closing) {
               setState(() {
@@ -97,7 +105,7 @@ class _FanboxWebLoginPageState extends ConsumerState<FanboxWebLoginPage> {
   }
 
   Future<void> _check({bool force = false}) async {
-    if (_reading || _closing || _expired || _web == null) return;
+    if (_reading || _closing || _expired || _web == null || (_browserChecked && !force)) return;
     _reading = true;
     try {
       final session = await readFanboxLoginSession().timeout(const Duration(seconds: 10));
@@ -108,7 +116,11 @@ class _FanboxWebLoginPageState extends ConsumerState<FanboxWebLoginPage> {
       }
       if (!force && session == _lastCandidate) return;
       _lastCandidate = session;
-      if (await _login.check(session) && mounted && !_closing) _close(true);
+      if (await _login.check(session, canCommit: () => force || !_browserChecked)) {
+        if (mounted && !_closing) _close(true);
+      } else if (_browserChecked) {
+        _lastCandidate = null;
+      }
     } catch (error, stack) {
       if (mounted && !_closing) _login.fail(error, stack);
     } finally {

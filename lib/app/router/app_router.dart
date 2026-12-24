@@ -10,7 +10,9 @@ import 'package:freepiv/features/fanbox/browse_page.dart';
 import 'package:freepiv/features/fanbox/creator_page.dart';
 import 'package:freepiv/features/fanbox/post_page.dart';
 import 'package:freepiv/features/fanbox/logic.dart';
+import 'package:freepiv/features/fanbox/fanbox_actions.dart' show fanboxPostUrl;
 import 'package:freepiv/features/fanbox/login_page.dart';
+import 'package:freepiv/features/fanbox/web_post_page.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/fanbox.dart';
 import 'package:freepiv/app/router/app_navigation.dart';
 import 'package:freepiv/app/router/app_route.dart';
@@ -215,6 +217,7 @@ class AppRouter {
                 key: state.pageKey,
                 child: FanboxPostDetailPage(
                   postId: state.pathParameters[AppRouteParam.postId]!,
+                  creatorId: state.uri.queryParameters[AppRouteQuery.creator],
                   summary: state.extra is FanboxPost ? state.extra as FanboxPost : null,
                 ),
               ),
@@ -236,6 +239,17 @@ class AppRouter {
               path: AppRoute.fanboxWebLogin.path,
               name: AppRoute.fanboxWebLogin.name,
               pageBuilder: (context, state) => FrostDetailPage<bool>(key: state.pageKey, child: const FanboxWebLoginPage()),
+            ),
+            // A post on FANBOX's own page, on the same platforms.
+            GoRoute(
+              path: AppRoute.fanboxWebPost.path,
+              name: AppRoute.fanboxWebPost.name,
+              pageBuilder: (context, state) => FrostDetailPage(
+                key: state.pageKey,
+                child: FanboxWebPostPage(
+                  url: fanboxPostUrl(state.uri.queryParameters[AppRouteQuery.creator] ?? '', state.pathParameters[AppRouteParam.postId]!),
+                ),
+              ),
             ),
           ],
         ),

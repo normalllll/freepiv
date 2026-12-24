@@ -25,6 +25,7 @@ import 'package:html/parser.dart' as html;
 import 'fanbox_actions.dart';
 import 'fanbox_follow.dart';
 import 'fanbox_plans.dart';
+import 'fanbox_refusal.dart';
 import 'logic.dart';
 
 /// A FANBOX post, a reading column: the title, the
@@ -36,12 +37,15 @@ import 'logic.dart';
 /// and the plans instead of a body, and no comments. One FANBOX refuses to
 /// send for any other reason keeps the card's head over that reason.
 class FanboxPostDetailPage extends ConsumerStatefulWidget {
-  const FanboxPostDetailPage({required this.postId, this.summary, super.key});
+  const FanboxPostDetailPage({required this.postId, this.creatorId, this.summary, super.key});
 
   final String postId;
 
   /// The card it was opened from, shown while the post loads.
   final FanboxPost? summary;
+
+  /// Whose post it is, when what opened it knew.
+  final String? creatorId;
 
   @override
   ConsumerState<FanboxPostDetailPage> createState() => _FanboxPostDetailPageState();
@@ -91,9 +95,10 @@ class _FanboxPostDetailPageState extends ConsumerState<FanboxPostDetailPage> {
       _ => fetched,
     };
     final post = state.value;
-    // The card is no substitute for the post: it only heads the refusal.
+    // The card is no substitute for the post: it only heads the refusal. A
+    // missing session key can be put right here, so that shows without a card.
     final refusal = switch (state.error) {
-      final PixivError error when error.status == 403 && post == null && widget.summary != null => error,
+      final PixivError error when error.status == 403 && post == null && (widget.summary != null || FanboxRefusal.of(error)?.concernsKey == true) => error,
       _ => null,
     };
     if (post == null && state.hasError && refusal == null) {
@@ -107,10 +112,11 @@ class _FanboxPostDetailPageState extends ConsumerState<FanboxPostDetailPage> {
     final gallery = post == null ? const <String>[] : fanboxPostImageUrls(post);
     final children = post == null
         ? [
-            KeyedSubtree(
-              key: _headKey,
-              child: widget.summary == null ? const _HeadSkeleton() : _Head(title: title, summary: widget.summary),
-            ),
+            if (widget.summary != null || refusal == null)
+              KeyedSubtree(
+                key: _headKey,
+                child: widget.summary == null ? const _HeadSkeleton() : _Head(title: title, summary: widget.summary),
+              ),
             if (refusal == null)
               const _BodySkeleton()
             else
@@ -118,7 +124,8 @@ class _FanboxPostDetailPageState extends ConsumerState<FanboxPostDetailPage> {
                 error: refusal,
                 loading: fetched.isLoading,
                 onRetry: () => ref.invalidate(fanboxPostProvider(widget.postId)),
-                url: fanboxPostUrl(widget.summary!.creatorId, widget.postId),
+                postId: widget.postId,
+                creatorId: widget.summary?.creatorId ?? widget.creatorId ?? ref.watch(fanboxSavedPostsProvider).value?[widget.postId]?.creatorId,
               ),
           ]
         : [
@@ -141,11 +148,11 @@ class _FanboxPostDetailPageState extends ConsumerState<FanboxPostDetailPage> {
             if (post.previousPostId != null || post.nextPostId != null)
               AppAdjacentLinks(
                 previous: switch (post.previousPostId) {
-                  final id? => (label: t.fanbox.previous, onPressed: () => openFanboxPost(context, id)),
+                  final id? => (label: t.fanbox.previous, onPressed: () => openFanboxPost(context, id, creatorId: post.creatorId)),
                   null => null,
                 },
                 next: switch (post.nextPostId) {
-                  final id? => (label: t.fanbox.next, onPressed: () => openFanboxPost(context, id)),
+                  final id? => (label: t.fanbox.next, onPressed: () => openFanboxPost(context, id, creatorId: post.creatorId)),
                   null => null,
                 },
               ),
@@ -302,16 +309,17 @@ class _HeadSkeleton extends StatelessWidget {
   );
 }
 
-/// Why FANBOX did not send the post, with another try and the post on the web.
+/// Why FANBOX did not send the post, and what can be done about it.
 class _Refusal extends StatelessWidget {
-  const _Refusal({required this.error, required this.loading, required this.onRetry, required this.url});
+  const _Refusal({required this.error, required this.loading, required this.onRetry, required this.postId, required this.creatorId});
 
   final PixivError error;
 
   /// Another try is under way.
   final bool loading;
   final VoidCallback onRetry;
-  final String url;
+  final String postId;
+  final String? creatorId;
 
   @override
   Widget build(BuildContext context) {
@@ -322,14 +330,7 @@ class _Refusal extends StatelessWidget {
       spacing: FrostGap.related,
       children: [
         FrostInlineBanner(tone: FrostBannerTone.caution, title: t.fanbox.postRefused, message: fanboxError(context, error)),
-        Wrap(
-          spacing: FrostGap.related,
-          runSpacing: FrostGap.related,
-          children: [
-            FrostButton(label: t.fanbox.retry, state: loading ? const FrostActionState.running() : FrostActionState.idle, onPressed: loading ? null : onRetry),
-            FrostButton.outlined(label: t.fanbox.openOriginal, icon: PivIcons.externalLink, onPressed: () => unawaited(openFanboxLink(context, url))),
-          ],
-        ),
+        FanboxRefusalActions(error: error, postId: postId, creatorId: creatorId, onRetry: onRetry, loading: loading),
       ],
     );
   }

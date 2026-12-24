@@ -41,7 +41,7 @@ final class FanboxWebLoginProvider
   }
 }
 
-String _$fanboxWebLoginHash() => r'f11d119ca7a4f0315b63403a6943370ee25d3314';
+String _$fanboxWebLoginHash() => r'51549de8ddde04ae2c36fb5f7e85e89080966913';
 
 abstract class _$FanboxWebLogin
     extends $Notifier<AsyncValue<FanboxLoginStage>> {

@@ -76,6 +76,11 @@ class _CommentApi implements FanboxApi {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _Saved extends FanboxSavedPosts {
+  @override
+  Future<Map<String, FanboxSavedPost>> build() async => {'5000': const FanboxSavedPost(title: 'Saved', creatorId: 'creator', creatorName: 'Creator')};
+}
+
 /// A FANBOX session the test switches, as signing in as someone else does.
 class _Session extends FanboxSession {
   @override
@@ -294,8 +299,8 @@ void main() {
       (open, denied, t.fanbox.accessDenied),
       (open, blocked, t.fanbox.environmentBlocked),
       (restricted, blocked, t.fanbox.environmentBlocked),
-      (open, unkeyed, t.fanbox.sessionKeyRequired),
-      (restricted, unkeyed, t.fanbox.sessionKeyRequired),
+      (open, unkeyed, t.fanbox.signInAgainRequired),
+      (restricted, unkeyed, t.fanbox.signInAgainRequired),
     ]) {
       var asked = 0;
       await _mount(
@@ -329,6 +334,25 @@ void main() {
 
     await _mount(tester, load: (_) async => throw blocked);
     expect(find.text(t.fanbox.environmentBlocked), findsOneWidget, reason: 'opened by address, without a card');
+  });
+
+  testWidgets('a post FANBOX sends only after a new sign-in says so plainly, without a card too', (tester) async {
+    for (final body in ['fanbox_session_key_required', 'fanbox_session_proof_required']) {
+      final refused = PixivError(kind: PixivErrorKind.httpStatus, message: '', status: 403, body: body);
+      await _mount(tester, size: phoneSize, load: (_) async => throw refused);
+      await settlePilot(tester);
+      expect(find.text(t.fanbox.signInAgainRequired), findsOneWidget);
+      expect(find.text(t.fanbox.signInAgain), findsOneWidget);
+      expect(find.text(t.fanbox.openOriginal), findsNothing, reason: 'whose post it is is not known');
+
+      await _mount(tester, load: (_) async => throw refused, overrides: {fanboxSavedPostsProvider: fanboxSavedPostsProvider.overrideWith(_Saved.new)});
+      await settlePilot(tester);
+      expect(find.text(t.fanbox.openOriginal), findsOneWidget, reason: 'the saved list knows whose post it is');
+      expect(find.text(t.fanbox.readOnWebsite), findsOneWidget);
+    }
+    await tester.tap(find.text(t.fanbox.signInAgain));
+    await settlePilot(tester);
+    expect(find.text(t.fanbox.browserLogin), findsOneWidget);
   });
 
   testWidgets('a restricted post tells the plans that open it from the cheaper ones, and lists them once', (tester) async {

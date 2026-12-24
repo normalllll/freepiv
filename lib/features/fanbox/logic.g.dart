@@ -137,11 +137,21 @@ abstract class _$FanboxOperation extends $AsyncNotifier<void> {
   }
 }
 
+/// The stored FANBOX session and the key that goes with it: the only place
+/// either is kept. A key belongs to one session of one account; a new sign-in
+/// and signing out drop it.
+
 @ProviderFor(FanboxSession)
 final fanboxSessionProvider = FanboxSessionProvider._();
 
+/// The stored FANBOX session and the key that goes with it: the only place
+/// either is kept. A key belongs to one session of one account; a new sign-in
+/// and signing out drop it.
 final class FanboxSessionProvider
     extends $AsyncNotifierProvider<FanboxSession, String?> {
+  /// The stored FANBOX session and the key that goes with it: the only place
+  /// either is kept. A key belongs to one session of one account; a new sign-in
+  /// and signing out drop it.
   FanboxSessionProvider._()
     : super(
         from: null,
@@ -161,7 +171,11 @@ final class FanboxSessionProvider
   FanboxSession create() => FanboxSession();
 }
 
-String _$fanboxSessionHash() => r'ca088872606dbcf24526884f93778e0c0aea770f';
+String _$fanboxSessionHash() => r'dab732b45ca70eb789995bde136ccd14abcf894d';
+
+/// The stored FANBOX session and the key that goes with it: the only place
+/// either is kept. A key belongs to one session of one account; a new sign-in
+/// and signing out drop it.
 
 abstract class _$FanboxSession extends $AsyncNotifier<String?> {
   FutureOr<String?> build();
@@ -217,7 +231,7 @@ final class FanboxApiProvider
   }
 }
 
-String _$fanboxApiHash() => r'3d3a779204f1947750e5a7c2efefbb4a6de4205d';
+String _$fanboxApiHash() => r'dc30880924c06801737ef172256c2e1dc0b190e5';
 
 @ProviderFor(FanboxBrowseSelection)
 final fanboxBrowseSelectionProvider = FanboxBrowseSelectionProvider._();
@@ -313,7 +327,7 @@ final class FanboxBrowseProvider
   }
 }
 
-String _$fanboxBrowseHash() => r'8cbf01412992a5023579784bd56a5f773920323f';
+String _$fanboxBrowseHash() => r'd0b8c48730e54fb5a9266f94301d8e9b42282d00';
 
 final class FanboxBrowseFamily extends $Family
     with
@@ -364,14 +378,18 @@ abstract class _$FanboxBrowse extends $AsyncNotifier<FanboxCollection> {
 
 /// A loaded post stays for ten minutes after nothing shows it, like the
 /// collections, so a bookmark row scrolled back into view is not fetched again.
-/// A failed load is dropped as soon as nothing shows it.
+/// A failed load is dropped as soon as nothing shows it, unless FANBOX waits
+/// for the session's key: until the reader does something about that, another
+/// request would only be refused again.
 
 @ProviderFor(fanboxPost)
 final fanboxPostProvider = FanboxPostFamily._();
 
 /// A loaded post stays for ten minutes after nothing shows it, like the
 /// collections, so a bookmark row scrolled back into view is not fetched again.
-/// A failed load is dropped as soon as nothing shows it.
+/// A failed load is dropped as soon as nothing shows it, unless FANBOX waits
+/// for the session's key: until the reader does something about that, another
+/// request would only be refused again.
 
 final class FanboxPostProvider
     extends
@@ -383,7 +401,9 @@ final class FanboxPostProvider
     with $FutureModifier<FanboxPost>, $FutureProvider<FanboxPost> {
   /// A loaded post stays for ten minutes after nothing shows it, like the
   /// collections, so a bookmark row scrolled back into view is not fetched again.
-  /// A failed load is dropped as soon as nothing shows it.
+  /// A failed load is dropped as soon as nothing shows it, unless FANBOX waits
+  /// for the session's key: until the reader does something about that, another
+  /// request would only be refused again.
   FanboxPostProvider._({
     required FanboxPostFamily super.from,
     required String super.argument,
@@ -427,11 +447,13 @@ final class FanboxPostProvider
   }
 }
 
-String _$fanboxPostHash() => r'5a96f6981ed9812b1a743c8ecb8356d95ce2aa73';
+String _$fanboxPostHash() => r'a09b5fb1225c5ee519dfe4818aed67b1abc3751b';
 
 /// A loaded post stays for ten minutes after nothing shows it, like the
 /// collections, so a bookmark row scrolled back into view is not fetched again.
-/// A failed load is dropped as soon as nothing shows it.
+/// A failed load is dropped as soon as nothing shows it, unless FANBOX waits
+/// for the session's key: until the reader does something about that, another
+/// request would only be refused again.
 
 final class FanboxPostFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<FanboxPost>, String> {
@@ -446,7 +468,9 @@ final class FanboxPostFamily extends $Family
 
   /// A loaded post stays for ten minutes after nothing shows it, like the
   /// collections, so a bookmark row scrolled back into view is not fetched again.
-  /// A failed load is dropped as soon as nothing shows it.
+  /// A failed load is dropped as soon as nothing shows it, unless FANBOX waits
+  /// for the session's key: until the reader does something about that, another
+  /// request would only be refused again.
 
   FanboxPostProvider call(String id) =>
       FanboxPostProvider._(argument: id, from: this);
@@ -510,7 +534,7 @@ final class FanboxCreatorProvider
   }
 }
 
-String _$fanboxCreatorHash() => r'4c22ccfe827fccb705df0dd895cd8a73a6a33a66';
+String _$fanboxCreatorHash() => r'7c4ef72daa3f442990525609dc3c2d1125536c7a';
 
 final class FanboxCreatorFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<FanboxCreator>, String> {
@@ -585,7 +609,7 @@ final class FanboxPlansProvider
   }
 }
 
-String _$fanboxPlansHash() => r'7b5f93cf2db652d47ab6581b41a3b3541f7f4f2a';
+String _$fanboxPlansHash() => r'c099f93858d5b804095d1235766317282df3490b';
 
 final class FanboxPlansFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<List<FanboxPlan>>, String> {
@@ -660,7 +684,7 @@ final class FanboxTagsProvider
   }
 }
 
-String _$fanboxTagsHash() => r'407e6477ec8cb25a618b40a7248214d154405934';
+String _$fanboxTagsHash() => r'1aa9c4831bc763545570dad5050111167f535553';
 
 final class FanboxTagsFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<List<FanboxTag>>, String> {
@@ -735,7 +759,7 @@ final class FanboxSupportProvider
   }
 }
 
-String _$fanboxSupportHash() => r'e7482699f1dc7ec36f288f4a8f33d04757eb2f69';
+String _$fanboxSupportHash() => r'903b077b4e40c5864a004e4cbe35393ba9266206';
 
 final class FanboxSupportFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<FanboxSupport>, String> {
@@ -870,7 +894,7 @@ final class FanboxCommentsProvider
   }
 }
 
-String _$fanboxCommentsHash() => r'5175c3cc96f0b3bbf61ae57eee80227b0e1b7797';
+String _$fanboxCommentsHash() => r'9e30b646c97f98fcd13edc38fda99bbec3943df6';
 
 final class FanboxCommentsFamily extends $Family
     with
@@ -1080,7 +1104,7 @@ final class FanboxDownloadsProvider
   }
 }
 
-String _$fanboxDownloadsHash() => r'320e8622e9e0c5276a7dfe6e967eb7d3cf3c0ab4';
+String _$fanboxDownloadsHash() => r'73734b626720641a7b1cc9bcaa80cb1078d61c9d';
 
 /// FANBOX downloads, run by the download manager like every other download.
 ///

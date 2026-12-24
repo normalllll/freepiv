@@ -225,7 +225,12 @@ String? fallbackPathFor(String path) {
     AppRoute.illustRelated || AppRoute.illustComments when id != null => AppLocations.illust(id),
     AppRoute.userRelated when id != null => AppLocations.user(id),
     AppRoute.novelReader || AppRoute.novelComments when id != null => AppLocations.novel(id),
-    AppRoute.fanboxBrowse || AppRoute.fanboxTag || AppRoute.fanboxPost || AppRoute.fanboxCreator || AppRoute.fanboxWebLogin => AppRoute.fanbox.path,
+    AppRoute.fanboxBrowse ||
+    AppRoute.fanboxTag ||
+    AppRoute.fanboxPost ||
+    AppRoute.fanboxCreator ||
+    AppRoute.fanboxWebLogin ||
+    AppRoute.fanboxWebPost => AppRoute.fanbox.path,
     AppRoute.pixivisionBrowse || AppRoute.pixivisionArticle => AppRoute.pixivision.path,
     AppRoute.meFollowing ||
     AppRoute.meFollowers ||

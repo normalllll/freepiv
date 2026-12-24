@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'login_logic.dart';
+import 'session_key.dart';
 
 import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:freepiv/core/downloads/download_file_system.dart';
@@ -13,6 +14,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:freepiv/app/drafts.dart';
 import 'package:freepiv/core/services/app_settings.dart';
 import 'package:freepiv/core/services/app_settings_providers.dart';
+import 'package:freepiv/core/utils/text_format.dart';
 import 'package:freepiv/i18n/strings.g.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/error.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/fanbox.dart';
@@ -57,14 +59,110 @@ class FanboxOperation extends _$FanboxOperation {
   }
 }
 
+/// The key a session registers with FANBOX and the account it does so for. A
+/// secret, kept beside the session and only ever sent as signatures.
+class FanboxStoredKey {
+  const FanboxStoredKey({required this.key, required this.userId, this.registered = false});
+
+  final String key;
+  final String userId;
+
+  /// Whether FANBOX is known to have taken it.
+  final bool registered;
+
+  FanboxStoredKey get taken => FanboxStoredKey(key: key, userId: userId, registered: true);
+}
+
+/// What signing in on FANBOX's page in the app allows the session: having a
+/// key of its own, once FANBOX asks for one.
+class FanboxBrowserAccess {
+  const FanboxBrowserAccess({this.key});
+
+  final FanboxStoredKey? key;
+}
+
+/// The stored FANBOX session and what goes with it: the only place either is
+/// kept. The key belongs to one session of one account; another sign-in and
+/// signing out drop it.
 @Riverpod(keepAlive: true)
 class FanboxSession extends _$FanboxSession {
+  static const _sessionKey = 'session';
+  static const _accessKey = 'session_access';
+
   int _revision = 0;
 
-  @override
-  Future<String?> build() async => (await ref.watch(fanboxStoreProvider.future)).get('session');
+  /// The session each replaced one goes back to.
+  final _signedInAs = <String, String>{};
+  Object _signIn = Object();
 
-  Future<bool> signIn(String input, {bool Function()? canCommit}) async {
+  @override
+  Future<String?> build() async => (await ref.watch(fanboxStoreProvider.future)).get(_sessionKey);
+
+  /// The sign-in under way, another object after each sign-in and sign-out.
+  /// What began in one must not store anything in the next.
+  Object get signInToken => _signIn;
+
+  /// The session [session] was signed in as: itself, unless FANBOX has
+  /// replaced it since.
+  String signedInAs(String session) => _signedInAs[session] ?? session;
+
+  /// What the current session's sign-in allows it; null when it was not made
+  /// on FANBOX's page in the app.
+  Future<FanboxBrowserAccess?> browserAccess() async {
+    final store = await ref.read(fanboxStoreProvider.future);
+    final stored = store.get(_accessKey);
+    if (stored == null) return null;
+    try {
+      final json = jsonDecode(stored) as Map<String, Object?>;
+      if (json['session'] != store.get(_sessionKey)) return null;
+      return FanboxBrowserAccess(
+        key: json['key'] == null
+            ? null
+            : FanboxStoredKey(key: json['key']! as String, userId: json['userId']! as String, registered: json['registered']! as bool),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Keeps [access] with the current session, or drops what it has; false
+  /// when that is no longer the sign-in [signIn].
+  Future<bool> storeBrowserAccess(FanboxBrowserAccess? access, {required Object signIn}) async {
+    final store = await ref.read(fanboxStoreProvider.future);
+    final session = store.get(_sessionKey);
+    if (!ref.mounted || !identical(signIn, _signIn) || session == null) return false;
+    await (access == null ? store.delete(_accessKey) : store.put(_accessKey, _accessJson(session, access)));
+    return true;
+  }
+
+  /// Goes on with [session], which FANBOX replaced the current one with; the
+  /// key and what was begun stay. False when that is no longer the sign-in
+  /// [signIn].
+  Future<bool> replaceWith(String session, {required Object signIn}) async {
+    final store = await ref.read(fanboxStoreProvider.future);
+    final access = await browserAccess();
+    final current = store.get(_sessionKey);
+    if (!ref.mounted || !identical(signIn, _signIn) || current == null) return false;
+    _signedInAs[session] = signedInAs(current);
+    final write = store.putAll({_sessionKey: session, if (access != null) _accessKey: _accessJson(session, access)});
+    state = AsyncData(session);
+    await write;
+    return true;
+  }
+
+  static String _accessJson(String session, FanboxBrowserAccess access) => jsonEncode({
+    'session': session,
+    if (access.key case final key?) ...{'userId': key.userId, 'key': key.key, 'registered': key.registered},
+  });
+
+  void _endSignIn() {
+    _signIn = Object();
+    _signedInAs.clear();
+  }
+
+  /// Signs in with [input], a session or its file. [inBrowser] says it comes
+  /// from a sign-in just made on FANBOX's page in the app.
+  Future<bool> signIn(String input, {bool Function()? canCommit, bool inBrowser = false}) async {
     final revision = ++_revision;
     var session = input.trim();
     if (session.startsWith('{')) {
@@ -72,12 +170,20 @@ class FanboxSession extends _$FanboxSession {
       session = (json['session_id'] ?? json['session']) as String? ?? '';
     }
     if (session.startsWith('FANBOXSESSID=')) session = session.substring('FANBOXSESSID='.length);
-    final api = _createApi(session, ref.read(proxySettingsProvider));
+    final api = ref.read(fanboxClientProvider)(session, ref.read(proxySettingsProvider));
     try {
       await api.validateSession();
       final store = await ref.read(fanboxStoreProvider.future);
       if (!ref.mounted || revision != _revision || canCommit?.call() == false) return false;
-      await store.put('session', session);
+      final another = session != store.get(_sessionKey);
+      if (another) {
+        _endSignIn();
+        unawaited(store.delete(_accessKey));
+      }
+      await store.putAll({
+        _sessionKey: session,
+        if (inBrowser && (another || !store.containsKey(_accessKey))) _accessKey: _accessJson(session, const FanboxBrowserAccess()),
+      });
       if (ref.mounted && revision == _revision) state = AsyncData(session);
       return ref.mounted && revision == _revision;
     } finally {
@@ -89,7 +195,8 @@ class FanboxSession extends _$FanboxSession {
     ++_revision;
     await ref.read(fanboxWebLoginProvider.notifier).clearBrowser(() async {
       final store = await ref.read(fanboxStoreProvider.future);
-      await store.delete('session');
+      _endSignIn();
+      await store.deleteAll([_sessionKey, _accessKey]);
       if (ref.mounted) state = const AsyncData(null);
     });
   }
@@ -98,26 +205,41 @@ class FanboxSession extends _$FanboxSession {
 /// One FANBOX session, from signing in to signing out or switching: what is
 /// tied to the session rather than to the Pixiv account, such as drafts and
 /// operations under way, lives as long as it does. Signing in to FANBOX
-/// again, as anyone, starts a new one.
+/// again, as anyone, starts a new one; a session FANBOX replaces does not.
 class FanboxSessionLife {
   /// Drafts written in this session.
   final drafts = AppDrafts();
 }
 
 final fanboxSessionLifeProvider = Provider<FanboxSessionLife>((ref) {
-  ref.watch(fanboxSessionProvider.select((session) => session.value));
+  final sessions = ref.watch(fanboxSessionProvider.notifier);
+  ref.watch(
+    fanboxSessionProvider.select(
+      (session) => switch (session.value) {
+        final value? => sessions.signedInAs(value),
+        null => null,
+      },
+    ),
+  );
   return FanboxSessionLife();
 });
 
-FanboxApi _createApi(String session, AppProxySettings proxy) =>
-    FanboxApi(session: session, proxy: proxy.activeUrl, language: LocaleSettings.currentLocale.languageTag, acceptInvalidCerts: false);
+/// Makes the client of one session.
+final fanboxClientProvider = Provider<FanboxApi Function(String session, AppProxySettings proxy)>(
+  (ref) =>
+      (session, proxy) => FanboxApi(session: session, proxy: proxy.activeUrl, language: LocaleSettings.currentLocale.languageTag, acceptInvalidCerts: false),
+);
 
 @riverpod
 Future<FanboxApi> fanboxApi(Ref ref) async {
   final proxy = ref.watch(proxySettingsProvider);
-  final session = await ref.watch(fanboxSessionProvider.future);
-  if (session == null || !ref.mounted) throw FanboxSignedOut();
-  final api = _createApi(session, proxy);
+  await ref.read(fanboxSessionProvider.future);
+  if (!ref.mounted) throw FanboxSignedOut();
+  // Not the session itself: one FANBOX replaces goes on in the same client.
+  ref.watch(fanboxSessionLifeProvider);
+  final session = ref.read(fanboxSessionProvider).value;
+  if (session == null) throw FanboxSignedOut();
+  final api = ref.read(fanboxClientProvider)(session, proxy);
   ref.onDispose(api.dispose);
   return api;
 }
@@ -211,8 +333,7 @@ class FanboxBrowse extends _$FanboxBrowse {
       final ids = await ref.watch(fanboxBookmarksProvider.future);
       return FanboxCollection(List.unmodifiable([for (final id in ids) FanboxBookmarkEntry(id)]));
     }
-    final api = await ref.watch(fanboxApiProvider.future);
-    return _fetch(api, location, null, 1);
+    return fanboxRead(ref, (api) => _fetch(api, location, null, 1));
   }
 
   Future<void> loadMore() async {
@@ -221,8 +342,7 @@ class FanboxBrowse extends _$FanboxBrowse {
     final revision = _revision;
     state = AsyncData(FanboxCollection(current.entries, nextUrl: current.nextUrl, nextPage: current.nextPage, loadingMore: true));
     try {
-      final api = await ref.read(fanboxApiProvider.future);
-      final next = await _fetch(api, location, current.nextUrl, current.nextPage ?? 1);
+      final next = await fanboxRead(ref, watch: false, (api) => _fetch(api, location, current.nextUrl, current.nextPage ?? 1));
       if (!ref.mounted || revision != _revision) return;
       final seen = <String>{};
       final entries = [...current.entries, ...next.entries].where((e) => seen.add(_key(e))).toList(growable: false);
@@ -308,7 +428,9 @@ List<FanboxTag> _named(List<FanboxTag> tags) {
 
 /// A loaded post stays for ten minutes after nothing shows it, like the
 /// collections, so a bookmark row scrolled back into view is not fetched again.
-/// A failed load is dropped as soon as nothing shows it.
+/// A failed load is dropped as soon as nothing shows it, unless FANBOX waits
+/// for the session's key: until the reader does something about that, another
+/// request would only be refused again.
 @Riverpod(retry: fanboxRetry)
 Future<FanboxPost> fanboxPost(Ref ref, String id) async {
   final retention = ref.keepAlive();
@@ -317,24 +439,23 @@ Future<FanboxPost> fanboxPost(Ref ref, String id) async {
   ref.onResume(() => expiry?.cancel());
   ref.onDispose(() => expiry?.cancel());
   try {
-    final post = await (await ref.watch(fanboxApiProvider.future)).getPost(postId: id);
+    final post = await fanboxRead(ref, (api) => api.getPost(postId: id));
     if (ref.mounted) ref.read(fanboxSavedPostsProvider.notifier).describe(post).ignore();
     return post;
-  } catch (_) {
-    retention.close();
+  } catch (error) {
+    if (FanboxRefusal.of(error)?.concernsKey != true) retention.close();
     rethrow;
   }
 }
 
 @Riverpod(retry: fanboxRetry)
-Future<FanboxCreator> fanboxCreator(Ref ref, String id) async => (await ref.watch(fanboxApiProvider.future)).getCreator(creatorId: id);
+Future<FanboxCreator> fanboxCreator(Ref ref, String id) => fanboxRead(ref, (api) => api.getCreator(creatorId: id));
 @Riverpod(retry: fanboxRetry)
-Future<List<FanboxPlan>> fanboxPlans(Ref ref, String creatorId) async => (await ref.watch(fanboxApiProvider.future)).getPlans(creatorId: creatorId);
+Future<List<FanboxPlan>> fanboxPlans(Ref ref, String creatorId) => fanboxRead(ref, (api) => api.getPlans(creatorId: creatorId));
 @Riverpod(retry: fanboxRetry)
-Future<List<FanboxTag>> fanboxTags(Ref ref, String creatorId) async =>
-    _named(await (await ref.watch(fanboxApiProvider.future)).getCreatorTags(creatorId: creatorId));
+Future<List<FanboxTag>> fanboxTags(Ref ref, String creatorId) async => _named(await fanboxRead(ref, (api) => api.getCreatorTags(creatorId: creatorId)));
 @Riverpod(retry: fanboxRetry)
-Future<FanboxSupport> fanboxSupport(Ref ref, String creatorId) async => (await ref.watch(fanboxApiProvider.future)).getCreatorSupport(creatorId: creatorId);
+Future<FanboxSupport> fanboxSupport(Ref ref, String creatorId) => fanboxRead(ref, (api) => api.getCreatorSupport(creatorId: creatorId));
 @riverpod
 Future<Uint8List> fanboxMedia(Ref ref, String url) async => (await ref.watch(fanboxApiProvider.future)).getMediaBytes(url: url);
 
@@ -342,13 +463,14 @@ Future<Uint8List> fanboxMedia(Ref ref, String url) async => (await ref.watch(fan
 class FanboxComments extends _$FanboxComments {
   bool _loading = false;
   @override
-  Future<FanboxCommentPage> build(String postId) async => (await ref.watch(fanboxApiProvider.future)).getComments(postId: postId);
+  Future<FanboxCommentPage> build(String postId) => fanboxRead(ref, (api) => api.getComments(postId: postId));
   Future<void> loadMore() async {
     final current = state.asData?.value;
-    if (_loading || current?.nextUrl == null) return;
+    final url = current?.nextUrl;
+    if (_loading || current == null || url == null) return;
     _loading = true;
     try {
-      final next = await (await ref.read(fanboxApiProvider.future)).getNextComments(url: current!.nextUrl!);
+      final next = await fanboxRead(ref, watch: false, (api) => api.getNextComments(url: url));
       if (ref.mounted && identical(state.asData?.value, current)) {
         state = AsyncData(FanboxCommentPage(comments: [...current.comments, ...next.comments], nextUrl: next.nextUrl, canComment: next.canComment));
       }
@@ -479,7 +601,9 @@ class FanboxDownloads extends _$FanboxDownloads {
   @override
   Map<String, FanboxCollecting> build() {
     ref.listen(fanboxSessionProvider, (previous, next) {
-      if (previous?.hasValue == true && next.hasValue && previous?.value != next.value) {
+      final sessions = ref.read(fanboxSessionProvider.notifier);
+      String? signedInAs(String? session) => session == null ? null : sessions.signedInAs(session);
+      if (previous?.hasValue == true && next.hasValue && signedInAs(previous?.value) != signedInAs(next.value)) {
         // Another account, or none: what the old session asked for stops.
         _sessionRevision++;
         unawaited(_cancelActiveDownloads());
@@ -521,14 +645,14 @@ class FanboxDownloads extends _$FanboxDownloads {
     var posts = 0;
     bool stopped() => !ref.mounted || _stopRequested.contains(creatorId) || revision != _sessionRevision;
     try {
-      final api = await ref.read(fanboxApiProvider.future);
-      for (final url in await api.getCreatorPostPages(creatorId: creatorId)) {
+      Future<T> read<T>(Future<T> Function(FanboxApi api) request) => fanboxRead(ref, watch: false, request);
+      for (final url in await read((api) => api.getCreatorPostPages(creatorId: creatorId))) {
         if (stopped()) break;
-        final page = await api.getNextPosts(url: url);
+        final page = await read((api) => api.getNextPosts(url: url));
         for (final summary in page.posts) {
           if (stopped()) break;
           if (summary.isRestricted) continue;
-          final post = await api.getPost(postId: summary.id);
+          final post = await read((api) => api.getPost(postId: summary.id));
           if (stopped()) break;
           queued += await _enqueue(
             _postJobs(

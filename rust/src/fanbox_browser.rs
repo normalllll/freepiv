@@ -26,16 +26,27 @@ mod cookies;
 static BUSY: AtomicBool = AtomicBool::new(false);
 static THREAD: OnceLock<Option<mpsc::Sender<Job>>> = OnceLock::new();
 
+/// What the window is opened for.
+pub(crate) enum Purpose {
+    /// Signing in: the session is read from the page until one is valid.
+    SignIn {
+        check_label: String,
+        failed_label: String,
+        language: String,
+    },
+    /// Reading one page of FANBOX; nothing is read from it.
+    Read { url: String },
+    /// Clearing what the browser keeps, without a window on screen.
+    Clear,
+}
+
 struct Job {
     root: PathBuf,
     proxy: Option<String>,
-    language: String,
     title: String,
-    check_label: String,
     cancel_label: String,
-    failed_label: String,
     cancelled: Arc<AtomicBool>,
-    clear: bool,
+    purpose: Purpose,
     runtime: tokio::runtime::Handle,
     reply: tokio::sync::oneshot::Sender<Result<Option<String>, Failure>>,
 }
@@ -47,17 +58,13 @@ impl Drop for BusyLease {
     }
 }
 
-#[allow(clippy::too_many_arguments)]
 pub(crate) async fn open(
     root: String,
     proxy: Option<String>,
-    language: String,
     title: String,
-    check_label: String,
     cancel_label: String,
-    failed_label: String,
     cancelled: Arc<AtomicBool>,
-    clear: bool,
+    purpose: Purpose,
 ) -> Result<Option<String>, Failure> {
     if BUSY
         .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
@@ -97,13 +104,10 @@ pub(crate) async fn open(
         .send(Job {
             root: root.into(),
             proxy,
-            language,
             title,
-            check_label,
             cancel_label,
-            failed_label,
             cancelled,
-            clear,
+            purpose,
             runtime: tokio::runtime::Handle::current(),
             reply,
         })
@@ -143,11 +147,19 @@ fn allowed_navigation(value: &str) -> bool {
     })
 }
 
+/// Whether FANBOX's page is checking the browser. The session is left to it
+/// until it has finished.
+fn checks_browser(value: &str) -> bool {
+    reqwest::Url::parse(value)
+        .is_ok_and(|url| url.host_str() == Some("www.fanbox.cc") && url.path() == "/pop")
+}
+
 fn run(events: &mut tao::event_loop::EventLoop<()>, job: &Job) -> Result<Option<String>, Failure> {
     if job.cancelled.load(Ordering::Acquire) {
         return Ok(None);
     }
     let proxy = proxy_config(job.proxy.as_deref())?;
+    let clear = matches!(job.purpose, Purpose::Clear);
     std::fs::create_dir_all(&job.root).map_err(|_| Failure::Unavailable)?;
     let profile = job.root.join("fanbox-browser");
     // Never operate on a redirected profile supplied through a filesystem link.
@@ -177,24 +189,36 @@ fn run(events: &mut tao::event_loop::EventLoop<()>, job: &Job) -> Result<Option<
         builder = builder.with_proxy_config(proxy);
     }
     let view = builder.build(&window).map_err(|_| Failure::Unavailable)?;
-    if reset.exists() || job.clear {
+    if reset.exists() || clear {
         cookies::clear(&view)?;
         if reset.exists() {
             std::fs::remove_file(&reset).map_err(|_| Failure::CleanupFailed)?;
         }
     }
-    if job.clear {
-        return Ok(None);
-    }
-    let check = MenuItem::new(&job.check_label, true, None);
+    let (check, start, sign_in) = match &job.purpose {
+        Purpose::Clear => return Ok(None),
+        Purpose::Read { url } => (None, url.as_str(), None),
+        Purpose::SignIn {
+            check_label,
+            failed_label,
+            language,
+        } => (
+            Some(MenuItem::new(check_label, true, None)),
+            "https://www.fanbox.cc/",
+            Some((failed_label, language)),
+        ),
+    };
     let cancel = MenuItem::new(&job.cancel_label, true, None);
-    let menu = Menu::with_items(&[&check, &cancel]).map_err(|_| Failure::Unavailable)?;
+    let menu = Menu::new();
+    if let Some(check) = &check {
+        menu.append(check).map_err(|_| Failure::Unavailable)?;
+    }
+    menu.append(&cancel).map_err(|_| Failure::Unavailable)?;
     // SAFETY: the menu and HWND live on this owning UI thread.
     unsafe { menu.init_for_hwnd(window.hwnd()) }.map_err(|_| Failure::Unavailable)?;
-    view.load_url("https://www.fanbox.cc/")
-        .map_err(|_| Failure::Unavailable)?;
+    view.load_url(start).map_err(|_| Failure::Unavailable)?;
     window.set_visible(true);
-    let deadline = Instant::now() + Duration::from_secs(15 * 60);
+    let deadline = sign_in.map(|_| Instant::now() + Duration::from_secs(15 * 60));
     let mut next_capture = Instant::now();
     let mut capture = None;
     let mut capture_deadline = Instant::now();
@@ -216,12 +240,12 @@ fn run(events: &mut tao::event_loop::EventLoop<()>, job: &Job) -> Result<Option<
             if event.id == *cancel.id() {
                 closing = true;
             }
-            if event.id == *check.id() {
+            if check.as_ref().is_some_and(|check| event.id == *check.id()) {
                 last_candidate.clear();
                 next_capture = Instant::now();
             }
         }
-        if Instant::now() >= deadline {
+        if deadline.is_some_and(|deadline| Instant::now() >= deadline) {
             result = Err(Failure::TimedOut);
             closing = true;
         }
@@ -232,6 +256,12 @@ fn run(events: &mut tao::event_loop::EventLoop<()>, job: &Job) -> Result<Option<
         while let Ok(url) = popup_rx.try_recv() {
             let _ = view.load_url(&url);
         }
+        let Some((failed_label, language)) = sign_in else {
+            return;
+        };
+        if view.url().is_ok_and(|url| checks_browser(&url)) {
+            return;
+        }
         if let Ok(verified) = verified_rx.try_recv() {
             verification = None;
             match verified {
@@ -240,7 +270,7 @@ fn run(events: &mut tao::event_loop::EventLoop<()>, job: &Job) -> Result<Option<
                     *flow = ControlFlow::Exit;
                     return;
                 }
-                None => window.set_title(&format!("{} — {}", job.title, job.failed_label)),
+                None => window.set_title(&format!("{} — {}", job.title, failed_label)),
             }
         }
         if capture.is_none() && verification.is_none() && Instant::now() >= next_capture {
@@ -249,7 +279,7 @@ fn run(events: &mut tao::event_loop::EventLoop<()>, job: &Job) -> Result<Option<
                     capture = Some(receiver);
                     capture_deadline = Instant::now() + Duration::from_secs(10);
                 }
-                Err(_) => window.set_title(&format!("{} — {}", job.title, job.failed_label)),
+                Err(_) => window.set_title(&format!("{} — {}", job.title, failed_label)),
             }
             next_capture = Instant::now() + Duration::from_secs(2);
         }
@@ -262,7 +292,7 @@ fn run(events: &mut tao::event_loop::EventLoop<()>, job: &Job) -> Result<Option<
                 last_candidate = session.clone();
                 let tx = verified_tx.clone();
                 let proxy = job.proxy.clone();
-                let language = job.language.clone();
+                let language = language.clone();
                 verification = Some(job.runtime.spawn(async move {
                     let valid = match pixiv_rs::fanbox::FanboxApi::new(
                         session.clone(),
@@ -283,4 +313,23 @@ fn run(events: &mut tao::event_loop::EventLoop<()>, job: &Job) -> Result<Option<
     }
     window.set_visible(false);
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_check_of_fanbox_itself_holds_the_sign_in() {
+        assert!(checks_browser("https://www.fanbox.cc/pop?mode=register"));
+        for url in [
+            "https://www.fanbox.cc/",
+            "https://www.fanbox.cc/creators/find",
+            "https://www.fanbox.cc/@popular",
+            "https://example.com/pop",
+            "not a url",
+        ] {
+            assert!(!checks_browser(url), "{url}");
+        }
+    }
 }

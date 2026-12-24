@@ -731,7 +731,10 @@ class Translations$fanbox$zh_CN extends Translations$fanbox$en_US {
 	@override String get requestFailed => '无法加载 FANBOX，请检查网络或重试。';
 	@override String get accessDenied => 'FANBOX 拒绝了请求，请检查访问权限或打开网站。';
 	@override String get environmentBlocked => 'FANBOX 拒绝了来自当前环境的请求，可能与网络或代理有关。';
-	@override String get sessionKeyRequired => 'FANBOX 要求先在浏览器中对登录状态做安全验证，才会提供文章。本应用无法完成该验证，这并不代表你没有阅读权限。';
+	@override String get signInAgainRequired => 'FANBOX 要求在本应用中重新登录后才提供这篇文章，你也可以在 FANBOX 官方页面阅读。这并不代表你没有阅读权限。';
+	@override String get signInAgain => '重新登录';
+	@override String get readOnWebsite => '在 FANBOX 页面阅读';
+	@override String get readOnWebsiteHelp => '这是 FANBOX 官方页面，使用页面自己的登录状态，可能会要求验证此浏览器。';
 	@override String get postRefused => '无法打开这篇文章';
 	@override String get plansUnlocking => '可解锁本文的方案';
 	@override String get plansLower => '不包含本文的方案';
@@ -2883,7 +2886,10 @@ extension on TranslationsZhCn {
 			'fanbox.requestFailed' => '无法加载 FANBOX，请检查网络或重试。',
 			'fanbox.accessDenied' => 'FANBOX 拒绝了请求，请检查访问权限或打开网站。',
 			'fanbox.environmentBlocked' => 'FANBOX 拒绝了来自当前环境的请求，可能与网络或代理有关。',
-			'fanbox.sessionKeyRequired' => 'FANBOX 要求先在浏览器中对登录状态做安全验证，才会提供文章。本应用无法完成该验证，这并不代表你没有阅读权限。',
+			'fanbox.signInAgainRequired' => 'FANBOX 要求在本应用中重新登录后才提供这篇文章，你也可以在 FANBOX 官方页面阅读。这并不代表你没有阅读权限。',
+			'fanbox.signInAgain' => '重新登录',
+			'fanbox.readOnWebsite' => '在 FANBOX 页面阅读',
+			'fanbox.readOnWebsiteHelp' => '这是 FANBOX 官方页面，使用页面自己的登录状态，可能会要求验证此浏览器。',
 			'fanbox.postRefused' => '无法打开这篇文章',
 			'fanbox.plansUnlocking' => '可解锁本文的方案',
 			'fanbox.plansLower' => '不包含本文的方案',
@@ -3102,11 +3108,11 @@ extension on TranslationsZhCn {
 			'profileEdit.genderFemale' => '女',
 			'profileEdit.birthday' => '生日',
 			'profileEdit.notSet' => '未设置',
+			_ => null,
+		} ?? switch (path) {
 			'profileEdit.region' => '地区',
 			'profileEdit.country' => '国家',
 			'profileEdit.job' => '职业',
-			_ => null,
-		} ?? switch (path) {
 			'profileEdit.website' => '网站',
 			'profileEdit.twitter' => 'Twitter',
 			'profileEdit.bio' => '简介',

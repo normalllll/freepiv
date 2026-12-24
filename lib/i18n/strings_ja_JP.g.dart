@@ -731,7 +731,10 @@ class _Translations$fanbox$ja_JP extends Translations$fanbox$en_US {
 	@override String get requestFailed => 'FANBOX を読み込めません。接続を確認して再試行してください。';
 	@override String get accessDenied => 'FANBOX がリクエストを拒否しました。閲覧権限を確認するかサイトを開いてください。';
 	@override String get environmentBlocked => 'FANBOX が現在の環境からのリクエストを拒否しました。ネットワークやプロキシが原因の可能性があります。';
-	@override String get sessionKeyRequired => 'FANBOX は、ブラウザでログイン状態のセキュリティ確認を済ませるまで投稿を開けません。このアプリではその確認ができません。閲覧権限がないという意味ではありません。';
+	@override String get signInAgainRequired => 'この投稿を開くには、アプリでもう一度 FANBOX にログインする必要があります。FANBOX の公式ページでも読めます。閲覧権限がないという意味ではありません。';
+	@override String get signInAgain => 'もう一度ログイン';
+	@override String get readOnWebsite => 'FANBOX のページで読む';
+	@override String get readOnWebsiteHelp => 'FANBOX の公式ページです。ページ側のログイン状態を使い、このブラウザの確認を求められることがあります。';
 	@override String get postRefused => 'この投稿を開けませんでした';
 	@override String get plansUnlocking => 'この投稿を閲覧できるプラン';
 	@override String get plansLower => 'この投稿を閲覧できないプラン';
@@ -2883,7 +2886,10 @@ extension on TranslationsJaJp {
 			'fanbox.requestFailed' => 'FANBOX を読み込めません。接続を確認して再試行してください。',
 			'fanbox.accessDenied' => 'FANBOX がリクエストを拒否しました。閲覧権限を確認するかサイトを開いてください。',
 			'fanbox.environmentBlocked' => 'FANBOX が現在の環境からのリクエストを拒否しました。ネットワークやプロキシが原因の可能性があります。',
-			'fanbox.sessionKeyRequired' => 'FANBOX は、ブラウザでログイン状態のセキュリティ確認を済ませるまで投稿を開けません。このアプリではその確認ができません。閲覧権限がないという意味ではありません。',
+			'fanbox.signInAgainRequired' => 'この投稿を開くには、アプリでもう一度 FANBOX にログインする必要があります。FANBOX の公式ページでも読めます。閲覧権限がないという意味ではありません。',
+			'fanbox.signInAgain' => 'もう一度ログイン',
+			'fanbox.readOnWebsite' => 'FANBOX のページで読む',
+			'fanbox.readOnWebsiteHelp' => 'FANBOX の公式ページです。ページ側のログイン状態を使い、このブラウザの確認を求められることがあります。',
 			'fanbox.postRefused' => 'この投稿を開けませんでした',
 			'fanbox.plansUnlocking' => 'この投稿を閲覧できるプラン',
 			'fanbox.plansLower' => 'この投稿を閲覧できないプラン',
@@ -3102,11 +3108,11 @@ extension on TranslationsJaJp {
 			'profileEdit.genderFemale' => '女性',
 			'profileEdit.birthday' => '誕生日',
 			'profileEdit.notSet' => '未設定',
+			_ => null,
+		} ?? switch (path) {
 			'profileEdit.region' => '地域',
 			'profileEdit.country' => '国',
 			'profileEdit.job' => '職業',
-			_ => null,
-		} ?? switch (path) {
 			'profileEdit.website' => 'ウェブサイト',
 			'profileEdit.twitter' => 'Twitter',
 			'profileEdit.bio' => '自己紹介',

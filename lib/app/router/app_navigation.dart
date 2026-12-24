@@ -41,7 +41,13 @@ const appSecondaryRoutes = [AppRoute.fanbox, AppRoute.settings];
 
 /// The secondary destination a location belongs to.
 int? appSecondaryIndexForPath(String path) => switch (AppRoute.match(path)) {
-  AppRoute.fanbox || AppRoute.fanboxBrowse || AppRoute.fanboxTag || AppRoute.fanboxPost || AppRoute.fanboxCreator || AppRoute.fanboxWebLogin => 0,
+  AppRoute.fanbox ||
+  AppRoute.fanboxBrowse ||
+  AppRoute.fanboxTag ||
+  AppRoute.fanboxPost ||
+  AppRoute.fanboxCreator ||
+  AppRoute.fanboxWebLogin ||
+  AppRoute.fanboxWebPost => 0,
   AppRoute.settings => 1,
   _ => null,
 };
@@ -101,7 +107,8 @@ String appRouteLabel(Translations translations, AppRoute route) {
     AppRoute.fanboxTag ||
     AppRoute.fanboxPost ||
     AppRoute.fanboxCreator ||
-    AppRoute.fanboxWebLogin => translations.fanbox.title,
+    AppRoute.fanboxWebLogin ||
+    AppRoute.fanboxWebPost => translations.fanbox.title,
     AppRoute.pixivision || AppRoute.pixivisionBrowse || AppRoute.pixivisionArticle => translations.pixivision.title,
     AppRoute.ranking || AppRoute.legacyRankingIllust || AppRoute.legacyRankingManga || AppRoute.legacyRankingNovel => translations.navigation.ranking,
     AppRoute.me => translations.navigation.me,

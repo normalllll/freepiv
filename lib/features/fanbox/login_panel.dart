@@ -26,9 +26,19 @@ const fanboxSessionFileLimit = 64 * 1024;
 /// Cookie instead), and the two ways without it, pasting the Cookie or
 /// reading a session file of at most 64 KB.
 class FanboxLoginPanel extends ConsumerStatefulWidget {
-  const FanboxLoginPanel({this.onSignedIn, this.browserAvailable = fanboxBrowserAvailable, this.readSessionFile = _readSessionFile, super.key});
+  const FanboxLoginPanel({
+    this.onSignedIn,
+    this.startOver = false,
+    this.browserAvailable = fanboxBrowserAvailable,
+    this.readSessionFile = _readSessionFile,
+    super.key,
+  });
 
   final VoidCallback? onSignedIn;
+
+  /// Whether the browser forgets its own sign-in first, for a session that only
+  /// a new one can replace.
+  final bool startOver;
 
   /// Whether WebView2 is there for the Windows browser sign-in.
   final Future<bool> Function() browserAvailable;
@@ -96,7 +106,8 @@ class _FanboxLoginPanelState extends ConsumerState<FanboxLoginPanel> {
   }
 
   Future<void> _browser() async {
-    if (!_login.begin()) return;
+    if (widget.startOver && !await _login.startOver()) return;
+    if (!mounted || !_login.begin()) return;
     _ownsLogin = true;
     try {
       if (Platform.isWindows && !await _runtimeReady()) {
@@ -142,7 +153,8 @@ class _FanboxLoginPanelState extends ConsumerState<FanboxLoginPanel> {
                 alignment: AlignmentDirectional.centerStart,
                 child: FrostButton.outlined(
                   label: t.runtimeInstall,
-                  onPressed: () => unawaited(launchUrl(Uri.parse('https://developer.microsoft.com/en-us/microsoft-edge/webview2/'), mode: LaunchMode.externalApplication)),
+                  onPressed: () =>
+                      unawaited(launchUrl(Uri.parse('https://developer.microsoft.com/en-us/microsoft-edge/webview2/'), mode: LaunchMode.externalApplication)),
                 ),
               ),
             ],

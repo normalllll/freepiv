@@ -731,7 +731,10 @@ class Translations$fanbox$zh_Hant_TW extends Translations$fanbox$en_US {
 	@override String get requestFailed => '無法載入 FANBOX，請檢查網路或重試。';
 	@override String get accessDenied => 'FANBOX 拒絕了請求，請檢查存取權限或開啟網站。';
 	@override String get environmentBlocked => 'FANBOX 拒絕了來自目前環境的請求，可能與網路或代理有關。';
-	@override String get sessionKeyRequired => 'FANBOX 要求先在瀏覽器中對登入狀態做安全驗證，才會提供文章。本應用程式無法完成該驗證，這並不代表你沒有閱讀權限。';
+	@override String get signInAgainRequired => 'FANBOX 要求在本應用程式中重新登入後才提供這篇文章，你也可以在 FANBOX 官方頁面閱讀。這並不代表你沒有閱讀權限。';
+	@override String get signInAgain => '重新登入';
+	@override String get readOnWebsite => '在 FANBOX 頁面閱讀';
+	@override String get readOnWebsiteHelp => '這是 FANBOX 官方頁面，使用頁面自己的登入狀態，可能會要求驗證此瀏覽器。';
 	@override String get postRefused => '無法開啟這篇文章';
 	@override String get plansUnlocking => '可解鎖本文的方案';
 	@override String get plansLower => '不包含本文的方案';
@@ -2883,7 +2886,10 @@ extension on TranslationsZhHantTw {
 			'fanbox.requestFailed' => '無法載入 FANBOX，請檢查網路或重試。',
 			'fanbox.accessDenied' => 'FANBOX 拒絕了請求，請檢查存取權限或開啟網站。',
 			'fanbox.environmentBlocked' => 'FANBOX 拒絕了來自目前環境的請求，可能與網路或代理有關。',
-			'fanbox.sessionKeyRequired' => 'FANBOX 要求先在瀏覽器中對登入狀態做安全驗證，才會提供文章。本應用程式無法完成該驗證，這並不代表你沒有閱讀權限。',
+			'fanbox.signInAgainRequired' => 'FANBOX 要求在本應用程式中重新登入後才提供這篇文章，你也可以在 FANBOX 官方頁面閱讀。這並不代表你沒有閱讀權限。',
+			'fanbox.signInAgain' => '重新登入',
+			'fanbox.readOnWebsite' => '在 FANBOX 頁面閱讀',
+			'fanbox.readOnWebsiteHelp' => '這是 FANBOX 官方頁面，使用頁面自己的登入狀態，可能會要求驗證此瀏覽器。',
 			'fanbox.postRefused' => '無法開啟這篇文章',
 			'fanbox.plansUnlocking' => '可解鎖本文的方案',
 			'fanbox.plansLower' => '不包含本文的方案',
@@ -3102,11 +3108,11 @@ extension on TranslationsZhHantTw {
 			'profileEdit.genderFemale' => '女',
 			'profileEdit.birthday' => '生日',
 			'profileEdit.notSet' => '未設定',
+			_ => null,
+		} ?? switch (path) {
 			'profileEdit.region' => '地區',
 			'profileEdit.country' => '國家',
 			'profileEdit.job' => '職業',
-			_ => null,
-		} ?? switch (path) {
 			'profileEdit.website' => '網站',
 			'profileEdit.twitter' => 'Twitter',
 			'profileEdit.bio' => '簡介',

@@ -5,6 +5,7 @@
 
 import '../../frb_generated.dart';
 import 'error.dart';
+
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'fanbox.freezed.dart';
@@ -18,9 +19,16 @@ abstract class FanboxApi implements RustOpaqueInterface {
     String? parentCommentId,
   });
 
+  /// A new key for [`FanboxApi::register_session_key`]: a secret, to be kept
+  /// like the session itself.
+  Future<String> createSessionKey();
+
   Future<void> deleteComment({required String commentId});
 
   Future<void> followCreator({required String userId});
+
+  /// The account this session belongs to, asked from FANBOX itself.
+  Future<FanboxAccount> getAccount();
 
   Future<FanboxCommentPage> getComments({required String postId});
 
@@ -70,6 +78,22 @@ abstract class FanboxApi implements RustOpaqueInterface {
     acceptInvalidCerts: acceptInvalidCerts,
   );
 
+  /// Proves that this session, which must belong to `user_id`, holds the
+  /// registered `key`. Returns a replaced session like
+  /// [`FanboxApi::register_session_key`].
+  Future<String?> proveSessionKey({
+    required String key,
+    required String userId,
+  });
+
+  /// Registers `key` for this session, which must belong to `user_id`.
+  /// Returns the session FANBOX replaced this one with, if it did, once that
+  /// one is known to belong to the same account.
+  Future<String?> registerSessionKey({
+    required String key,
+    required String userId,
+  });
+
   Future<FanboxCreatorPage> searchCreators({
     required String keyword,
     required int page,
@@ -79,7 +103,30 @@ abstract class FanboxApi implements RustOpaqueInterface {
 
   Future<void> unfollowCreator({required String userId});
 
+  /// Goes on as `session`, which FANBOX replaced this client's session
+  /// with. It must belong to the same account.
+  Future<void> useSession({required String session});
+
   Future<void> validateSession();
+}
+
+/// The account a FANBOX session belongs to, as FANBOX itself says.
+class FanboxAccount {
+  final String userId;
+  final String name;
+
+  const FanboxAccount({required this.userId, required this.name});
+
+  @override
+  int get hashCode => userId.hashCode ^ name.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FanboxAccount &&
+          runtimeType == other.runtimeType &&
+          userId == other.userId &&
+          name == other.name;
 }
 
 @freezed

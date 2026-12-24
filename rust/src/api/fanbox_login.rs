@@ -53,13 +53,14 @@ impl FanboxBrowserLogin {
         return crate::fanbox_browser::open(
             support_directory,
             proxy,
-            language,
             title,
-            check_label,
             cancel_label,
-            failed_label,
             self.cancelled.clone(),
-            false,
+            crate::fanbox_browser::Purpose::SignIn {
+                check_label,
+                failed_label,
+                language,
+            },
         )
         .await;
         #[cfg(not(target_os = "windows"))]
@@ -73,6 +74,43 @@ impl FanboxBrowserLogin {
                 cancel_label,
                 failed_label,
             );
+            Err(FanboxBrowserFailure::Unavailable)
+        }
+    }
+
+    /// Shows one page of FANBOX in the window the sign-in uses, with the
+    /// browser's own session. Nothing is taken from it.
+    pub async fn read(
+        &self,
+        support_directory: String,
+        proxy: Option<String>,
+        url: String,
+        title: String,
+        close_label: String,
+    ) -> Result<(), FanboxBrowserFailure> {
+        if !reqwest::Url::parse(&url).is_ok_and(|url| {
+            url.scheme() == "https"
+                && url.host_str() == Some("www.fanbox.cc")
+                && url.port().is_none()
+                && url.username().is_empty()
+                && url.password().is_none()
+        }) {
+            return Err(FanboxBrowserFailure::Unavailable);
+        }
+        #[cfg(target_os = "windows")]
+        return crate::fanbox_browser::open(
+            support_directory,
+            proxy,
+            title,
+            close_label,
+            self.cancelled.clone(),
+            crate::fanbox_browser::Purpose::Read { url },
+        )
+        .await
+        .map(|_| ());
+        #[cfg(not(target_os = "windows"))]
+        {
+            let _ = (support_directory, proxy, title, close_label);
             Err(FanboxBrowserFailure::Unavailable)
         }
     }
@@ -102,11 +140,8 @@ pub async fn clear_fanbox_browser(support_directory: String) -> Result<(), Fanbo
             None,
             String::new(),
             String::new(),
-            String::new(),
-            String::new(),
-            String::new(),
             Arc::new(AtomicBool::new(false)),
-            true,
+            crate::fanbox_browser::Purpose::Clear,
         )
         .await
         .map_err(|_| FanboxBrowserFailure::CleanupFailed)?;

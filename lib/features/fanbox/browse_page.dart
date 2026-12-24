@@ -9,7 +9,8 @@ import 'package:freepiv/core/utils/text_format.dart';
 import 'package:freepiv/features/fanbox/logic.dart';
 import 'package:freepiv/features/fanbox/login_panel.dart';
 import 'package:freepiv/features/fanbox/navigation.dart' show FanboxGroup, fanboxSectionLabel, fanboxSectionTitle;
-import 'package:freepiv/features/fanbox/fanbox_actions.dart' show fanboxError, fanboxPostUrl, openFanboxCreator, openFanboxLink, openFanboxPost, openFanboxTag;
+import 'package:freepiv/features/fanbox/fanbox_actions.dart' show fanboxError, openFanboxCreator, openFanboxPost, openFanboxTag;
+import 'package:freepiv/features/fanbox/fanbox_refusal.dart';
 import 'package:freepiv/features/fanbox/fanbox_plans.dart';
 import 'package:freepiv/i18n/strings.g.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/fanbox.dart' show FanboxNotice, FanboxPost, FanboxTag, FanboxUser;
@@ -412,16 +413,12 @@ class _FailedBookmark extends ConsumerWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             FrostText(fanboxError(context, error), role: FrostTextRole.footnote, tone: FrostTextTone.negative),
-            Wrap(
-              spacing: FrostGap.related,
-              runSpacing: FrostGap.related,
-              children: [
-                FrostButton(label: t.fanbox.retry, onPressed: () => ref.invalidate(fanboxPostProvider(postId))),
-                if (known != null)
-                  FrostButton.outlined(
-                    label: t.fanbox.openOriginal,
-                    onPressed: () => unawaited(openFanboxLink(context, fanboxPostUrl(known.creatorId, postId))),
-                  ),
+            FanboxRefusalActions(
+              error: error,
+              postId: postId,
+              creatorId: known?.creatorId,
+              onRetry: () => ref.invalidate(fanboxPostProvider(postId)),
+              trailing: [
                 FrostButton.quiet(
                   label: t.fanbox.removeSaved,
                   onPressed: () async {

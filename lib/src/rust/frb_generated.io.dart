@@ -423,6 +423,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   EmbedKind dco_decode_embed_kind(dynamic raw);
 
   @protected
+  FanboxAccount dco_decode_fanbox_account(dynamic raw);
+
+  @protected
   FanboxBlock dco_decode_fanbox_block(dynamic raw);
 
   @protected
@@ -1393,6 +1396,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   EmbedKind sse_decode_embed_kind(SseDeserializer deserializer);
+
+  @protected
+  FanboxAccount sse_decode_fanbox_account(SseDeserializer deserializer);
 
   @protected
   FanboxBlock sse_decode_fanbox_block(SseDeserializer deserializer);
@@ -2569,6 +2575,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_embed_kind(EmbedKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_fanbox_account(FanboxAccount self, SseSerializer serializer);
 
   @protected
   void sse_encode_fanbox_block(FanboxBlock self, SseSerializer serializer);

@@ -24,8 +24,8 @@ import 'logic.dart';
 /// What FANBOX's pages share: where its links go, what its failures say,
 /// how its images are fetched, and how posts, creators and files download.
 
-void openFanboxPost(BuildContext context, String id, {FanboxPost? summary}) =>
-    unawaited(GoRouter.of(context).push(AppLocations.fanboxPost(id), extra: summary));
+void openFanboxPost(BuildContext context, String id, {FanboxPost? summary, String? creatorId}) =>
+    unawaited(GoRouter.of(context).push(AppLocations.fanboxPost(id, creatorId: creatorId), extra: summary));
 
 void openFanboxCreator(BuildContext context, String id, {FanboxCreator? summary, bool plans = false}) =>
     unawaited(GoRouter.of(context).push(AppLocations.fanboxCreator(id, plans: plans), extra: summary));

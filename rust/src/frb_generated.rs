@@ -48,7 +48,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.14.0-beta.2";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1787346134;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1683574756;
 
 // Section: executor
 
@@ -114,6 +114,63 @@ fn wire__pixiv_rs__fanbox__FanboxApi_add_comment_impl(
                             api_parent_comment_id,
                         )
                         .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__pixiv_rs__fanbox__FanboxApi_create_session_key_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "FanboxApi_create_session_key",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FanboxApi>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, pixiv_rs::error::PixivError>(
+                    (move || async move {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => {
+                                    api_that_guard =
+                                        Some(api_that.lockable_decode_async_ref().await)
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_that_guard = api_that_guard.unwrap();
+                        let output_ok =
+                            pixiv_rs::fanbox::FanboxApi::create_session_key(&*api_that_guard)
+                                .await?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -234,6 +291,62 @@ fn wire__pixiv_rs__fanbox__FanboxApi_follow_creator_impl(
                             api_user_id,
                         )
                         .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__pixiv_rs__fanbox__FanboxApi_get_account_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "FanboxApi_get_account",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FanboxApi>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, pixiv_rs::error::PixivError>(
+                    (move || async move {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => {
+                                    api_that_guard =
+                                        Some(api_that.lockable_decode_async_ref().await)
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_that_guard = api_that_guard.unwrap();
+                        let output_ok =
+                            pixiv_rs::fanbox::FanboxApi::get_account(&*api_that_guard).await?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -1280,6 +1393,130 @@ fn wire__pixiv_rs__fanbox__FanboxApi_new_impl(
         },
     )
 }
+fn wire__pixiv_rs__fanbox__FanboxApi_prove_session_key_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "FanboxApi_prove_session_key",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FanboxApi>,
+            >>::sse_decode(&mut deserializer);
+            let api_key = <String>::sse_decode(&mut deserializer);
+            let api_user_id = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, pixiv_rs::error::PixivError>(
+                    (move || async move {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => {
+                                    api_that_guard =
+                                        Some(api_that.lockable_decode_async_ref().await)
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_that_guard = api_that_guard.unwrap();
+                        let output_ok = pixiv_rs::fanbox::FanboxApi::prove_session_key(
+                            &*api_that_guard,
+                            api_key,
+                            api_user_id,
+                        )
+                        .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__pixiv_rs__fanbox__FanboxApi_register_session_key_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "FanboxApi_register_session_key",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FanboxApi>,
+            >>::sse_decode(&mut deserializer);
+            let api_key = <String>::sse_decode(&mut deserializer);
+            let api_user_id = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, pixiv_rs::error::PixivError>(
+                    (move || async move {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => {
+                                    api_that_guard =
+                                        Some(api_that.lockable_decode_async_ref().await)
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_that_guard = api_that_guard.unwrap();
+                        let output_ok = pixiv_rs::fanbox::FanboxApi::register_session_key(
+                            &*api_that_guard,
+                            api_key,
+                            api_user_id,
+                        )
+                        .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__pixiv_rs__fanbox__FanboxApi_search_creators_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -1460,6 +1697,64 @@ fn wire__pixiv_rs__fanbox__FanboxApi_unfollow_creator_impl(
         },
     )
 }
+fn wire__pixiv_rs__fanbox__FanboxApi_use_session_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "FanboxApi_use_session",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FanboxApi>,
+            >>::sse_decode(&mut deserializer);
+            let api_session = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, pixiv_rs::error::PixivError>(
+                    (move || async move {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => {
+                                    api_that_guard =
+                                        Some(api_that.lockable_decode_async_ref().await)
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_that_guard = api_that_guard.unwrap();
+                        let output_ok =
+                            pixiv_rs::fanbox::FanboxApi::use_session(&*api_that_guard, api_session)
+                                .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__pixiv_rs__fanbox__FanboxApi_validate_session_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -1590,6 +1885,74 @@ fn wire__crate__api__fanbox_login__FanboxBrowserLogin_new_impl(
                 let output_ok = Ok::<_, ()>(crate::api::fanbox_login::FanboxBrowserLogin::new())?;
                 std::result::Result::Ok(output_ok)
             })())
+        },
+    )
+}
+fn wire__crate__api__fanbox_login__FanboxBrowserLogin_read_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "FanboxBrowserLogin_read",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FanboxBrowserLogin>,
+            >>::sse_decode(&mut deserializer);
+            let api_support_directory = <String>::sse_decode(&mut deserializer);
+            let api_proxy = <Option<String>>::sse_decode(&mut deserializer);
+            let api_url = <String>::sse_decode(&mut deserializer);
+            let api_title = <String>::sse_decode(&mut deserializer);
+            let api_close_label = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, crate::api::fanbox_login::FanboxBrowserFailure>(
+                    (move || async move {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => {
+                                    api_that_guard =
+                                        Some(api_that.lockable_decode_async_ref().await)
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_that_guard = api_that_guard.unwrap();
+                        let output_ok = crate::api::fanbox_login::FanboxBrowserLogin::read(
+                            &*api_that_guard,
+                            api_support_directory,
+                            api_proxy,
+                            api_url,
+                            api_title,
+                            api_close_label,
+                        )
+                        .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
         },
     )
 }
@@ -9585,6 +9948,11 @@ const _: fn() = || {
         let _: Vec<pixiv_rs::pixiv::models::Comment> = CommentPageResult.comments;
         let _: Option<String> = CommentPageResult.next_url;
     }
+    {
+        let FanboxAccount = None::<pixiv_rs::fanbox::FanboxAccount>.unwrap();
+        let _: String = FanboxAccount.user_id;
+        let _: String = FanboxAccount.name;
+    }
     match None::<pixiv_rs::fanbox::FanboxBlock>.unwrap() {
         pixiv_rs::fanbox::FanboxBlock::Paragraph { text, spans } => {
             let _: String = text;
@@ -11021,6 +11389,18 @@ impl SseDecode for pixiv_rs::pixivision::EmbedKind {
             2 => pixiv_rs::pixivision::EmbedKind::Audio,
             3 => pixiv_rs::pixivision::EmbedKind::SocialPost,
             _ => unreachable!("Invalid variant for EmbedKind: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for pixiv_rs::fanbox::FanboxAccount {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_userId = <String>::sse_decode(deserializer);
+        let mut var_name = <String>::sse_decode(deserializer);
+        return pixiv_rs::fanbox::FanboxAccount {
+            user_id: var_userId,
+            name: var_name,
         };
     }
 }
@@ -13918,858 +14298,886 @@ fn pde_ffi_dispatcher_primary_impl(
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
         1 => wire__pixiv_rs__fanbox__FanboxApi_add_comment_impl(port, ptr, rust_vec_len, data_len),
-        2 => {
+        2 => wire__pixiv_rs__fanbox__FanboxApi_create_session_key_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        3 => {
             wire__pixiv_rs__fanbox__FanboxApi_delete_comment_impl(port, ptr, rust_vec_len, data_len)
         }
-        3 => {
+        4 => {
             wire__pixiv_rs__fanbox__FanboxApi_follow_creator_impl(port, ptr, rust_vec_len, data_len)
         }
-        4 => wire__pixiv_rs__fanbox__FanboxApi_get_comments_impl(port, ptr, rust_vec_len, data_len),
-        5 => wire__pixiv_rs__fanbox__FanboxApi_get_creator_impl(port, ptr, rust_vec_len, data_len),
-        6 => wire__pixiv_rs__fanbox__FanboxApi_get_creator_post_pages_impl(
+        5 => wire__pixiv_rs__fanbox__FanboxApi_get_account_impl(port, ptr, rust_vec_len, data_len),
+        6 => wire__pixiv_rs__fanbox__FanboxApi_get_comments_impl(port, ptr, rust_vec_len, data_len),
+        7 => wire__pixiv_rs__fanbox__FanboxApi_get_creator_impl(port, ptr, rust_vec_len, data_len),
+        8 => wire__pixiv_rs__fanbox__FanboxApi_get_creator_post_pages_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        7 => wire__pixiv_rs__fanbox__FanboxApi_get_creator_support_impl(
+        9 => wire__pixiv_rs__fanbox__FanboxApi_get_creator_support_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        8 => wire__pixiv_rs__fanbox__FanboxApi_get_creator_tags_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        9 => wire__pixiv_rs__fanbox__FanboxApi_get_creators_impl(port, ptr, rust_vec_len, data_len),
-        10 => wire__pixiv_rs__fanbox__FanboxApi_get_media_bytes_impl(
+        10 => wire__pixiv_rs__fanbox__FanboxApi_get_creator_tags_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
         11 => {
+            wire__pixiv_rs__fanbox__FanboxApi_get_creators_impl(port, ptr, rust_vec_len, data_len)
+        }
+        12 => wire__pixiv_rs__fanbox__FanboxApi_get_media_bytes_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        13 => {
             wire__pixiv_rs__fanbox__FanboxApi_get_messages_impl(port, ptr, rust_vec_len, data_len)
         }
-        12 => wire__pixiv_rs__fanbox__FanboxApi_get_next_comments_impl(
+        14 => wire__pixiv_rs__fanbox__FanboxApi_get_next_comments_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        13 => wire__pixiv_rs__fanbox__FanboxApi_get_next_notices_impl(
+        15 => wire__pixiv_rs__fanbox__FanboxApi_get_next_notices_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        14 => {
+        16 => {
             wire__pixiv_rs__fanbox__FanboxApi_get_next_posts_impl(port, ptr, rust_vec_len, data_len)
         }
-        15 => wire__pixiv_rs__fanbox__FanboxApi_get_notices_impl(port, ptr, rust_vec_len, data_len),
-        16 => wire__pixiv_rs__fanbox__FanboxApi_get_plans_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__pixiv_rs__fanbox__FanboxApi_get_post_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__pixiv_rs__fanbox__FanboxApi_get_posts_impl(port, ptr, rust_vec_len, data_len),
-        19 => {
+        17 => wire__pixiv_rs__fanbox__FanboxApi_get_notices_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__pixiv_rs__fanbox__FanboxApi_get_plans_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__pixiv_rs__fanbox__FanboxApi_get_post_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__pixiv_rs__fanbox__FanboxApi_get_posts_impl(port, ptr, rust_vec_len, data_len),
+        21 => {
             wire__pixiv_rs__fanbox__FanboxApi_like_comment_impl(port, ptr, rust_vec_len, data_len)
         }
-        20 => wire__pixiv_rs__fanbox__FanboxApi_like_post_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__pixiv_rs__fanbox__FanboxApi_search_creators_impl(
+        22 => wire__pixiv_rs__fanbox__FanboxApi_like_post_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__pixiv_rs__fanbox__FanboxApi_prove_session_key_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        23 => wire__pixiv_rs__fanbox__FanboxApi_search_tags_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__pixiv_rs__fanbox__FanboxApi_unfollow_creator_impl(
+        25 => wire__pixiv_rs__fanbox__FanboxApi_register_session_key_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        25 => wire__pixiv_rs__fanbox__FanboxApi_validate_session_impl(
+        26 => wire__pixiv_rs__fanbox__FanboxApi_search_creators_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        28 => wire__crate__api__fanbox_login__FanboxBrowserLogin_run_impl(
+        27 => wire__pixiv_rs__fanbox__FanboxApi_search_tags_impl(port, ptr, rust_vec_len, data_len),
+        28 => wire__pixiv_rs__fanbox__FanboxApi_unfollow_creator_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        33 => wire__pixiv_rs__pixiv__api__PixivApi_get_ai_show_settings_impl(
+        29 => wire__pixiv_rs__fanbox__FanboxApi_use_session_impl(port, ptr, rust_vec_len, data_len),
+        30 => wire__pixiv_rs__fanbox__FanboxApi_validate_session_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        34 => wire__pixiv_rs__pixiv__api__PixivApi_get_bookmark_tag_page_impl(
+        33 => wire__crate__api__fanbox_login__FanboxBrowserLogin_read_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        35 => wire__pixiv_rs__pixiv__api__PixivApi_get_follow_new_illust_page_impl(
+        34 => wire__crate__api__fanbox_login__FanboxBrowserLogin_run_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        36 => wire__pixiv_rs__pixiv__api__PixivApi_get_follow_new_novel_page_impl(
+        39 => wire__pixiv_rs__pixiv__api__PixivApi_get_ai_show_settings_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        37 => wire__pixiv_rs__pixiv__api__PixivApi_get_follower_page_impl(
+        40 => wire__pixiv_rs__pixiv__api__PixivApi_get_bookmark_tag_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        38 => wire__pixiv_rs__pixiv__api__PixivApi_get_following_user_page_impl(
+        41 => wire__pixiv_rs__pixiv__api__PixivApi_get_follow_new_illust_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        39 => wire__pixiv_rs__pixiv__api__PixivApi_get_illust_bookmark_detail_impl(
+        42 => wire__pixiv_rs__pixiv__api__PixivApi_get_follow_new_novel_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        40 => wire__pixiv_rs__pixiv__api__PixivApi_get_illust_comment_page_impl(
+        43 => wire__pixiv_rs__pixiv__api__PixivApi_get_follower_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        41 => wire__pixiv_rs__pixiv__api__PixivApi_get_illust_comment_reply_page_impl(
+        44 => wire__pixiv_rs__pixiv__api__PixivApi_get_following_user_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        42 => wire__pixiv_rs__pixiv__api__PixivApi_get_illust_detail_impl(
+        45 => wire__pixiv_rs__pixiv__api__PixivApi_get_illust_bookmark_detail_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        43 => wire__pixiv_rs__pixiv__api__PixivApi_get_illust_ranking_page_impl(
+        46 => wire__pixiv_rs__pixiv__api__PixivApi_get_illust_comment_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        44 => wire__pixiv_rs__pixiv__api__PixivApi_get_illust_ranking_page_on_date_impl(
+        47 => wire__pixiv_rs__pixiv__api__PixivApi_get_illust_comment_reply_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        45 => wire__pixiv_rs__pixiv__api__PixivApi_get_illust_related_page_impl(
+        48 => wire__pixiv_rs__pixiv__api__PixivApi_get_illust_detail_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        46 => wire__pixiv_rs__pixiv__api__PixivApi_get_illust_series_page_impl(
+        49 => wire__pixiv_rs__pixiv__api__PixivApi_get_illust_ranking_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        47 => wire__pixiv_rs__pixiv__api__PixivApi_get_manga_ranking_page_impl(
+        50 => wire__pixiv_rs__pixiv__api__PixivApi_get_illust_ranking_page_on_date_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        48 => wire__pixiv_rs__pixiv__api__PixivApi_get_manga_ranking_page_on_date_impl(
+        51 => wire__pixiv_rs__pixiv__api__PixivApi_get_illust_related_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        49 => wire__pixiv_rs__pixiv__api__PixivApi_get_mypixiv_new_illust_page_impl(
+        52 => wire__pixiv_rs__pixiv__api__PixivApi_get_illust_series_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        50 => wire__pixiv_rs__pixiv__api__PixivApi_get_mypixiv_new_novel_page_impl(
+        53 => wire__pixiv_rs__pixiv__api__PixivApi_get_manga_ranking_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        51 => wire__pixiv_rs__pixiv__api__PixivApi_get_mypixiv_user_page_impl(
+        54 => wire__pixiv_rs__pixiv__api__PixivApi_get_manga_ranking_page_on_date_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        52 => wire__pixiv_rs__pixiv__api__PixivApi_get_new_illust_page_impl(
+        55 => wire__pixiv_rs__pixiv__api__PixivApi_get_mypixiv_new_illust_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        53 => wire__pixiv_rs__pixiv__api__PixivApi_get_new_novel_page_impl(
+        56 => wire__pixiv_rs__pixiv__api__PixivApi_get_mypixiv_new_novel_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        54 => wire__pixiv_rs__pixiv__api__PixivApi_get_next_bookmark_tag_page_impl(
+        57 => wire__pixiv_rs__pixiv__api__PixivApi_get_mypixiv_user_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        55 => wire__pixiv_rs__pixiv__api__PixivApi_get_next_comment_page_impl(
+        58 => wire__pixiv_rs__pixiv__api__PixivApi_get_new_illust_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        56 => wire__pixiv_rs__pixiv__api__PixivApi_get_next_illust_page_impl(
+        59 => wire__pixiv_rs__pixiv__api__PixivApi_get_new_novel_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        57 => wire__pixiv_rs__pixiv__api__PixivApi_get_next_illust_series_page_impl(
+        60 => wire__pixiv_rs__pixiv__api__PixivApi_get_next_bookmark_tag_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        58 => wire__pixiv_rs__pixiv__api__PixivApi_get_next_novel_page_impl(
+        61 => wire__pixiv_rs__pixiv__api__PixivApi_get_next_comment_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        59 => wire__pixiv_rs__pixiv__api__PixivApi_get_next_novel_series_page_impl(
+        62 => wire__pixiv_rs__pixiv__api__PixivApi_get_next_illust_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        60 => wire__pixiv_rs__pixiv__api__PixivApi_get_next_search_illust_page_impl(
+        63 => wire__pixiv_rs__pixiv__api__PixivApi_get_next_illust_series_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        61 => wire__pixiv_rs__pixiv__api__PixivApi_get_next_search_novel_page_impl(
+        64 => wire__pixiv_rs__pixiv__api__PixivApi_get_next_novel_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        62 => wire__pixiv_rs__pixiv__api__PixivApi_get_next_user_page_impl(
+        65 => wire__pixiv_rs__pixiv__api__PixivApi_get_next_novel_series_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        63 => wire__pixiv_rs__pixiv__api__PixivApi_get_next_watchlist_page_impl(
+        66 => wire__pixiv_rs__pixiv__api__PixivApi_get_next_search_illust_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        64 => wire__pixiv_rs__pixiv__api__PixivApi_get_novel_bookmark_detail_impl(
+        67 => wire__pixiv_rs__pixiv__api__PixivApi_get_next_search_novel_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        65 => wire__pixiv_rs__pixiv__api__PixivApi_get_novel_comment_page_impl(
+        68 => wire__pixiv_rs__pixiv__api__PixivApi_get_next_user_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        66 => wire__pixiv_rs__pixiv__api__PixivApi_get_novel_comment_reply_page_impl(
+        69 => wire__pixiv_rs__pixiv__api__PixivApi_get_next_watchlist_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        67 => wire__pixiv_rs__pixiv__api__PixivApi_get_novel_detail_impl(
+        70 => wire__pixiv_rs__pixiv__api__PixivApi_get_novel_bookmark_detail_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        68 => wire__pixiv_rs__pixiv__api__PixivApi_get_novel_ranking_page_impl(
+        71 => wire__pixiv_rs__pixiv__api__PixivApi_get_novel_comment_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        69 => wire__pixiv_rs__pixiv__api__PixivApi_get_novel_ranking_page_on_date_impl(
+        72 => wire__pixiv_rs__pixiv__api__PixivApi_get_novel_comment_reply_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        70 => wire__pixiv_rs__pixiv__api__PixivApi_get_novel_related_page_impl(
+        73 => wire__pixiv_rs__pixiv__api__PixivApi_get_novel_detail_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        71 => wire__pixiv_rs__pixiv__api__PixivApi_get_novel_series_page_impl(
+        74 => wire__pixiv_rs__pixiv__api__PixivApi_get_novel_ranking_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        72 => wire__pixiv_rs__pixiv__api__PixivApi_get_profile_presets_impl(
+        75 => wire__pixiv_rs__pixiv__api__PixivApi_get_novel_ranking_page_on_date_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        73 => wire__pixiv_rs__pixiv__api__PixivApi_get_recommended_illust_page_impl(
+        76 => wire__pixiv_rs__pixiv__api__PixivApi_get_novel_related_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        74 => wire__pixiv_rs__pixiv__api__PixivApi_get_recommended_novel_page_impl(
+        77 => wire__pixiv_rs__pixiv__api__PixivApi_get_novel_series_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        75 => wire__pixiv_rs__pixiv__api__PixivApi_get_recommended_user_page_impl(
+        78 => wire__pixiv_rs__pixiv__api__PixivApi_get_profile_presets_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        76 => wire__pixiv_rs__pixiv__api__PixivApi_get_search_autocomplete_impl(
+        79 => wire__pixiv_rs__pixiv__api__PixivApi_get_recommended_illust_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        77 => wire__pixiv_rs__pixiv__api__PixivApi_get_search_illust_page_impl(
+        80 => wire__pixiv_rs__pixiv__api__PixivApi_get_recommended_novel_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        78 => wire__pixiv_rs__pixiv__api__PixivApi_get_search_novel_page_impl(
+        81 => wire__pixiv_rs__pixiv__api__PixivApi_get_recommended_user_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        79 => wire__pixiv_rs__pixiv__api__PixivApi_get_search_popular_preview_illust_impl(
+        82 => wire__pixiv_rs__pixiv__api__PixivApi_get_search_autocomplete_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        80 => wire__pixiv_rs__pixiv__api__PixivApi_get_search_popular_preview_novel_impl(
+        83 => wire__pixiv_rs__pixiv__api__PixivApi_get_search_illust_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        81 => wire__pixiv_rs__pixiv__api__PixivApi_get_search_user_page_impl(
+        84 => wire__pixiv_rs__pixiv__api__PixivApi_get_search_novel_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        82 => wire__pixiv_rs__pixiv__api__PixivApi_get_trending_tag_list_impl(
+        85 => wire__pixiv_rs__pixiv__api__PixivApi_get_search_popular_preview_illust_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        83 => wire__pixiv_rs__pixiv__api__PixivApi_get_ugoira_metadata_impl(
+        86 => wire__pixiv_rs__pixiv__api__PixivApi_get_search_popular_preview_novel_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        84 => wire__pixiv_rs__pixiv__api__PixivApi_get_user_detail_impl(
+        87 => wire__pixiv_rs__pixiv__api__PixivApi_get_search_user_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        85 => wire__pixiv_rs__pixiv__api__PixivApi_get_user_follow_detail_impl(
+        88 => wire__pixiv_rs__pixiv__api__PixivApi_get_trending_tag_list_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        86 => wire__pixiv_rs__pixiv__api__PixivApi_get_user_illust_bookmark_page_impl(
+        89 => wire__pixiv_rs__pixiv__api__PixivApi_get_ugoira_metadata_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        87 => wire__pixiv_rs__pixiv__api__PixivApi_get_user_illust_bookmark_page_with_options_impl(
+        90 => wire__pixiv_rs__pixiv__api__PixivApi_get_user_detail_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        88 => wire__pixiv_rs__pixiv__api__PixivApi_get_user_illust_page_impl(
+        91 => wire__pixiv_rs__pixiv__api__PixivApi_get_user_follow_detail_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        89 => wire__pixiv_rs__pixiv__api__PixivApi_get_user_novel_bookmark_page_impl(
+        92 => wire__pixiv_rs__pixiv__api__PixivApi_get_user_illust_bookmark_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        90 => wire__pixiv_rs__pixiv__api__PixivApi_get_user_novel_bookmark_page_with_options_impl(
+        93 => wire__pixiv_rs__pixiv__api__PixivApi_get_user_illust_bookmark_page_with_options_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        91 => wire__pixiv_rs__pixiv__api__PixivApi_get_user_novel_page_impl(
+        94 => wire__pixiv_rs__pixiv__api__PixivApi_get_user_illust_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        92 => wire__pixiv_rs__pixiv__api__PixivApi_get_user_related_page_impl(
+        95 => wire__pixiv_rs__pixiv__api__PixivApi_get_user_novel_bookmark_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        93 => wire__pixiv_rs__pixiv__api__PixivApi_get_watchlist_page_impl(
+        96 => wire__pixiv_rs__pixiv__api__PixivApi_get_user_novel_bookmark_page_with_options_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        94 => wire__pixiv_rs__pixiv__api__PixivApi_get_webview_novel_impl(
+        97 => wire__pixiv_rs__pixiv__api__PixivApi_get_user_novel_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        95 => wire__pixiv_rs__pixiv__api__PixivApi_init_account_auth_token_impl(
+        98 => wire__pixiv_rs__pixiv__api__PixivApi_get_user_related_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        97 => wire__pixiv_rs__pixiv__api__PixivApi_post_ai_show_settings_impl(
+        99 => wire__pixiv_rs__pixiv__api__PixivApi_get_watchlist_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        98 => wire__pixiv_rs__pixiv__api__PixivApi_post_bookmark_add_impl(
+        100 => wire__pixiv_rs__pixiv__api__PixivApi_get_webview_novel_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        99 => wire__pixiv_rs__pixiv__api__PixivApi_post_bookmark_delete_impl(
+        101 => wire__pixiv_rs__pixiv__api__PixivApi_init_account_auth_token_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        100 => wire__pixiv_rs__pixiv__api__PixivApi_post_follow_add_impl(
+        103 => wire__pixiv_rs__pixiv__api__PixivApi_post_ai_show_settings_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        101 => wire__pixiv_rs__pixiv__api__PixivApi_post_follow_delete_impl(
+        104 => wire__pixiv_rs__pixiv__api__PixivApi_post_bookmark_add_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        102 => wire__pixiv_rs__pixiv__api__PixivApi_post_illust_comment_add_impl(
+        105 => wire__pixiv_rs__pixiv__api__PixivApi_post_bookmark_delete_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        103 => wire__pixiv_rs__pixiv__api__PixivApi_post_illust_comment_delete_impl(
+        106 => wire__pixiv_rs__pixiv__api__PixivApi_post_follow_add_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        104 => wire__pixiv_rs__pixiv__api__PixivApi_post_novel_comment_add_impl(
+        107 => wire__pixiv_rs__pixiv__api__PixivApi_post_follow_delete_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        105 => wire__pixiv_rs__pixiv__api__PixivApi_post_novel_comment_delete_impl(
+        108 => wire__pixiv_rs__pixiv__api__PixivApi_post_illust_comment_add_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        106 => wire__pixiv_rs__pixiv__api__PixivApi_post_novel_marker_add_impl(
+        109 => wire__pixiv_rs__pixiv__api__PixivApi_post_illust_comment_delete_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        107 => wire__pixiv_rs__pixiv__api__PixivApi_post_novel_marker_delete_impl(
+        110 => wire__pixiv_rs__pixiv__api__PixivApi_post_novel_comment_add_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        108 => wire__pixiv_rs__pixiv__api__PixivApi_post_user_profile_edit_impl(
+        111 => wire__pixiv_rs__pixiv__api__PixivApi_post_novel_comment_delete_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        109 => wire__pixiv_rs__pixiv__api__PixivApi_post_user_workspace_edit_impl(
+        112 => wire__pixiv_rs__pixiv__api__PixivApi_post_novel_marker_add_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        110 => wire__pixiv_rs__pixiv__api__PixivApi_post_watchlist_add_impl(
+        113 => wire__pixiv_rs__pixiv__api__PixivApi_post_novel_marker_delete_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        111 => wire__pixiv_rs__pixiv__api__PixivApi_post_watchlist_delete_impl(
+        114 => wire__pixiv_rs__pixiv__api__PixivApi_post_user_profile_edit_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        114 => wire__pixiv_rs__pixiv__auth__PixivAuth_code_challenge_impl(
+        115 => wire__pixiv_rs__pixiv__api__PixivApi_post_user_workspace_edit_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        115 => wire__pixiv_rs__pixiv__auth__PixivAuth_code_verifier_impl(
+        116 => wire__pixiv_rs__pixiv__api__PixivApi_post_watchlist_add_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        116 => wire__pixiv_rs__pixiv__auth__PixivAuth_from_parts_impl(
+        117 => wire__pixiv_rs__pixiv__api__PixivApi_post_watchlist_delete_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        117 => wire__pixiv_rs__pixiv__auth__PixivAuth_generate_login_url_impl(
+        120 => wire__pixiv_rs__pixiv__auth__PixivAuth_code_challenge_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        118 => wire__pixiv_rs__pixiv__auth__PixivAuth_init_account_auth_token_impl(
+        121 => wire__pixiv_rs__pixiv__auth__PixivAuth_code_verifier_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        119 => wire__pixiv_rs__pixiv__auth__PixivAuth_new_impl(port, ptr, rust_vec_len, data_len),
-        120 => wire__pixiv_rs__pixiv__auth__PixivAuth_refresh_auth_token_impl(
+        122 => wire__pixiv_rs__pixiv__auth__PixivAuth_from_parts_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        121 => {
-            wire__pixiv_rs__pixiv__auth__PixivAuth_set_proxy_impl(port, ptr, rust_vec_len, data_len)
-        }
-        122 => wire__pixiv_rs__pixivision__PixivisionApi_get_article_impl(
+        123 => wire__pixiv_rs__pixiv__auth__PixivAuth_generate_login_url_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        123 => wire__pixiv_rs__pixivision__PixivisionApi_get_article_by_url_impl(
+        124 => wire__pixiv_rs__pixiv__auth__PixivAuth_init_account_auth_token_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        124 => wire__pixiv_rs__pixivision__PixivisionApi_get_article_page_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        125 => wire__pixiv_rs__pixivision__PixivisionApi_get_next_article_page_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        126 => wire__pixiv_rs__pixivision__PixivisionApi_get_tag_directory_impl(
+        125 => wire__pixiv_rs__pixiv__auth__PixivAuth_new_impl(port, ptr, rust_vec_len, data_len),
+        126 => wire__pixiv_rs__pixiv__auth__PixivAuth_refresh_auth_token_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
         127 => {
+            wire__pixiv_rs__pixiv__auth__PixivAuth_set_proxy_impl(port, ptr, rust_vec_len, data_len)
+        }
+        128 => wire__pixiv_rs__pixivision__PixivisionApi_get_article_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        129 => wire__pixiv_rs__pixivision__PixivisionApi_get_article_by_url_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        130 => wire__pixiv_rs__pixivision__PixivisionApi_get_article_page_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        131 => wire__pixiv_rs__pixivision__PixivisionApi_get_next_article_page_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        132 => wire__pixiv_rs__pixivision__PixivisionApi_get_tag_directory_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        133 => {
             wire__pixiv_rs__pixivision__PixivisionApi_new_impl(port, ptr, rust_vec_len, data_len)
         }
-        129 => wire__pixiv_rs__pixiv__api__bookmark_add_options_default_impl(
+        135 => wire__pixiv_rs__pixiv__api__bookmark_add_options_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        130 => wire__pixiv_rs__pixiv__api__bookmark_page_options_default_impl(
+        136 => wire__pixiv_rs__pixiv__api__bookmark_page_options_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        131 => wire__pixiv_rs__pixiv__api__bookmark_tag_options_default_impl(
+        137 => wire__pixiv_rs__pixiv__api__bookmark_tag_options_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        132 => wire__crate__api__update__call_updater_impl(port, ptr, rust_vec_len, data_len),
-        133 => wire__pixiv_rs__pixivision__category_path_impl(port, ptr, rust_vec_len, data_len),
-        134 => wire__crate__api__fanbox_login__clear_fanbox_browser_impl(
+        138 => wire__crate__api__update__call_updater_impl(port, ptr, rust_vec_len, data_len),
+        139 => wire__pixiv_rs__pixivision__category_path_impl(port, ptr, rust_vec_len, data_len),
+        140 => wire__crate__api__fanbox_login__clear_fanbox_browser_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        135 => wire__pixiv_rs__pixiv__api__comment_add_options_default_impl(
+        141 => wire__pixiv_rs__pixiv__api__comment_add_options_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        136 => wire__crate__api__download__download_to_file_impl(port, ptr, rust_vec_len, data_len),
-        137 => {
+        142 => wire__crate__api__download__download_to_file_impl(port, ptr, rust_vec_len, data_len),
+        143 => {
             wire__crate__api__download__download_to_memory_impl(port, ptr, rust_vec_len, data_len)
         }
-        138 => wire__crate__api__fanbox_login__fanbox_browser_available_impl(
+        144 => wire__crate__api__fanbox_login__fanbox_browser_available_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        139 => {
+        145 => {
             wire__pixiv_rs__fanbox__fanbox_comment_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        140 => wire__pixiv_rs__fanbox__fanbox_comment_page_default_impl(
+        146 => wire__pixiv_rs__fanbox__fanbox_comment_page_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        141 => {
+        147 => {
             wire__pixiv_rs__fanbox__fanbox_creator_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        142 => wire__pixiv_rs__fanbox__fanbox_creator_page_default_impl(
+        148 => wire__pixiv_rs__fanbox__fanbox_creator_page_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        143 => wire__pixiv_rs__fanbox__fanbox_file_default_impl(port, ptr, rust_vec_len, data_len),
-        144 => wire__pixiv_rs__fanbox__fanbox_image_default_impl(port, ptr, rust_vec_len, data_len),
-        145 => {
+        149 => wire__pixiv_rs__fanbox__fanbox_file_default_impl(port, ptr, rust_vec_len, data_len),
+        150 => wire__pixiv_rs__fanbox__fanbox_image_default_impl(port, ptr, rust_vec_len, data_len),
+        151 => {
             wire__pixiv_rs__fanbox__fanbox_notice_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        146 => wire__pixiv_rs__fanbox__fanbox_notice_page_default_impl(
+        152 => wire__pixiv_rs__fanbox__fanbox_notice_page_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        147 => wire__pixiv_rs__fanbox__fanbox_plan_default_impl(port, ptr, rust_vec_len, data_len),
-        148 => wire__pixiv_rs__fanbox__fanbox_post_default_impl(port, ptr, rust_vec_len, data_len),
-        149 => {
+        153 => wire__pixiv_rs__fanbox__fanbox_plan_default_impl(port, ptr, rust_vec_len, data_len),
+        154 => wire__pixiv_rs__fanbox__fanbox_post_default_impl(port, ptr, rust_vec_len, data_len),
+        155 => {
             wire__pixiv_rs__fanbox__fanbox_post_page_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        150 => {
+        156 => {
             wire__pixiv_rs__fanbox__fanbox_support_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        151 => wire__pixiv_rs__fanbox__fanbox_tag_default_impl(port, ptr, rust_vec_len, data_len),
-        152 => wire__pixiv_rs__fanbox__fanbox_user_default_impl(port, ptr, rust_vec_len, data_len),
-        153 => wire__crate__api__proxy__get_system_proxy_impl(port, ptr, rust_vec_len, data_len),
-        154 => wire__pixiv_rs__pixiv__models__illust_is_r18_impl(port, ptr, rust_vec_len, data_len),
-        155 => {
+        157 => wire__pixiv_rs__fanbox__fanbox_tag_default_impl(port, ptr, rust_vec_len, data_len),
+        158 => wire__pixiv_rs__fanbox__fanbox_user_default_impl(port, ptr, rust_vec_len, data_len),
+        159 => wire__crate__api__proxy__get_system_proxy_impl(port, ptr, rust_vec_len, data_len),
+        160 => wire__pixiv_rs__pixiv__models__illust_is_r18_impl(port, ptr, rust_vec_len, data_len),
+        161 => {
             wire__pixiv_rs__pixiv__models__illust_is_ugoira_impl(port, ptr, rust_vec_len, data_len)
         }
-        156 => wire__pixiv_rs__pixiv__enums__illust_ranking_mode_as_pixiv_param_impl(
+        162 => wire__pixiv_rs__pixiv__enums__illust_ranking_mode_as_pixiv_param_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        157 => wire__pixiv_rs__pixiv__enums__illust_type_as_pixiv_param_impl(
+        163 => wire__pixiv_rs__pixiv__enums__illust_type_as_pixiv_param_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        158 => wire__crate__api__image_utils__image_utils_images_to_gif_impl(
+        164 => wire__crate__api__image_utils__image_utils_images_to_gif_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        159 => wire__crate__api__image_utils__image_utils_prepare_profile_image_impl(
+        165 => wire__crate__api__image_utils__image_utils_prepare_profile_image_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        160 => wire__pixiv_rs__pixivision__language_path_impl(port, ptr, rust_vec_len, data_len),
-        161 => wire__pixiv_rs__pixiv__enums__manga_ranking_mode_as_pixiv_param_impl(
+        166 => wire__pixiv_rs__pixivision__language_path_impl(port, ptr, rust_vec_len, data_len),
+        167 => wire__pixiv_rs__pixiv__enums__manga_ranking_mode_as_pixiv_param_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        162 => wire__pixiv_rs__pixiv__responses__novel_navigation_info_default_impl(
+        168 => wire__pixiv_rs__pixiv__responses__novel_navigation_info_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        163 => wire__pixiv_rs__pixiv__enums__novel_ranking_mode_as_pixiv_param_impl(
+        169 => wire__pixiv_rs__pixiv__enums__novel_ranking_mode_as_pixiv_param_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        164 => wire__pixiv_rs__pixiv__responses__novel_rating_default_impl(
+        170 => wire__pixiv_rs__pixiv__responses__novel_rating_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        165 => wire__pixiv_rs__pixivision__parse_article_impl(port, ptr, rust_vec_len, data_len),
-        166 => {
+        171 => wire__pixiv_rs__pixivision__parse_article_impl(port, ptr, rust_vec_len, data_len),
+        172 => {
             wire__pixiv_rs__pixivision__parse_article_page_impl(port, ptr, rust_vec_len, data_len)
         }
-        167 => {
+        173 => {
             wire__pixiv_rs__pixivision__parse_tag_directory_impl(port, ptr, rust_vec_len, data_len)
         }
-        168 => {
+        174 => {
             wire__pixiv_rs__pixiv__api__pixiv_api_config_new_impl(port, ptr, rust_vec_len, data_len)
         }
-        169 => wire__pixiv_rs__pixiv__auth__pixiv_auth_config_new_impl(
+        175 => wire__pixiv_rs__pixiv__auth__pixiv_auth_config_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        170 => {
+        176 => {
             wire__pixiv_rs__error__pixiv_error_field_message_impl(port, ptr, rust_vec_len, data_len)
         }
-        171 => {
+        177 => {
             wire__pixiv_rs__error__pixiv_error_http_status_impl(port, ptr, rust_vec_len, data_len)
         }
-        172 => wire__pixiv_rs__error__pixiv_error_missing_account_impl(
+        178 => wire__pixiv_rs__error__pixiv_error_missing_account_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        173 => wire__pixiv_rs__error__pixiv_error_new_impl(port, ptr, rust_vec_len, data_len),
-        174 => wire__pixiv_rs__pixivision__pixivision_config_default_impl(
+        179 => wire__pixiv_rs__error__pixiv_error_new_impl(port, ptr, rust_vec_len, data_len),
+        180 => wire__pixiv_rs__pixivision__pixivision_config_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        175 => wire__pixiv_rs__pixiv__enums__restrict_as_pixiv_param_impl(
+        181 => wire__pixiv_rs__pixiv__enums__restrict_as_pixiv_param_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        176 => wire__crate__api__update__run_updater_impl(port, ptr, rust_vec_len, data_len),
-        177 => wire__pixiv_rs__pixiv__enums__search_content_type_as_pixiv_param_impl(
+        182 => wire__crate__api__update__run_updater_impl(port, ptr, rust_vec_len, data_len),
+        183 => wire__pixiv_rs__pixiv__enums__search_content_type_as_pixiv_param_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        178 => wire__pixiv_rs__pixiv__enums__search_novel_target_as_pixiv_param_impl(
+        184 => wire__pixiv_rs__pixiv__enums__search_novel_target_as_pixiv_param_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        179 => wire__pixiv_rs__pixiv__api__search_options_default_impl(
+        185 => wire__pixiv_rs__pixiv__api__search_options_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        180 => wire__pixiv_rs__pixiv__enums__search_ratio_as_pixiv_param_impl(
+        186 => wire__pixiv_rs__pixiv__enums__search_ratio_as_pixiv_param_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        181 => wire__pixiv_rs__pixiv__enums__search_sort_as_pixiv_param_impl(
+        187 => wire__pixiv_rs__pixiv__enums__search_sort_as_pixiv_param_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        182 => wire__pixiv_rs__pixiv__enums__search_target_as_pixiv_param_impl(
+        188 => wire__pixiv_rs__pixiv__enums__search_target_as_pixiv_param_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        183 => wire__crate__api__media__stream_media_impl(port, ptr, rust_vec_len, data_len),
-        184 => wire__pixiv_rs__pixiv__responses__webview_novel_image_urls_default_impl(
+        189 => wire__crate__api__media__stream_media_impl(port, ptr, rust_vec_len, data_len),
+        190 => wire__pixiv_rs__pixiv__responses__webview_novel_image_urls_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        185 => wire__pixiv_rs__pixiv__enums__work_type_as_pixiv_param_impl(
+        191 => wire__pixiv_rs__pixiv__enums__work_type_as_pixiv_param_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        186 => wire__crate__api__zip_utils__zip_utils_unzip_files_impl(
+        192 => wire__crate__api__zip_utils__zip_utils_unzip_files_impl(
             port,
             ptr,
             rust_vec_len,
@@ -14787,26 +15195,26 @@ fn pde_ffi_dispatcher_sync_impl(
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        21 => wire__pixiv_rs__fanbox__FanboxApi_new_impl(ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__fanbox_login__FanboxBrowserLogin_cancel_impl(
+        23 => wire__pixiv_rs__fanbox__FanboxApi_new_impl(ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__fanbox_login__FanboxBrowserLogin_cancel_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        27 => {
+        32 => {
             wire__crate__api__fanbox_login__FanboxBrowserLogin_new_impl(ptr, rust_vec_len, data_len)
         }
-        29 => wire__crate__api__media__MediaCancel_cancel_impl(ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__media__MediaCancel_new_impl(ptr, rust_vec_len, data_len),
-        31 => wire__pixiv_rs__pixiv__api__PixivApi_account_impl(ptr, rust_vec_len, data_len),
-        32 => wire__pixiv_rs__pixiv__api__PixivApi_generate_login_url_impl(
+        35 => wire__crate__api__media__MediaCancel_cancel_impl(ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__media__MediaCancel_new_impl(ptr, rust_vec_len, data_len),
+        37 => wire__pixiv_rs__pixiv__api__PixivApi_account_impl(ptr, rust_vec_len, data_len),
+        38 => wire__pixiv_rs__pixiv__api__PixivApi_generate_login_url_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        96 => wire__pixiv_rs__pixiv__api__PixivApi_new_impl(ptr, rust_vec_len, data_len),
-        112 => wire__pixiv_rs__pixiv__api__PixivApi_set_account_impl(ptr, rust_vec_len, data_len),
-        113 => wire__pixiv_rs__pixiv__api__PixivApi_set_proxy_impl(ptr, rust_vec_len, data_len),
+        102 => wire__pixiv_rs__pixiv__api__PixivApi_new_impl(ptr, rust_vec_len, data_len),
+        118 => wire__pixiv_rs__pixiv__api__PixivApi_set_account_impl(ptr, rust_vec_len, data_len),
+        119 => wire__pixiv_rs__pixiv__api__PixivApi_set_proxy_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -15454,6 +15862,27 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<pixiv_rs::pixivision::EmbedKin
     for pixiv_rs::pixivision::EmbedKind
 {
     fn into_into_dart(self) -> FrbWrapper<pixiv_rs::pixivision::EmbedKind> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<pixiv_rs::fanbox::FanboxAccount> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.user_id.into_into_dart().into_dart(),
+            self.0.name.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<pixiv_rs::fanbox::FanboxAccount>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<pixiv_rs::fanbox::FanboxAccount>>
+    for pixiv_rs::fanbox::FanboxAccount
+{
+    fn into_into_dart(self) -> FrbWrapper<pixiv_rs::fanbox::FanboxAccount> {
         self.into()
     }
 }
@@ -18705,6 +19134,14 @@ impl SseEncode for pixiv_rs::pixivision::EmbedKind {
             },
             serializer,
         );
+    }
+}
+
+impl SseEncode for pixiv_rs::fanbox::FanboxAccount {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.user_id, serializer);
+        <String>::sse_encode(self.name, serializer);
     }
 }
 

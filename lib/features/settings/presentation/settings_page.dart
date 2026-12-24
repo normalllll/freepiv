@@ -14,7 +14,7 @@ import 'package:freepiv/core/history/history_models.dart';
 import 'package:freepiv/features/history/history_actions.dart';
 import 'package:freepiv/features/fanbox/login_logic.dart';
 import 'package:freepiv/features/fanbox/logic.dart';
-import 'package:freepiv/features/fanbox/login_panel.dart';
+import 'package:freepiv/features/fanbox/fanbox_refusal.dart';
 import 'package:freepiv/features/me/logic/account_edit_logic.dart';
 import 'package:freepiv/features/settings/presentation/appearance_settings_section.dart';
 import 'package:freepiv/features/settings/presentation/background_settings_section.dart';
@@ -364,7 +364,7 @@ class _AccountSettings extends ConsumerWidget {
               title: connected ? t.fanbox.updateSession : t.fanbox.login,
               accessory: FrostRowAccessory.chevron,
               enabled: !busy,
-              onPressed: () => unawaited(_connect(context)),
+              onPressed: () => unawaited(showFanboxLogin(context)),
             ),
             if (connected)
               FrostListRow(
@@ -378,15 +378,6 @@ class _AccountSettings extends ConsumerWidget {
       ],
     );
   }
-
-  Future<void> _connect(BuildContext context) => showFrostDialog<void>(
-    context: context,
-    builder: (dialogContext) => FrostDialog(
-      title: dialogContext.t.fanbox.login,
-      showsCloseButton: true,
-      content: FanboxLoginPanel(onSignedIn: () => Navigator.pop(dialogContext)),
-    ),
-  );
 }
 
 /// The interface languages, each named in itself.
