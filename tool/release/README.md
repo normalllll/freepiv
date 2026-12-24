@@ -93,4 +93,6 @@ adb reverse tcp:8123 tcp:8123
 flutter run --debug -t tool/automation_entry.dart -P APPLICATION_ID_SUFFIX=.debug --dart-define=FREEPIV_TEST_UPDATE_SERVER=http://127.0.0.1:8123
 ```
 
+A build of any entry but `lib/main.dart` gets the `.debug` ID even without the option; `dart tool/check_android_identity.dart` checks that. To put an APK on a device by hand, use `dart tool/install_test_build.dart <apk> --device <serial>`: it reads the package from the APK and refuses the released one.
+
 Download in **Me → About** and go through the checks in the README of flutter_release_updater.

@@ -15,6 +15,21 @@ val hasReleaseSigning =
             !keyAliasArg.isNullOrBlank() &&
             !keyPasswordArg.isNullOrBlank()
 
+// Only lib/main.dart is the app people install. Every other entry (the sample
+// app, automation, device tests) opens on sample or test data, and an
+// installation of it under the app's own ID would replace the real app, with
+// its accounts and downloads. Such a build always gets an ID of its own.
+val flutterRoot: File = rootProject.projectDir.parentFile
+val entry: File = (project.findProperty("target") as String?).orEmpty().ifBlank { "lib/main.dart" }
+    .let { flutterRoot.resolve(it).canonicalFile }
+val isTestEntry = entry != flutterRoot.resolve("lib/main.dart").canonicalFile
+val idSuffix: String? = (project.findProperty("APPLICATION_ID_SUFFIX") as String?)
+    ?.trim()?.ifEmpty { null }
+    ?: if (isTestEntry) ".debug" else null
+if (idSuffix != null && !Regex("""\.?[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)*""").matches(idSuffix)) {
+    throw GradleException("APPLICATION_ID_SUFFIX '$idSuffix' is not a package name part such as .review")
+}
+
 android {
     namespace = "io.github.normalllll.freepiv"
     // OkHttp 5.5 requires API 37; Flutter currently defaults to API 36.
@@ -30,7 +45,7 @@ android {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "io.github.normalllll.freepiv"
         // Lets a test build stand beside the installed app, with its own data.
-        applicationIdSuffix = project.findProperty("APPLICATION_ID_SUFFIX") as String?
+        applicationIdSuffix = idSuffix
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -87,6 +102,14 @@ android {
             include("armeabi-v7a", "arm64-v8a", "x86_64")
             isUniversalApk = true
         }
+    }
+}
+
+// The ID that is built decides, whatever a build type or flavor adds to it.
+androidComponents.onVariants { variant ->
+    val id = variant.applicationId.get()
+    if (isTestEntry && id == "io.github.normalllll.freepiv") {
+        throw GradleException("$entry is not lib/main.dart and cannot be built as $id")
     }
 }
 

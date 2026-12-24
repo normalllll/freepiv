@@ -93,4 +93,6 @@ adb reverse tcp:8123 tcp:8123
 flutter run --debug -t tool/automation_entry.dart -P APPLICATION_ID_SUFFIX=.debug --dart-define=FREEPIV_TEST_UPDATE_SERVER=http://127.0.0.1:8123
 ```
 
+入口不是 `lib/main.dart` 的构建即使不加该选项也使用 `.debug` 包名，可用 `dart tool/check_android_identity.dart` 检查。手动安装 APK 时使用 `dart tool/install_test_build.dart <apk> --device <serial>`：它会先读取 APK 内的包名，遇到正式版包名则拒绝安装。
+
 在 **我的 → 关于** 下载，并按 flutter_release_updater 的 README 逐项检查。
