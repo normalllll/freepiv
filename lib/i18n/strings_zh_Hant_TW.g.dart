@@ -887,6 +887,9 @@ class Translations$novelDetail$zh_Hant_TW extends Translations$novelDetail$en_US
 	@override String sectionCount({required Object count}) => '${count} 節';
 	@override String views({required Object count}) => '${count} 瀏覽';
 	@override String partOf({required Object part, required Object total}) => '第 ${part} 話 / 共 ${total} 話';
+	@override String get previousPart => '上一篇';
+	@override String get nextPart => '下一篇';
+	@override String get partsBetween => '中間的篇目';
 	@override String allParts({required Object count}) => '全部 ${count} 話';
 	@override String get seriesFailed => '無法載入系列';
 }
@@ -2987,6 +2990,9 @@ extension on TranslationsZhHantTw {
 			'novelDetail.sectionCount' => ({required Object count}) => '${count} 節',
 			'novelDetail.views' => ({required Object count}) => '${count} 瀏覽',
 			'novelDetail.partOf' => ({required Object part, required Object total}) => '第 ${part} 話 / 共 ${total} 話',
+			'novelDetail.previousPart' => '上一篇',
+			'novelDetail.nextPart' => '下一篇',
+			'novelDetail.partsBetween' => '中間的篇目',
 			'novelDetail.allParts' => ({required Object count}) => '全部 ${count} 話',
 			'novelDetail.seriesFailed' => '無法載入系列',
 			'commentsPage.empty' => '還沒有留言，來寫第一則',
@@ -3099,11 +3105,11 @@ extension on TranslationsZhHantTw {
 			'profileEdit.region' => '地區',
 			'profileEdit.country' => '國家',
 			'profileEdit.job' => '職業',
+			_ => null,
+		} ?? switch (path) {
 			'profileEdit.website' => '網站',
 			'profileEdit.twitter' => 'Twitter',
 			'profileEdit.bio' => '簡介',
-			_ => null,
-		} ?? switch (path) {
 			'profileEdit.save' => '儲存',
 			'profileEdit.saved' => '已儲存',
 			'profileEdit.failed' => '儲存失敗',

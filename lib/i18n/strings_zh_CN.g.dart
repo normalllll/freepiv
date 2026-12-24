@@ -887,6 +887,9 @@ class Translations$novelDetail$zh_CN extends Translations$novelDetail$en_US {
 	@override String sectionCount({required Object count}) => '${count} 节';
 	@override String views({required Object count}) => '${count} 浏览';
 	@override String partOf({required Object part, required Object total}) => '第 ${part} 话 / 共 ${total} 话';
+	@override String get previousPart => '上一篇';
+	@override String get nextPart => '下一篇';
+	@override String get partsBetween => '中间的篇目';
 	@override String allParts({required Object count}) => '全部 ${count} 话';
 	@override String get seriesFailed => '无法加载系列';
 }
@@ -2987,6 +2990,9 @@ extension on TranslationsZhCn {
 			'novelDetail.sectionCount' => ({required Object count}) => '${count} 节',
 			'novelDetail.views' => ({required Object count}) => '${count} 浏览',
 			'novelDetail.partOf' => ({required Object part, required Object total}) => '第 ${part} 话 / 共 ${total} 话',
+			'novelDetail.previousPart' => '上一篇',
+			'novelDetail.nextPart' => '下一篇',
+			'novelDetail.partsBetween' => '中间的篇目',
 			'novelDetail.allParts' => ({required Object count}) => '全部 ${count} 话',
 			'novelDetail.seriesFailed' => '无法加载系列',
 			'commentsPage.empty' => '还没有评论，来写第一条',
@@ -3099,11 +3105,11 @@ extension on TranslationsZhCn {
 			'profileEdit.region' => '地区',
 			'profileEdit.country' => '国家',
 			'profileEdit.job' => '职业',
+			_ => null,
+		} ?? switch (path) {
 			'profileEdit.website' => '网站',
 			'profileEdit.twitter' => 'Twitter',
 			'profileEdit.bio' => '简介',
-			_ => null,
-		} ?? switch (path) {
 			'profileEdit.save' => '保存',
 			'profileEdit.saved' => '已保存',
 			'profileEdit.failed' => '保存失败',

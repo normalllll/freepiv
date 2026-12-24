@@ -7,6 +7,7 @@ import 'package:freepiv/core/history/history_service.dart';
 import 'package:freepiv/core/services/app_settings.dart';
 import 'package:freepiv/app/frost_config.dart';
 import 'package:freepiv/app/router/app_route.dart';
+import 'package:freepiv/app/router/single_top_go_router.dart';
 import 'package:freepiv/core/history/history_models.dart';
 import 'package:freepiv/features/comments/logic/work_comments_source.dart';
 import 'package:freepiv/features/comments/presentation/comment_thread_item.dart';
@@ -84,6 +85,11 @@ const _leftColumn = 300.0;
 /// The cover's width beside the title block.
 const _sideCoverWidth = 160.0;
 
+/// The cover's width on a phone, beside the title block while that keeps
+/// [_phoneTitleWidth] at the reader's text size, over it otherwise.
+const _phoneCoverWidth = 120.0;
+const _phoneTitleWidth = 180.0;
+
 class NovelDetailContent extends ConsumerStatefulWidget {
   const NovelDetailContent({required this.novel, super.key});
 
@@ -135,10 +141,11 @@ class _NovelDetailContentState extends ConsumerState<NovelDetailContent> {
   }
 
   Future<void> _read() async {
-    await GoRouter.of(context).push(AppLocations.novelReader(_novel.id), extra: _novel);
+    await GoRouter.of(context).pushOrReturn(AppLocations.novelReader(_novel.id), extra: _novel);
+    if (!mounted) return;
     // The reader may have moved the progress of this novel in its series.
     ref.invalidate(novelBatchReadingProgressProvider);
-    if (mounted) setState(() {});
+    setState(() {});
   }
 
   @override
@@ -180,7 +187,13 @@ class _NovelDetailContentState extends ConsumerState<NovelDetailContent> {
                 about: NovelAbout.hasContent(_novel, webview?.caption) ? NovelAbout(novel: _novel, caption: webview?.caption) : null,
                 facts: NovelFacts(novel: _novel, structure: structure, loading: text.isLoading),
                 series: switch (_novel.series) {
-                  Series(:final id?, :final title?) => NovelSeriesBlock(novel: _novel, seriesId: id, title: title),
+                  Series(:final id?, :final title?) => NovelSeriesBlock(
+                    novel: _novel,
+                    seriesId: id,
+                    title: title,
+                    navigation: webview?.seriesNavigation,
+                    navigationLoading: text.isLoading,
+                  ),
                   _ => null,
                 },
                 images: switch (structure?.pictures) {
@@ -353,6 +366,17 @@ class _DetailHead extends StatelessWidget {
                     ),
                   ],
                 )
+              else if (constraints.maxWidth - _phoneCoverWidth - FrostGap.group >= MediaQuery.textScalerOf(context).scale(_phoneTitleWidth))
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: FrostGap.group,
+                  children: [
+                    NovelCover(novel: novel, webview: webview, width: _phoneCoverWidth),
+                    Expanded(
+                      child: NovelTitleBlock(key: titleKey, novel: novel, webview: webview),
+                    ),
+                  ],
+                )
               else
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -360,7 +384,7 @@ class _DetailHead extends StatelessWidget {
                   children: [
                     Align(
                       alignment: AlignmentDirectional.centerStart,
-                      child: NovelCover(novel: novel, webview: webview, width: 140),
+                      child: NovelCover(novel: novel, webview: webview, width: _phoneCoverWidth),
                     ),
                     NovelTitleBlock(key: titleKey, novel: novel, webview: webview),
                   ],

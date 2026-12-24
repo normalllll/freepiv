@@ -1071,6 +1071,9 @@
     "sectionCount": "$count sections",
     "views": "$count views",
     "partOf": "Part $part of $total",
+    "previousPart": "Previous part",
+    "nextPart": "Next part",
+    "partsBetween": "Parts in between",
     "allParts": "All $count parts",
     "seriesFailed": "Could not load the series"
   },

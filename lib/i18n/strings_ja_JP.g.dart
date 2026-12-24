@@ -887,6 +887,9 @@ class _Translations$novelDetail$ja_JP extends Translations$novelDetail$en_US {
 	@override String sectionCount({required Object count}) => '${count} セクション';
 	@override String views({required Object count}) => '閲覧 ${count}';
 	@override String partOf({required Object part, required Object total}) => '第 ${part} 話 / 全 ${total} 話';
+	@override String get previousPart => '前の話';
+	@override String get nextPart => '次の話';
+	@override String get partsBetween => '間の話';
 	@override String allParts({required Object count}) => '全 ${count} 話を見る';
 	@override String get seriesFailed => 'シリーズを読み込めませんでした';
 }
@@ -2987,6 +2990,9 @@ extension on TranslationsJaJp {
 			'novelDetail.sectionCount' => ({required Object count}) => '${count} セクション',
 			'novelDetail.views' => ({required Object count}) => '閲覧 ${count}',
 			'novelDetail.partOf' => ({required Object part, required Object total}) => '第 ${part} 話 / 全 ${total} 話',
+			'novelDetail.previousPart' => '前の話',
+			'novelDetail.nextPart' => '次の話',
+			'novelDetail.partsBetween' => '間の話',
 			'novelDetail.allParts' => ({required Object count}) => '全 ${count} 話を見る',
 			'novelDetail.seriesFailed' => 'シリーズを読み込めませんでした',
 			'commentsPage.empty' => 'まだコメントはありません。最初のコメントを書きましょう',
@@ -3099,11 +3105,11 @@ extension on TranslationsJaJp {
 			'profileEdit.region' => '地域',
 			'profileEdit.country' => '国',
 			'profileEdit.job' => '職業',
+			_ => null,
+		} ?? switch (path) {
 			'profileEdit.website' => 'ウェブサイト',
 			'profileEdit.twitter' => 'Twitter',
 			'profileEdit.bio' => '自己紹介',
-			_ => null,
-		} ?? switch (path) {
 			'profileEdit.save' => '保存',
 			'profileEdit.saved' => '保存しました',
 			'profileEdit.failed' => '保存できませんでした',

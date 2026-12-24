@@ -1071,6 +1071,9 @@
     "sectionCount": "$count 節",
     "views": "$count 瀏覽",
     "partOf": "第 $part 話 / 共 $total 話",
+    "previousPart": "上一篇",
+    "nextPart": "下一篇",
+    "partsBetween": "中間的篇目",
     "allParts": "全部 $count 話",
     "seriesFailed": "無法載入系列"
   },

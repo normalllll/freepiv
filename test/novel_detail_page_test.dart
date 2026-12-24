@@ -320,6 +320,29 @@ NovelSeriesPageResult _seriesPage(List<String> titles, {required int total, bool
 
 Map<Object, Override> _seriesOverride(List<Object> pages) => {novelSeriesWorksProvider: novelSeriesWorksProvider.overrideWith2((_) => _Series(pages))};
 
+NovelNavigationItem _neighbour(int id, int order, {bool viewable = true}) =>
+    NovelNavigationItem(id: '$id', title: 'Work $id', contentOrder: '$order', viewable: viewable);
+
+/// The text of a novel in the series, with its neighbours there.
+WebviewNovel _inSeriesText(NovelNavigationInfo navigation) => WebviewNovel(
+  id: _text.id,
+  title: _text.title,
+  seriesNavigation: navigation,
+  userId: _text.userId,
+  coverUrl: _text.coverUrl,
+  tags: _text.tags,
+  caption: _text.caption,
+  cdate: _text.cdate,
+  rating: _text.rating,
+  text: _text.text,
+  illusts: _text.illusts,
+  images: _text.images,
+  glossaryItems: _text.glossaryItems,
+  replaceableItemIds: _text.replaceableItemIds,
+  aiType: _text.aiType,
+  isOriginal: _text.isOriginal,
+);
+
 /// A novel of the series 500 with a title made from its id.
 Novel _inSeries(int id) => _make(
   id: id,
@@ -660,7 +683,13 @@ void main() {
     expect(find.byType(NovelReadButton), findsOneWidget, reason: 'the page keeps none of its own');
     expect(find.byType(NovelSecondaryActions), findsNothing);
     expect(find.text(t.novel.detail.startReading), findsOneWidget);
-    expect(tester.getTopLeft(_titleText('A novel')).dy, greaterThan(tester.getBottomLeft(find.byType(NovelCover)).dy), reason: 'stacked');
+    expect(tester.getTopLeft(_titleText('A novel')).dx, greaterThan(tester.getTopRight(find.byType(NovelCover)).dx), reason: 'the title beside the cover');
+    expectNoLayoutErrors(tester);
+  });
+
+  testWidgets('phone: the title goes under the cover once large text leaves it too little room beside it', (tester) async {
+    await _mount(tester, novel: _novel, size: phoneSize, textScale: 2);
+    expect(tester.getTopLeft(_titleText('A novel')).dy, greaterThan(tester.getBottomLeft(find.byType(NovelCover)).dy));
     expectNoLayoutErrors(tester);
   });
 
@@ -783,16 +812,104 @@ void main() {
       expect([for (final row in works(tester)) row.title], titles(9).sublist(4));
     });
 
-    testWidgets('a novel beyond the first page shows the first five and no part number', (tester) async {
-      await _mount(tester, novel: _inSeries(5000), overrides: _seriesOverride([_seriesPage(titles(10), total: 40)]));
-      expect([for (final row in works(tester)) row.title], titles(5));
-      expect([
-        for (final row in works(tester))
-          if (row.selected) row.title,
-      ], isEmpty);
+    Map<Object, Override> further({NovelNavigationItem? previous, NovelNavigationItem? next}) => {
+      ..._seriesOverride([_seriesPage(titles(10), total: 40)]),
+      novelTextProvider: novelTextProvider.overrideWith2((_) => _Text([_inSeriesText(NovelNavigationInfo(prevNovel: previous, nextNovel: next))])),
+    };
+
+    testWidgets('a novel beyond the first page stands between the neighbours its own page names, each with its number', (tester) async {
+      await _mount(
+        tester,
+        novel: _inSeries(5000),
+        overrides: further(previous: _neighbour(4999, 30), next: _neighbour(5001, 32)),
+      );
+      expect([for (final row in works(tester)) row.title], ['Work 1000', 'Work 4999', 'Work 5000', 'Work 5001']);
+      final gap = tester.getTopLeft(find.byKey(const ValueKey('series-gap'))).dy;
+      expect(gap, greaterThan(tester.getTopLeft(find.text('Work 1000')).dy), reason: 'the parts left out show as left out');
+      expect(gap, lessThan(tester.getTopLeft(find.text('Work 4999')).dy));
+      expect(
+        [
+          for (final row in works(tester))
+            if (row.selected) row.title,
+        ],
+        ['Work 5000'],
+      );
+      for (final number in ['30', '31', '32']) {
+        expect(find.descendant(of: find.byType(NovelSeriesBlock), matching: find.text(number)), findsOneWidget);
+      }
+      expect(header(tester).subtitle?.text, startsWith(t.novelDetail.partOf(part: 31, total: 40)));
+      await Scrollable.ensureVisible(tester.element(find.text('Work 5001')), alignment: .5);
+      await tester.pump();
+      await tester.tap(find.text('Work 5001'));
+      await settlePilot(tester);
+      expect(openedLocations.last, AppLocations.novel(5001));
+    });
+
+    testWidgets('the last part has only the one before it, and a neighbour that cannot be read is not opened', (tester) async {
+      await _mount(
+        tester,
+        novel: _inSeries(5000),
+        overrides: further(previous: _neighbour(4999, 39, viewable: false)),
+      );
+      expect([for (final row in works(tester)) row.title], ['Work 1000', 'Work 1001', 'Work 4999', 'Work 5000']);
+      await Scrollable.ensureVisible(tester.element(find.text('Work 4999')), alignment: .5);
+      await tester.pump();
+      await tester.tap(find.text('Work 4999'), warnIfMissed: false);
+      await settlePilot(tester);
+      expect(openedLocations, isEmpty);
+      expect(works(tester)[2].subtitle?.text, t.novel.reader.seriesNextUnavailable);
+      expect(header(tester).subtitle?.text, startsWith(t.novelDetail.partOf(part: 40, total: 40)));
+    });
+
+    testWidgets('a novel beyond the first page whose neighbours are unknown follows the first parts without a number', (tester) async {
+      await _mount(tester, novel: _inSeries(5000), overrides: further());
+      expect([for (final row in works(tester)) row.title], [...titles(3), 'Work 5000']);
+      expect(find.byKey(const ValueKey('series-gap')), findsOneWidget);
+      expect(find.descendant(of: find.byType(NovelSeriesBlock), matching: find.text('–')), findsOneWidget);
       expect(header(tester).subtitle?.text, startsWith(t.series.episodes(count: 40)));
       expect(header(tester).subtitle?.text, isNot(contains(t.novelDetail.partOf(part: 1, total: 40))));
       expect(find.text(t.novelDetail.allParts(count: 40)), findsOneWidget);
+    });
+
+    testWidgets('neighbours that do not settle the number leave it out', (tester) async {
+      for (final (previous, next) in [
+        // A gap, hidden or renumbered parts, and numbers that contradict each
+        // other or the count of the series.
+        (_neighbour(4999, 30), _neighbour(5001, 33)),
+        (_neighbour(4999, 30), _neighbour(5001, 31)),
+        (_neighbour(4999, 32), _neighbour(5001, 30)),
+        (_neighbour(4999, 40), _neighbour(5001, 42)),
+        (_neighbour(4999, 30), null),
+        (null, _neighbour(5001, 1)),
+        (null, _neighbour(5001, 32)),
+      ]) {
+        await _mount(
+          tester,
+          novel: _inSeries(5000),
+          overrides: further(previous: previous, next: next),
+        );
+        expect(works(tester), hasLength(NovelSeriesBlock.rows - 1));
+        expect(
+          find.descendant(of: find.byType(NovelSeriesBlock), matching: find.text('–')),
+          findsOneWidget,
+          reason: '$previous $next',
+        );
+        expect(header(tester).subtitle?.text, startsWith(t.series.episodes(count: 40)));
+      }
+    });
+
+    testWidgets('a novel beyond the first page takes little less than the room its bones held', (tester) async {
+      await _mount(tester, novel: _inSeries(5000), overrides: {...further(), novelTextProvider: novelTextProvider.overrideWith2((_) => _PendingText())});
+      final bones = tester.getSize(find.byType(NovelSeriesBlock)).height;
+      for (final (previous, next) in [(_neighbour(4999, 30), _neighbour(5001, 32)), (_neighbour(4999, 39), null), (null, null)]) {
+        await _mount(
+          tester,
+          novel: _inSeries(5000),
+          overrides: further(previous: previous, next: next),
+        );
+        // Only the row for the parts between is lower than its bone.
+        expect(bones - tester.getSize(find.byType(NovelSeriesBlock)).height, inInclusiveRange(0, 60));
+      }
     });
 
     testWidgets('rows the account has started carry a progress bar, and a tap opens the novel', (tester) async {

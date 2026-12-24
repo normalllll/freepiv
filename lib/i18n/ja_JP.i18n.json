@@ -1071,6 +1071,9 @@
     "sectionCount": "$count セクション",
     "views": "閲覧 $count",
     "partOf": "第 $part 話 / 全 $total 話",
+    "previousPart": "前の話",
+    "nextPart": "次の話",
+    "partsBetween": "間の話",
     "allParts": "全 $count 話を見る",
     "seriesFailed": "シリーズを読み込めませんでした"
   },

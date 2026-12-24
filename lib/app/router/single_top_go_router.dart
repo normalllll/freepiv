@@ -31,6 +31,31 @@ class SingleTopGoRouter extends GoRouter {
   }
 }
 
+extension GoRouterReturn on GoRouter {
+  /// Opens [location], or goes back to it when it is the page right under the
+  /// top one: two pages that lead to each other do not pile up.
+  Future<void> pushOrReturn(String location, {Object? extra}) async {
+    final pages = _pages(routerDelegate.currentConfiguration.matches).toList();
+    if (pages.length > 1) {
+      final under = pages[pages.length - 2];
+      final path = under is ImperativeRouteMatch ? under.matches.uri.path : under.matchedLocation;
+      if (path == Uri.parse(location).path) return pop();
+    }
+    await push<void>(location, extra: extra);
+  }
+
+  static Iterable<RouteMatch> _pages(List<RouteMatchBase> matches) sync* {
+    for (final match in matches) {
+      switch (match) {
+        case final RouteMatch page:
+          yield page;
+        case ShellRouteMatch(:final matches):
+          yield* _pages(matches);
+      }
+    }
+  }
+}
+
 class _Constant implements ValueListenable<RoutingConfig> {
   const _Constant(this.value);
 

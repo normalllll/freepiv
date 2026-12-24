@@ -889,6 +889,9 @@ class Translations$novelDetail$en_US {
 	String sectionCount({required Object count}) => '${count} sections';
 	String views({required Object count}) => '${count} views';
 	String partOf({required Object part, required Object total}) => 'Part ${part} of ${total}';
+	String get previousPart => 'Previous part';
+	String get nextPart => 'Next part';
+	String get partsBetween => 'Parts in between';
 	String allParts({required Object count}) => 'All ${count} parts';
 	String get seriesFailed => 'Could not load the series';
 }
@@ -2989,6 +2992,9 @@ extension on Translations {
 			'novelDetail.sectionCount' => ({required Object count}) => '${count} sections',
 			'novelDetail.views' => ({required Object count}) => '${count} views',
 			'novelDetail.partOf' => ({required Object part, required Object total}) => 'Part ${part} of ${total}',
+			'novelDetail.previousPart' => 'Previous part',
+			'novelDetail.nextPart' => 'Next part',
+			'novelDetail.partsBetween' => 'Parts in between',
 			'novelDetail.allParts' => ({required Object count}) => 'All ${count} parts',
 			'novelDetail.seriesFailed' => 'Could not load the series',
 			'commentsPage.empty' => 'No comments yet. Write the first one',
@@ -3101,11 +3107,11 @@ extension on Translations {
 			'profileEdit.region' => 'Region',
 			'profileEdit.country' => 'Country',
 			'profileEdit.job' => 'Occupation',
+			_ => null,
+		} ?? switch (path) {
 			'profileEdit.website' => 'Website',
 			'profileEdit.twitter' => 'Twitter',
 			'profileEdit.bio' => 'Bio',
-			_ => null,
-		} ?? switch (path) {
 			'profileEdit.save' => 'Save',
 			'profileEdit.saved' => 'Saved',
 			'profileEdit.failed' => 'Could not save',

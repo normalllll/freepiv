@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freepiv/app/frost_config.dart';
 import 'package:freepiv/app/immersive_pages.dart';
 import 'package:freepiv/app/router/app_route.dart';
+import 'package:freepiv/app/router/single_top_go_router.dart';
 import 'package:freepiv/app/router/route_activity.dart';
 import 'package:freepiv/core/core.dart';
 import 'package:freepiv/core/history/history_service.dart';
@@ -880,7 +881,7 @@ class NovelReaderContentState extends ConsumerState<NovelReaderContent> with Wid
     final t = context.t.novel.reader;
     final router = GoRouter.of(context);
     return [
-      FrostMenuAction(t.openDetail, onSelected: () => unawaited(router.push(AppLocations.novel(_novel.id), extra: _novel))),
+      FrostMenuAction(t.openDetail, onSelected: () => unawaited(router.pushOrReturn(AppLocations.novel(_novel.id), extra: _novel))),
       FrostMenuAction(t.comments, onSelected: () => unawaited(router.push(AppLocations.novelComments(_novel.id)))),
       FrostMenuAction(t.copyLink, onSelected: () => unawaited(_copyLink())),
       FrostMenuAction(t.shortcuts, onSelected: () => unawaited(showReaderShortcuts(context))),
