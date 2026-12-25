@@ -26,7 +26,7 @@ dependencies:
   flutter_release_updater:
     git:
       url: https://github.com/normalllll/flutter_release_updater.git
-      ref: 8f35298f75281e60a2f84ca5f0ab301d8de9ef02
+      ref: 45a2ef260f730244851d46705c0355d832d36943
 
   flutter_rust_bridge: 2.14.0-beta.2
   flutter_rust_bridge_hooks: 2.14.0-beta.2

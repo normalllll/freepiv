@@ -76,7 +76,7 @@ void main() {
   });
 
   test('downloads and their cancellation reach the library, with the proxy of the app', () async {
-    final package = (await VelopackInstaller(appReleases, app).packageOf(_releaseWith('freepiv-1.2.3-win-x64-full.nupkg')))!;
+    final package = (await VelopackInstaller(appReleases, app).packageOf(_releaseWith('windows-x64-update.nupkg')))!;
     final progress = <int>[];
     final download = package.download(onProgress: (step) => progress.add(step.received));
     final done = download.done;
@@ -89,7 +89,7 @@ void main() {
     expect(method, 'downloadVelopack');
     expect(arguments['app'], {'packageId': 'freepiv', 'channel': 'win-x64'});
     expect(arguments['source'], {
-      'url': '$projectUrl/releases/download/v1.2.3%2B45/freepiv-1.2.3-win-x64-full.nupkg',
+      'url': '$projectUrl/releases/download/v1.2.3%2B45/windows-x64-update.nupkg',
       'userAgent': 'io.github.normalllll.freepiv',
       'proxyUrl': 'http://127.0.0.1:7890',
     });

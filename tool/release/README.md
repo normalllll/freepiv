@@ -39,8 +39,8 @@ The published names stay as they are, since older versions look for them. The or
 
 | Asset | Use |
 | --- | --- |
-| `freepiv-win-x64-Setup.exe` | Per-user installer |
-| `freepiv-x.y.z-win-x64-full.nupkg` | Full update package for the installer and the portable copy |
+| `windows-x64-setup.exe` | Per-user installer |
+| `windows-x64-update.nupkg` | Full update package for the installer and the portable copy |
 | `windows-x64.zip` | Portable copy with its updater, which older clients find by this name |
 | `app-<abi>-release.apk` | Android package for `arm64-v8a`, `armeabi-v7a` or `x86_64`, or `universal` for all of them |
 

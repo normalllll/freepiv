@@ -39,8 +39,8 @@
 
 | 附件 | 用途 |
 | --- | --- |
-| `freepiv-win-x64-Setup.exe` | 当前用户安装包 |
-| `freepiv-x.y.z-win-x64-full.nupkg` | 安装版和绿色版共用的全量更新包 |
+| `windows-x64-setup.exe` | 当前用户安装包 |
+| `windows-x64-update.nupkg` | 安装版和绿色版共用的全量更新包 |
 | `windows-x64.zip` | 带更新器的绿色版，旧客户端只认这个文件名 |
 | `app-<abi>-release.apk` | Android 安装包，`<abi>` 为 `arm64-v8a`、`armeabi-v7a`、`x86_64`，或包含全部架构的 `universal` |
 

@@ -199,8 +199,8 @@ jobs:
           compression-level: 0
           path: |
             build/packages/windows-x64.zip
-            build/packages/freepiv-win-x64-Setup.exe
-            build/packages/freepiv-*-win-x64-full.nupkg
+            build/packages/windows-x64-setup.exe
+            build/packages/windows-x64-update.nupkg
 
   build-and-release-linux:
     name: Build Linux ${{ matrix.package-arch }}
