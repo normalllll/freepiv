@@ -88,6 +88,17 @@ void main() {
     expect(_title(tester), '${t.pixivision.title} · cats');
   });
 
+  testWidgets('leaving the search gives the category menu back', (tester) async {
+    await _mount(tester, size: phoneSize);
+    final menu = find.byKey(const ValueKey('pixivision-category')).hitTestable();
+    await tester.tap(find.descendant(of: find.byType(FrostSearchInput), matching: find.byType(EditableText)));
+    await settlePilot(tester);
+    expect(menu, findsNothing, reason: 'the field covers it');
+    FocusManager.instance.primaryFocus!.unfocus();
+    await settlePilot(tester);
+    expect(menu, findsOneWidget);
+  });
+
   testWidgets('one fetch of the front page serves the latest, the ranking and the recommendations; a refresh asks again', (tester) async {
     const home = 'https://www.pixivision.net/en/';
     int asked() => _loaded.where((url) => url == home).length;

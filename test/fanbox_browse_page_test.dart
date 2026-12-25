@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderContainer;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:freepiv/app/frost_config.dart';
 import 'package:freepiv/dev/sample_data.dart';
 import 'package:freepiv/features/fanbox/browse_page.dart';
 import 'package:freepiv/features/fanbox/logic.dart';
@@ -160,6 +161,36 @@ void main() {
     await settlePilot(tester, frames: 4);
     expect(opened.last, (section: FanboxSection.searchTags, creatorId: '', query: 'sea'));
   });
+
+  for (final size in [desktopSize, phoneSize]) {
+    testWidgets('leaving the search gives the title menu back, ${size.width.toInt()} wide', (tester) async {
+      // On a phone a short title leaves Search in the row.
+      await _mount(tester, size: size, location: size == phoneSize ? _home : (section: FanboxSection.searchCreators, creatorId: '', query: 'natorisana'));
+      final menu = find.byType(FrostTitleMenu).hitTestable();
+      expect(menu, findsOneWidget);
+      final input = find.descendant(of: find.byType(FrostSearchInput), matching: find.byType(EditableText));
+      if (size == phoneSize) {
+        await tester.tap(find.byWidgetPredicate((widget) => widget is FrostIcon && widget.icon == PivIcons.search).hitTestable());
+      } else {
+        await tester.tap(input);
+      }
+      await settlePilot(tester, frames: 6);
+      expect(menu, findsNothing, reason: 'the field covers it');
+
+      // The window going to the background takes the focus only for a while.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await settlePilot(tester, frames: 6);
+      expect(menu, findsNothing);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await settlePilot(tester, frames: 6);
+      expect(menu, findsNothing);
+      expect(tester.widget<EditableText>(input).focusNode.hasFocus, isTrue);
+
+      FocusManager.instance.primaryFocus!.unfocus();
+      await settlePilot(tester, frames: 6);
+      expect(menu, findsOneWidget);
+    });
+  }
 
   testWidgets('Enter outside the tags section searches creators', (tester) async {
     final opened = <FanboxLocation>[];

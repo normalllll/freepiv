@@ -16,6 +16,7 @@ import 'package:freepiv/i18n/strings.g.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/fanbox.dart' show FanboxNotice, FanboxPost, FanboxTag, FanboxUser;
 import 'package:freepiv/ui/compositions/content_rows.dart';
 import 'package:freepiv/ui/compositions/fanbox_rows.dart';
+import 'package:freepiv/ui/compositions/header_search.dart';
 import 'package:freepiv/ui/compositions/skeletons.dart';
 import 'package:frost_ui/frost_ui.dart';
 import 'package:go_router/go_router.dart';
@@ -55,9 +56,12 @@ class _FanboxBrowsePageState extends ConsumerState<FanboxBrowsePage> {
     // The choices under the search follow the typed text.
     _search.addListener(_typed);
     _header.addListener(_searchCollapsed);
+    _searchFocus.addListener(_searchLeft);
   }
 
   void _typed() => setState(() {});
+
+  void _searchLeft() => closeHeaderSearchWhenLeft(_searchFocus, _header);
 
   void _searchCollapsed() {
     if (!_header.expanded && _searching) setState(() => _searching = false);

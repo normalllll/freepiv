@@ -7,6 +7,7 @@ import 'package:freepiv/features/pixivision/logic.dart';
 import 'package:freepiv/features/pixivision/navigation.dart';
 import 'package:freepiv/i18n/strings.g.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/pixivision.dart';
+import 'package:freepiv/ui/compositions/header_search.dart';
 import 'package:freepiv/ui/compositions/sectioned_page.dart';
 import 'package:freepiv/ui/compositions/skeletons.dart';
 import 'package:frost_data/frost_data.dart';
@@ -39,6 +40,14 @@ class _PixivisionPageState extends ConsumerState<PixivisionPage> with SingleTick
     animationDuration: FrostMotion.navigation,
     vsync: this,
   )..addListener(_sectionChanged);
+
+  @override
+  void initState() {
+    super.initState();
+    _searchFocus.addListener(_searchLeft);
+  }
+
+  void _searchLeft() => closeHeaderSearchWhenLeft(_searchFocus, _header);
 
   static String _queryOf(String? url) => Uri.tryParse(url ?? '')?.queryParameters['q'] ?? '';
 
