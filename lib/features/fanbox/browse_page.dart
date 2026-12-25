@@ -269,13 +269,13 @@ class FanboxCollectionFeed extends ConsumerWidget {
 }
 
 /// The slivers of one FANBOX collection, for a page's own scroll view.
-List<Widget> fanboxCollectionSlivers(BuildContext context, WidgetRef ref, FanboxLocation location, {double maxWidth = FrostMetrics.readingMaxWidth}) {
+List<Widget> fanboxCollectionSlivers(BuildContext context, WidgetRef ref, FanboxLocation location) {
   final t = context.t;
   final provider = fanboxBrowseProvider(location);
   final state = ref.watch(provider);
   final data = state.value;
   final entries = data?.entries ?? const <FanboxEntry>[];
-  Widget column(Widget sliver) => FrostSliverContentColumn(maxWidth: maxWidth, sliver: sliver);
+  Widget column(Widget sliver) => FrostSliverContentColumn(maxWidth: FrostMetrics.readingMaxWidth, sliver: sliver);
   return [
     if (location.section == FanboxSection.bookmarks)
       column(

@@ -67,10 +67,17 @@ void main() {
     expect(tester.getSize(find.descendant(of: find.byType(AppIdentityHeader), matching: find.byType(FrostAvatar)).first), const Size(72, 72));
   });
 
-  testWidgets('every tab starts at the tab bar\'s left edge', (tester) async {
+  testWidgets('the identity, the tabs and what they show share one centred column', (tester) async {
     await _mount(tester, size: const Size(1700, 900));
     final left = tester.getTopLeft(find.descendant(of: find.byType(FrostTabBar), matching: find.text(t.fanbox.posts))).dx;
-    expect(tester.getTopLeft(find.byType(AppFanboxPostCard).first).dx, left, reason: 'the posts');
+    final card = tester.getRect(find.byType(AppFanboxPostCard).first);
+    final page = tester.getRect(find.byType(FanboxCreatorDetailPage));
+    expect(card.left, left, reason: 'the posts');
+    expect(card.center.dx, closeTo(page.center.dx, 1));
+    expect(
+      tester.getRect(find.byType(AppIdentityHeader)),
+      isA<Rect>().having((rect) => rect.left, 'left', card.left).having((rect) => rect.right, 'right', card.right),
+    );
     await _showTab(tester, t.fanbox.creatorPlans);
     expect(tester.getTopLeft(find.byType(FanboxPlanRow).first).dx, left, reason: 'the plans');
     await _showTab(tester, t.user.tabs.profile);

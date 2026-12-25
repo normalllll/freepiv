@@ -25,8 +25,9 @@ import 'logic.dart';
 /// A FANBOX creator, a home page: the identity (avatar,
 /// name, @ID, description) with Follow and More (download every post, the
 /// original page, the Fan Card where supported), then Posts, Plans and
-/// Profile (links, profile pictures, tags that open the tag's posts). The
-/// header names the creator once the identity has scrolled away.
+/// Profile (links, profile pictures, tags that open the tag's posts), all in
+/// the centred reading column of the FANBOX pages. The header names the
+/// creator once the identity has scrolled away.
 class FanboxCreatorDetailPage extends ConsumerStatefulWidget {
   const FanboxCreatorDetailPage({required this.creatorId, this.showPlans = false, this.summary, super.key});
 
@@ -93,11 +94,15 @@ class _FanboxCreatorDetailPageState extends ConsumerState<FanboxCreatorDetailPag
         controller: _outer,
         avatar: (size) => creator == null ? FrostAvatar(semanticLabel: '', size: size) : AppFanboxAvatar(user: creator.user, size: size),
         child: FrostPinnedChrome(
-          chrome: AppFlightChrome(name: creator?.user.name),
+          chrome: FrostContentColumn(
+            maxWidth: FrostMetrics.readingMaxWidth,
+            child: AppFlightChrome(name: creator?.user.name),
+          ),
           body: NestedScrollView(
             controller: _outer,
             headerSliverBuilder: (context, _) => [
               FrostSliverSectionsHeader(
+                maxWidth: FrostMetrics.readingMaxWidth,
                 lead: AppFlightLead(
                   child: creator == null ? const _IdentitySkeleton() : _Identity(creator: creator, loaded: state.hasValue),
                 ),
@@ -122,29 +127,24 @@ class _FanboxCreatorDetailPageState extends ConsumerState<FanboxCreatorDetailPag
                       active: _tabs.index == tab.index,
                       child: FrostNestedRefreshView(
                         onRefresh: () => _refresh(tab),
-                        // Every tab starts at the tab bar's left edge.
-                        builder: (context, refresh) => FrostColumnPlacement(
-                          alignment: FrostColumnAlignment.start,
-                          child: FrostLoadingScrollView(
-                            key: PageStorageKey(tab),
-                            // Joins the NestedScrollView on desktop too.
-                            primary: true,
-                            physics: refresh.physics,
-                            slivers: [
-                              SliverOverlapInjector(handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context)),
-                              ?refresh.locators.sliverHeader,
-                              ...switch (tab) {
-                                _CreatorTab.profile => [
-                                  FrostSliverContentColumn(
-                                    maxWidth: double.infinity,
-                                    sliver: SliverToBoxAdapter(child: creator == null ? const _ProfileSkeleton() : _Profile(creator: creator)),
-                                  ),
-                                ],
-                                _CreatorTab.plans => fanboxCollectionSlivers(context, ref, _location(tab), maxWidth: double.infinity),
-                                _ => fanboxCollectionSlivers(context, ref, _location(tab)),
-                              },
-                            ],
-                          ),
+                        builder: (context, refresh) => FrostLoadingScrollView(
+                          key: PageStorageKey(tab),
+                          // Joins the NestedScrollView on desktop too.
+                          primary: true,
+                          physics: refresh.physics,
+                          slivers: [
+                            SliverOverlapInjector(handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context)),
+                            ?refresh.locators.sliverHeader,
+                            ...switch (tab) {
+                              _CreatorTab.profile => [
+                                FrostSliverContentColumn(
+                                  maxWidth: FrostMetrics.readingMaxWidth,
+                                  sliver: SliverToBoxAdapter(child: creator == null ? const _ProfileSkeleton() : _Profile(creator: creator)),
+                                ),
+                              ],
+                              _ => fanboxCollectionSlivers(context, ref, _location(tab)),
+                            },
+                          ],
                         ),
                       ),
                     ),
