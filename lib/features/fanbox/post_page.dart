@@ -103,6 +103,7 @@ class _FanboxPostDetailPageState extends ConsumerState<FanboxPostDetailPage> {
       _ => null,
     };
     if (post == null && state.hasError && refusal == null) {
+      if (state.error case PixivError(status: 404)) return AppPageError.notFound(message: t.fanboxPage.postMissing);
       return AppPageError.fromError(error: state.error!, onRetry: () => ref.invalidate(fanboxPostProvider(widget.postId)));
     }
     final title = post?.title ?? widget.summary?.title ?? '';

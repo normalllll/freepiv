@@ -1109,7 +1109,10 @@
       "supporting": "支援中"
     },
     "searchPlaceholder": "FANBOX を検索",
+    "openPost": "投稿 $id を開く",
     "openCreator": "クリエイター @$id を開く",
+    "creatorMissing": "このクリエイターは存在しません",
+    "postMissing": "投稿が存在しないか、削除されています",
     "searchCreators": "クリエイターを「$query」で検索",
     "searchTags": "タグを「$query」で検索",
     "accountSettings": "FANBOX アカウント設定",

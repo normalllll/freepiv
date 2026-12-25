@@ -958,7 +958,10 @@ class Translations$fanboxPage$en_US {
 	String get groupMine => 'Mine';
 	late final Translations$fanboxPage$shortTitles$en_US shortTitles = Translations$fanboxPage$shortTitles$en_US.internal(_root);
 	String get searchPlaceholder => 'Search FANBOX';
+	String openPost({required Object id}) => 'Open post ${id}';
 	String openCreator({required Object id}) => 'Open creator @${id}';
+	String get creatorMissing => 'This creator does not exist';
+	String get postMissing => 'This post does not exist or has been deleted';
 	String searchCreators({required Object query}) => 'Search creators for “${query}”';
 	String searchTags({required Object query}) => 'Search tags for “${query}”';
 	String get accountSettings => 'FANBOX account settings';
@@ -3019,7 +3022,10 @@ extension on Translations {
 			'fanboxPage.shortTitles.home' => 'Feed',
 			'fanboxPage.shortTitles.supporting' => 'Supporting',
 			'fanboxPage.searchPlaceholder' => 'Search FANBOX',
+			'fanboxPage.openPost' => ({required Object id}) => 'Open post ${id}',
 			'fanboxPage.openCreator' => ({required Object id}) => 'Open creator @${id}',
+			'fanboxPage.creatorMissing' => 'This creator does not exist',
+			'fanboxPage.postMissing' => 'This post does not exist or has been deleted',
 			'fanboxPage.searchCreators' => ({required Object query}) => 'Search creators for “${query}”',
 			'fanboxPage.searchTags' => ({required Object query}) => 'Search tags for “${query}”',
 			'fanboxPage.accountSettings' => 'FANBOX account settings',
@@ -3105,11 +3111,11 @@ extension on Translations {
 			'profileEdit.genderMale' => 'Male',
 			'profileEdit.genderFemale' => 'Female',
 			'profileEdit.birthday' => 'Birthday',
+			_ => null,
+		} ?? switch (path) {
 			'profileEdit.notSet' => 'Not set',
 			'profileEdit.region' => 'Region',
 			'profileEdit.country' => 'Country',
-			_ => null,
-		} ?? switch (path) {
 			'profileEdit.job' => 'Occupation',
 			'profileEdit.website' => 'Website',
 			'profileEdit.twitter' => 'Twitter',

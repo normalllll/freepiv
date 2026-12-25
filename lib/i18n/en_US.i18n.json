@@ -1109,7 +1109,10 @@
       "supporting": "Supporting"
     },
     "searchPlaceholder": "Search FANBOX",
+    "openPost": "Open post $id",
     "openCreator": "Open creator @$id",
+    "creatorMissing": "This creator does not exist",
+    "postMissing": "This post does not exist or has been deleted",
     "searchCreators": "Search creators for “$query”",
     "searchTags": "Search tags for “$query”",
     "accountSettings": "FANBOX account settings",

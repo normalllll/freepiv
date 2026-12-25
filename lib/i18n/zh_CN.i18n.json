@@ -1109,7 +1109,10 @@
       "supporting": "赞助"
     },
     "searchPlaceholder": "搜索 FANBOX",
+    "openPost": "打开文章 $id",
     "openCreator": "打开创作者 @$id",
+    "creatorMissing": "没有这个创作者",
+    "postMissing": "文章不存在或已删除",
     "searchCreators": "搜索创作者“$query”",
     "searchTags": "搜索标签“$query”",
     "accountSettings": "FANBOX 账号设置",

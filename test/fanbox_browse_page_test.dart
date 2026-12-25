@@ -162,6 +162,22 @@ void main() {
     expect(opened.last, (section: FanboxSection.searchTags, creatorId: '', query: 'sea'));
   });
 
+  testWidgets('a number offers the post of that number too', (tester) async {
+    await _mount(tester);
+    final input = find.descendant(of: find.byType(FrostSearchInput), matching: find.byType(EditableText));
+    await tester.tap(input);
+    await tester.enterText(input, 'kite7');
+    await settlePilot(tester, frames: 4);
+    expect(find.text(t.fanboxPage.openPost(id: 'kite7')), findsNothing);
+    await tester.enterText(input, '3934214');
+    await settlePilot(tester, frames: 4);
+    expect(find.text(t.fanboxPage.openCreator(id: '3934214')), findsOneWidget);
+    openedLocations.clear();
+    await tester.tap(find.text(t.fanboxPage.openPost(id: '3934214')));
+    await settlePilot(tester, frames: 4);
+    expect(openedLocations.single, contains('3934214'));
+  });
+
   for (final size in [desktopSize, phoneSize]) {
     testWidgets('leaving the search gives the title menu back, ${size.width.toInt()} wide', (tester) async {
       // On a phone a short title leaves Search in the row.

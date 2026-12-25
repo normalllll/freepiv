@@ -287,6 +287,16 @@ void main() {
     expect(_draft(tester), 'Half written');
   });
 
+  testWidgets('a post that is not there is said to be missing, without a retry', (tester) async {
+    await _mount(
+      tester,
+      postId: '1',
+      load: (_) async => throw const PixivError(kind: PixivErrorKind.httpStatus, message: '', status: 404),
+    );
+    expect(find.text(t.fanboxPage.postMissing), findsOneWidget);
+    expect(find.byType(FrostErrorContent), findsNothing);
+  });
+
   testWidgets('only a restricted post is replaced by its card when FANBOX denies it; every other refusal says why and asks once', (tester) async {
     final posts = sampleFanboxPosts();
     final open = posts.firstWhere((post) => !post.isRestricted);

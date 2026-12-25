@@ -956,7 +956,10 @@ class _Translations$fanboxPage$ja_JP extends Translations$fanboxPage$en_US {
 	@override String get groupMine => 'マイページ';
 	@override late final _Translations$fanboxPage$shortTitles$ja_JP shortTitles = _Translations$fanboxPage$shortTitles$ja_JP._(_root);
 	@override String get searchPlaceholder => 'FANBOX を検索';
+	@override String openPost({required Object id}) => '投稿 ${id} を開く';
 	@override String openCreator({required Object id}) => 'クリエイター @${id} を開く';
+	@override String get creatorMissing => 'このクリエイターは存在しません';
+	@override String get postMissing => '投稿が存在しないか、削除されています';
 	@override String searchCreators({required Object query}) => 'クリエイターを「${query}」で検索';
 	@override String searchTags({required Object query}) => 'タグを「${query}」で検索';
 	@override String get accountSettings => 'FANBOX アカウント設定';
@@ -3017,7 +3020,10 @@ extension on TranslationsJaJp {
 			'fanboxPage.shortTitles.home' => 'フィード',
 			'fanboxPage.shortTitles.supporting' => '支援中',
 			'fanboxPage.searchPlaceholder' => 'FANBOX を検索',
+			'fanboxPage.openPost' => ({required Object id}) => '投稿 ${id} を開く',
 			'fanboxPage.openCreator' => ({required Object id}) => 'クリエイター @${id} を開く',
+			'fanboxPage.creatorMissing' => 'このクリエイターは存在しません',
+			'fanboxPage.postMissing' => '投稿が存在しないか、削除されています',
 			'fanboxPage.searchCreators' => ({required Object query}) => 'クリエイターを「${query}」で検索',
 			'fanboxPage.searchTags' => ({required Object query}) => 'タグを「${query}」で検索',
 			'fanboxPage.accountSettings' => 'FANBOX アカウント設定',
@@ -3103,11 +3109,11 @@ extension on TranslationsJaJp {
 			'profileEdit.genderMale' => '男性',
 			'profileEdit.genderFemale' => '女性',
 			'profileEdit.birthday' => '誕生日',
+			_ => null,
+		} ?? switch (path) {
 			'profileEdit.notSet' => '未設定',
 			'profileEdit.region' => '地域',
 			'profileEdit.country' => '国',
-			_ => null,
-		} ?? switch (path) {
 			'profileEdit.job' => '職業',
 			'profileEdit.website' => 'ウェブサイト',
 			'profileEdit.twitter' => 'Twitter',

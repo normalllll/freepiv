@@ -7,6 +7,7 @@ import 'package:freepiv/app/refresh/app_refresh.dart';
 import 'package:freepiv/features/downloads/presentation/download_flight.dart';
 import 'package:freepiv/features/downloads/presentation/download_source_scope.dart';
 import 'package:freepiv/i18n/strings.g.dart';
+import 'package:freepiv/src/rust/third_party/pixiv_rs/error.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/fanbox.dart';
 import 'package:freepiv/ui/compositions/avatar_flight.dart';
 import 'package:freepiv/ui/compositions/fanbox_image.dart';
@@ -82,6 +83,8 @@ class _FanboxCreatorDetailPageState extends ConsumerState<FanboxCreatorDetailPag
     final state = ref.watch(fanboxCreatorProvider(widget.creatorId));
     final creator = state.value ?? widget.summary;
     if (creator == null && state.hasError) {
+      // FANBOX calls an ID nobody has a bad request.
+      if (state.error case PixivError(status: 400 || 404)) return AppPageError.notFound(message: t.fanboxPage.creatorMissing);
       return AppPageError.fromError(error: state.error!, onRetry: () => ref.invalidate(fanboxCreatorProvider(widget.creatorId)));
     }
     final page = AppRefreshScope(

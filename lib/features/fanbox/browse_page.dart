@@ -23,13 +23,14 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Where a FANBOX search goes.
-enum FanboxSearchScope { creatorId, creators, tags }
+enum FanboxSearchScope { postId, creatorId, creators, tags }
 
 /// FANBOX: one collection at a time in a centred
 /// reading column, chosen from the title menu (Feed, Discover, Mine); the
-/// header search offers to open a creator by ID or search creators or
-/// tags. Each collection loads, fails and pages on its own; saved posts load
-/// one by one; without a FANBOX session the page asks to sign in.
+/// header search offers to open a post by number or a creator by ID, or to
+/// search creators or tags. Each collection loads, fails and pages on its own;
+/// saved posts load one by one; without a FANBOX session the page asks to sign
+/// in.
 class FanboxBrowsePage extends ConsumerStatefulWidget {
   const FanboxBrowsePage({required this.location, super.key});
 
@@ -99,6 +100,8 @@ class _FanboxBrowsePageState extends ConsumerState<FanboxBrowsePage> {
     if (query.isEmpty) return;
     _header.collapse();
     switch (scope) {
+      case FanboxSearchScope.postId:
+        openFanboxPost(context, query);
       case FanboxSearchScope.creatorId:
         if (RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(query)) openFanboxCreator(context, query);
       case FanboxSearchScope.creators:
@@ -153,6 +156,12 @@ class _FanboxBrowsePageState extends ConsumerState<FanboxBrowsePage> {
                   ? null
                   : FrostSearchSection(
                       children: [
+                        if (RegExp(r'^[0-9]+$').hasMatch(query))
+                          FrostSearchSuggestionRow(
+                            label: t.fanboxPage.openPost(id: query),
+                            icon: PivIcons.newspaper,
+                            onSelected: () => _submit(FanboxSearchScope.postId),
+                          ),
                         if (RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(query))
                           FrostSearchSuggestionRow(
                             label: t.fanboxPage.openCreator(id: query),

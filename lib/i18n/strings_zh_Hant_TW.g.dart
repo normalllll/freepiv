@@ -956,7 +956,10 @@ class Translations$fanboxPage$zh_Hant_TW extends Translations$fanboxPage$en_US {
 	@override String get groupMine => '我的';
 	@override late final Translations$fanboxPage$shortTitles$zh_Hant_TW shortTitles = Translations$fanboxPage$shortTitles$zh_Hant_TW.internal(_root);
 	@override String get searchPlaceholder => '搜尋 FANBOX';
+	@override String openPost({required Object id}) => '開啟文章 ${id}';
 	@override String openCreator({required Object id}) => '開啟創作者 @${id}';
+	@override String get creatorMissing => '沒有這個創作者';
+	@override String get postMissing => '文章不存在或已刪除';
 	@override String searchCreators({required Object query}) => '搜尋創作者「${query}」';
 	@override String searchTags({required Object query}) => '搜尋標籤「${query}」';
 	@override String get accountSettings => 'FANBOX 帳號設定';
@@ -3017,7 +3020,10 @@ extension on TranslationsZhHantTw {
 			'fanboxPage.shortTitles.home' => '動態',
 			'fanboxPage.shortTitles.supporting' => '贊助',
 			'fanboxPage.searchPlaceholder' => '搜尋 FANBOX',
+			'fanboxPage.openPost' => ({required Object id}) => '開啟文章 ${id}',
 			'fanboxPage.openCreator' => ({required Object id}) => '開啟創作者 @${id}',
+			'fanboxPage.creatorMissing' => '沒有這個創作者',
+			'fanboxPage.postMissing' => '文章不存在或已刪除',
 			'fanboxPage.searchCreators' => ({required Object query}) => '搜尋創作者「${query}」',
 			'fanboxPage.searchTags' => ({required Object query}) => '搜尋標籤「${query}」',
 			'fanboxPage.accountSettings' => 'FANBOX 帳號設定',
@@ -3103,11 +3109,11 @@ extension on TranslationsZhHantTw {
 			'profileEdit.genderMale' => '男',
 			'profileEdit.genderFemale' => '女',
 			'profileEdit.birthday' => '生日',
+			_ => null,
+		} ?? switch (path) {
 			'profileEdit.notSet' => '未設定',
 			'profileEdit.region' => '地區',
 			'profileEdit.country' => '國家',
-			_ => null,
-		} ?? switch (path) {
 			'profileEdit.job' => '職業',
 			'profileEdit.website' => '網站',
 			'profileEdit.twitter' => 'Twitter',

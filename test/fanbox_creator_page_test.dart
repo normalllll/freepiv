@@ -10,6 +10,7 @@ import 'package:freepiv/features/fanbox/fanbox_actions.dart';
 import 'package:freepiv/features/fanbox/logic.dart';
 import 'package:freepiv/i18n/strings.g.dart';
 import 'package:freepiv/shared/widgets/original_image_viewer_page.dart';
+import 'package:freepiv/src/rust/third_party/pixiv_rs/error.dart';
 import 'package:freepiv/src/rust/third_party/pixiv_rs/fanbox.dart';
 import 'package:freepiv/ui/compositions/fanbox_image.dart';
 import 'package:freepiv/ui/compositions/fanbox_rows.dart';
@@ -47,6 +48,20 @@ Future<void> _showTab(WidgetTester tester, String label) async {
 const _tabsTuck = 12.0;
 
 void main() {
+  testWidgets('an ID no creator has is said to be missing, without a retry', (tester) async {
+    await _mount(
+      tester,
+      load: (_) async => throw const PixivError(kind: PixivErrorKind.httpStatus, message: '', status: 400),
+    );
+    expect(find.text(t.fanboxPage.creatorMissing), findsOneWidget);
+    expect(find.byType(FrostErrorContent), findsNothing);
+    await _mount(
+      tester,
+      load: (_) async => throw const PixivError(kind: PixivErrorKind.httpStatus, message: '', status: 500),
+    );
+    expect(find.byType(FrostErrorContent), findsOneWidget, reason: 'any other failure can be tried again');
+  });
+
   testWidgets('the identity avatar is 72 across', (tester) async {
     await _mount(tester);
     expect(tester.getSize(find.descendant(of: find.byType(AppIdentityHeader), matching: find.byType(FrostAvatar)).first), const Size(72, 72));

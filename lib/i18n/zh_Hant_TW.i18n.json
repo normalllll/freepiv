@@ -1109,7 +1109,10 @@
       "supporting": "贊助"
     },
     "searchPlaceholder": "搜尋 FANBOX",
+    "openPost": "開啟文章 $id",
     "openCreator": "開啟創作者 @$id",
+    "creatorMissing": "沒有這個創作者",
+    "postMissing": "文章不存在或已刪除",
     "searchCreators": "搜尋創作者「$query」",
     "searchTags": "搜尋標籤「$query」",
     "accountSettings": "FANBOX 帳號設定",
